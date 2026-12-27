@@ -1,17 +1,17 @@
 {
-  "tag_name": "v3.1.0",
-  "name": "YuefanBox v3.1.0",
-  "body": "本版新增番剧在线播放：\n1. 番剧详情页点击「播放」进入播放页\n2. 顶部「换源」选择 KazumiRules 规则源（默认优先 lzizy）\n3. 选择匹配条目、线路和剧集\n4. WebView 解析 m3u8/mp4，ExoPlayer 播放\n5. 播放器下方可选集，点「清晰度」切换实际视频轨道\n6. 规则设置可刷新规则、查看数量和验证码标记\n7. 自动播放下一集已生效；弹幕需要 DanDanPlay AppId/Key，暂未启用；下载/操作手势/网络等外围设置仍仅保存偏好\n8. 包含 3.0.1 追番持久化与设置刷新修复",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.1.0",
-  "published_at": "2026-12-27T17:22:00+08:00",
+  "tag_name": "v3.1.1",
+  "name": "YuefanBox v3.1.1",
+  "body": "本版新增番剧在线播放，并修复默认线路：\n1. 番剧详情页点击「播放」进入播放页\n2. 默认优先 lzizy 源；顶部「换源」切换其他 KazumiRules 规则\n3. 选择匹配条目后，默认优先直接可播放的 m3u8/mp4 线路\n4. 选择剧集后 WebView 解析并交给 ExoPlayer 播放\n5. 播放器下方选集，点「清晰度」切换实际视频轨道\n6. 规则设置可刷新规则、查看数量和验证码标记\n7. 自动播放下一集已生效；弹幕需要 DanDanPlay AppId/Key 暂未启用；下载/操作手势/网络等仍仅保存偏好\n8. 包含 3.0.1 追番持久化与设置刷新修复",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.1.1",
+  "published_at": "2026-12-27T17:30:00+08:00",
   "assets": [
     {
-      "name": "YuefanBox-v3.1.0-release.apk",
-      "size": 23484956,
+      "name": "YuefanBox-v3.1.1-release.apk",
+      "size": 23501600,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.1.0/YuefanBox-v3.1.0-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.1.0/YuefanBox-v3.1.0-release.apk",
-      "digest": "sha256:118114b10efe353284a201340831214963cf408fb9d03456154924bf871e628c"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.1.1/YuefanBox-v3.1.1-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.1.1/YuefanBox-v3.1.1-release.apk",
+      "digest": "sha256:042288a14152d393fa1d1c4f1d2efc73e3bff0187db77f485ae9c5bdc5c69517"
     }
   ]
 }
