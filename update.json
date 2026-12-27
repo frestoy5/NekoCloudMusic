@@ -1,0 +1,17 @@
+{
+  "tag_name": "v3.0.0",
+  "name": "YuefanBox v3.0.0",
+  "body": "1. 应用更名为 YuefanBox\n2. 首页新增番剧（热门、日常、原创、校园、搞笑、奇幻、百合、恋爱、悬疑、热血、后宫、机战、情感、偶像、治愈、异世界）\n3. 搜索新增番剧源，结果以带名称的长方形卡片展示\n4. 新增时间表：今天/全部日期/星期、年份与春夏秋冬、热度优先，显示集数、类型和国家\n5. 历史页新增追番：全部/在看/想看/看过/搁置/抛弃，支持搜索和 Bangumi 同步\n6. 设置新增净化（底栏净化迁移，隐藏历史/设置）与番剧设置\n7. 更新检查重做：每次启动、update.json 镜像、GitHub 兜底、手动检查、镜像下载和 SHA-256 校验\n8. 说明：番剧视频播放与弹幕渲染尚未接入，相关设置先保存偏好；当前可用番剧浏览、搜索、时间表、追番和 Bangumi 同步",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.0.0",
+  "published_at": "2026-12-27T16:13:00+08:00",
+  "assets": [
+    {
+      "name": "YuefanBox-v3.0.0-release.apk",
+      "size": 23408396,
+      "content_type": "application/vnd.android.package-archive",
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.0.0/YuefanBox-v3.0.0-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.0.0/YuefanBox-v3.0.0-release.apk",
+      "digest": "sha256:4245621300b534f746af9995b9ccd6f6a5a139e3fa5dc8e0022fc378548966af"
+    }
+  ]
+}
