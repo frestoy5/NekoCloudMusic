@@ -1,17 +1,17 @@
 {
-  "tag_name": "v3.2.0",
-  "name": "YuefanBox v3.2.0",
-  "body": "本版针对反馈修复：\n1. 番剧/搜索/详情/时间表/云端追番优先国内镜像，Bangumi 列表加载不再需要 VPN\n2. 规则管理：启用/停用、全部启用/停用、筛选、刷新；自动搜索跳过停用和验证码源\n3. 点击播放后自动搜索全部启用源，按标题和年份合并结果，不再逐个试源\n4. 修复点选搜索结果/剧集时嵌套滚动和重复 key 导致的闪退；播放器初始化失败会显示错误\n5. 封面优先使用可访问图源；保留 3.1.1 的直接线路优先、WebView、ExoPlayer、选集、清晰度、自动下一集\n6. 弹幕仍需 DanDanPlay AppId/Key；下载/操作/网络等外围设置仍仅保存偏好",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.2.0",
-  "published_at": "2026-12-27T18:00:00+08:00",
+  "tag_name": "v3.3.0",
+  "name": "YuefanBox v3.3.0",
+  "body": "本版新增：\n1. 启动动画：附带动漫图入场动画，可自定义背景色/透明度/时长，点击跳过\n2. 番剧设置移除更新设置，更新检查仍在关于\n3. 网络设置重做：番剧条目加速、规则仓库加速、图片加速；新增启用代理/代理地址/测试地址/保存并测试\n4. 播放页长按剧集可多选下载，支持 mp4/HLS（最高码率、AES-128）\n5. 历史新增「番剧下载」：进度、重试、删除、清除已完成、打开\n6. 更新弹窗可选镜像代理或直连 GitHub 下载\n7. 代理对 App 网络、WebView 和 ExoPlayer 生效",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.3.0",
+  "published_at": "2026-12-27T19:20:00+08:00",
   "assets": [
     {
-      "name": "YuefanBox-v3.2.0-release.apk",
-      "size": 23525344,
+      "name": "YuefanBox-v3.3.0-release.apk",
+      "size": 23850276,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.2.0/YuefanBox-v3.2.0-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.2.0/YuefanBox-v3.2.0-release.apk",
-      "digest": "sha256:2cd78e3b967e4dbe4cb5d51e41e80c3baf8706c9120e4b9e9a7b59a375e92fb6"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.3.0/YuefanBox-v3.3.0-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.3.0/YuefanBox-v3.3.0-release.apk",
+      "digest": "sha256:9fa4d4a15cd313f405cbb6e5adef360a8de21d042539143c3cf1b06924fec943"
     }
   ]
 }
