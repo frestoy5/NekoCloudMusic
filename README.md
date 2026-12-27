@@ -6,3 +6,7 @@
 `site/` 目录是一个纯静态的 Material 3 风格宣传页（中 / EN / 日本語），
 无需构建，直接把该目录内容上传到虚拟主机根目录即可访问，
 部署说明见 [site/README.md](site/README.md)。
+
+## 更新日志
+
+所有版本更新日志集中在 [CHANGELOG.md](CHANGELOG.md)。
