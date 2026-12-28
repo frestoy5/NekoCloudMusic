@@ -217,4 +217,6 @@
     <string name="membership_soda_auto_unavailable">自動受け取り：外部スクリプトが必要で、アプリ内では未対応</string>
     <string name="membership_soda_note">本アプリは広告を自動視聴しません。自動受け取りは別途端末スクリプトが必要です。</string>
     <string name="membership_soda_no_app">汽水音楽がインストールされていません</string>
+    <string name="lgn_tab_qr">QR ログイン</string>
+    <string name="lgn_kugou_web_hint">下のページで酷狗コンセプト版のウェブログインを完了してください。token/userid Cookie を検出したら自動保存します</string>
 </resources>

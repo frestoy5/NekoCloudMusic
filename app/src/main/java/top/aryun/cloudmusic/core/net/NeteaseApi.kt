@@ -565,10 +565,8 @@ object NeteaseApi {
      */
     suspend fun loginByCaptcha(phone: String, captcha: String): Result<Boolean> = runCatching {
         withContext(Dispatchers.IO) {
-            val verify = JSONObject(client.verifyCaptcha(phone, captcha))
-            if (verify.optInt("code", -1) != 200) {
-                throw IllegalStateException(verify.optString("msg").ifBlank { AppLocale.string(R.string.net_captcha_incorrect) })
-            }
+            // 登录接口本身会校验验证码；旧的 /sms/captcha/verify 预校验在新接口上
+            // 常返回非 200（或风控），会让正确验证码也登录失败，因此不再预校验。
             val login = JSONObject(client.loginByCaptcha(phone, captcha))
             if (login.optInt("code", -1) != 200) {
                 throw IllegalStateException(login.optString("msg").ifBlank { AppLocale.string(R.string.net_login_failed) })

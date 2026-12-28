@@ -217,4 +217,6 @@
     <string name="membership_soda_auto_unavailable">Auto claim: requires an external script, not available in-app</string>
     <string name="membership_soda_note">This app does not watch ads for you. Auto claim needs a separate device script; only manual entry and the expiry hint are provided.</string>
     <string name="membership_soda_no_app">Soda Music is not installed</string>
+    <string name="lgn_tab_qr">QR sign in</string>
+    <string name="lgn_kugou_web_hint">Complete Kugou Concept web sign-in below; token/userid cookies are saved automatically</string>
 </resources>

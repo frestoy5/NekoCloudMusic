@@ -222,4 +222,6 @@
     <string name="membership_soda_auto_unavailable">自动领取：需要外部脚本，当前未接入</string>
     <string name="membership_soda_note">本应用不模拟看广告；自动领取需独立的设备端脚本，当前只提供手动入口和有效期提示。</string>
     <string name="membership_soda_no_app">未安装汽水音乐</string>
+    <string name="lgn_tab_qr">扫码登录</string>
+    <string name="lgn_kugou_web_hint">请在下方页面完成酷狗概念版网页登录；检测到 token/userid Cookie 后会自动保存</string>
 </resources>

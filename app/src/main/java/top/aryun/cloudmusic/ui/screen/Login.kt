@@ -143,12 +143,20 @@ fun LoginScreen(nav: NavController, method: String = Routes.LOGIN_NETEASE_WEB) {
  *  - 酷狗概念版：手机号 / 扫码网页
  *  - 哔哩哔哩：手机号（网页内完成）/ 扫码
  */
+private enum class LoginTab { PHONE, QR, WEB }
+
+private fun loginTabsFor(source: Source): List<LoginTab> = when (source) {
+    Source.NETEASE, Source.KUGOU -> listOf(LoginTab.PHONE, LoginTab.QR, LoginTab.WEB)
+    Source.BILIBILI -> listOf(LoginTab.PHONE, LoginTab.QR)
+    Source.QQ, Source.KUWO, Source.YOUTUBE, Source.MIGU -> listOf(LoginTab.WEB)
+    Source.LOCAL -> emptyList()
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SourceLoginScreen(nav: NavController, source: Source) {
-    var tab by remember { mutableIntStateOf(0) }
-    val webOnly = source == Source.QQ || source == Source.KUWO ||
-        source == Source.YOUTUBE || source == Source.MIGU
+    val tabs = remember(source) { loginTabsFor(source) }
+    var tab by remember(source) { mutableIntStateOf(0) }
     val title = when (source) {
         Source.NETEASE -> stringResource(R.string.lgn_title_netease)
         Source.QQ -> stringResource(R.string.src_qq)
@@ -168,45 +176,55 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
                 }
             },
         )
-        TabRow(selectedTabIndex = if (webOnly) 0 else tab) {
-            if (!webOnly) {
-                Tab(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    text = { Text(stringResource(R.string.lgn_tab_phone), maxLines = 1) },
-                )
+        if (tabs.isNotEmpty()) {
+            TabRow(selectedTabIndex = tab.coerceIn(0, tabs.lastIndex)) {
+                tabs.forEachIndexed { index, item ->
+                    Tab(
+                        selected = tab == index,
+                        onClick = { tab = index },
+                        text = {
+                            Text(
+                                stringResource(
+                                    when (item) {
+                                        LoginTab.PHONE -> R.string.lgn_tab_phone
+                                        LoginTab.QR -> R.string.lgn_tab_qr
+                                        LoginTab.WEB -> R.string.lgn_tab_web
+                                    },
+                                ),
+                                maxLines = 1,
+                            )
+                        },
+                    )
+                }
             }
-            Tab(
-                selected = if (webOnly) true else tab == 1,
-                onClick = { tab = 1 },
-                text = { Text(stringResource(R.string.lgn_tab_web), maxLines = 1) },
-            )
         }
         Box(Modifier.weight(1f)) {
-            when (source) {
-                Source.NETEASE -> if (tab == 0) {
-                    NeteaseCaptchaLoginContent(onDone = { nav.popBackStack() })
-                } else {
-                    NeteaseWebLoginContent(nav)
+            when (tabs.getOrNull(tab) ?: LoginTab.WEB) {
+                LoginTab.PHONE -> when (source) {
+                    Source.NETEASE -> NeteaseCaptchaLoginContent(onDone = { nav.popBackStack() })
+                    Source.KUGOU -> KugouPhoneLoginContent(onDone = { nav.popBackStack() })
+                    // B 站的「手机号」入口走网页，页面内可扫码或验证码
+                    Source.BILIBILI -> BiliWebLoginContent(nav)
+                    else -> Unit
                 }
 
-                Source.KUGOU -> if (tab == 0) {
-                    KugouPhoneLoginContent(onDone = { nav.popBackStack() })
-                } else {
-                    KugouQrLoginContent(onDone = { nav.popBackStack() })
+                LoginTab.QR -> when (source) {
+                    Source.NETEASE -> NeteaseQrLoginContent(onDone = { nav.popBackStack() })
+                    Source.KUGOU -> KugouQrLoginContent(onDone = { nav.popBackStack() })
+                    Source.BILIBILI -> BiliQrLoginContent(onDone = { nav.popBackStack() })
+                    else -> Unit
                 }
 
-                Source.BILIBILI -> if (tab == 0) {
-                    BiliWebLoginContent(nav)
-                } else {
-                    BiliQrLoginContent(onDone = { nav.popBackStack() })
+                LoginTab.WEB -> when (source) {
+                    Source.NETEASE -> NeteaseWebLoginContent(nav)
+                    Source.KUGOU -> KugouWebLoginContent(nav)
+                    Source.BILIBILI -> BiliWebLoginContent(nav)
+                    Source.YOUTUBE -> YouTubeLoginContent(nav)
+                    Source.QQ -> QQWebLoginContent(nav)
+                    Source.KUWO -> KuwoWebLoginContent(nav)
+                    Source.MIGU -> MiguWebLoginContent(nav)
+                    Source.LOCAL -> Unit
                 }
-
-                Source.YOUTUBE -> YouTubeLoginContent(nav)
-                Source.QQ -> QQWebLoginContent(nav)
-                Source.KUWO -> KuwoWebLoginContent(nav)
-                Source.MIGU -> MiguWebLoginContent(nav)
-                Source.LOCAL -> Unit
             }
         }
     }
@@ -333,6 +351,53 @@ private fun KuwoWebLoginContent(nav: NavController) {
         AppGraph.store.saveCookies(Source.KUWO, cookies)
         val userid = cookies["userid"].orEmpty()
         if (userid.isNotBlank()) AppGraph.store.saveDisplayName(Source.KUWO, "酷我 $userid")
+    }
+}
+
+// ================= 网页登录（酷狗概念版） =================
+
+private const val KUGOU_LOGIN_URL = "https://www.kugou.com/"
+private val KUGOU_COOKIE_URLS = listOf(
+    "https://www.kugou.com",
+    "https://m.kugou.com",
+    "https://login-user.kugou.com",
+    "https://h5.kugou.com",
+)
+
+@Composable
+private fun KugouWebLoginContent(nav: NavController) {
+    WebLoginContent(
+        nav = nav,
+        startUrl = KUGOU_LOGIN_URL,
+        cookieUrls = KUGOU_COOKIE_URLS,
+        clearKeys = listOf("token", "userid", "t", "vip_type", "vip_token", "KuGoo", "KugooID"),
+        requiredKey = "token",
+        required = { cookies ->
+            !cookies["token"].isNullOrBlank() && !cookies["userid"].isNullOrBlank()
+        },
+        hint = stringResource(R.string.lgn_kugou_web_hint),
+        desktopUa = true,
+        clearDomains = listOf(
+            null,
+            ".kugou.com",
+            "kugou.com",
+            ".www.kugou.com",
+            "www.kugou.com",
+            ".m.kugou.com",
+            "m.kugou.com",
+            ".login-user.kugou.com",
+            "login-user.kugou.com",
+        ),
+    ) { cookies ->
+        AppGraph.store.saveCookies(Source.KUGOU, cookies)
+        AppGraph.kugou.seed(cookies)
+        if (cookies["userid"].orEmpty().isNotBlank()) {
+            AppGraph.store.saveDisplayName(
+                Source.KUGOU,
+                cookies["nickname"].orEmpty().ifBlank { "酷狗 ${cookies["userid"]}" },
+            )
+        }
+        runCatching { KugouApi.refreshProfile() }
     }
 }
 

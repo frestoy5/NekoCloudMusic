@@ -171,9 +171,10 @@ object KugouApi {
                     body.optString("msg").ifBlank { AppLocale.string(R.string.net_kugou_login_fail) }
                 })
             }
-            val token = body.optString("token")
+            val loginData = body.optJSONObject("data")
+            val token = body.optString("token").ifBlank { loginData?.optString("token").orEmpty() }
             val userid = body.optString("userid").ifBlank {
-                body.optJSONObject("data")?.optString("userid").orEmpty()
+                loginData?.optString("userid").orEmpty()
             }
             if (token.isBlank() || userid.isBlank()) {
                 if (codeValue == 34175 || body.has("accounts")) {

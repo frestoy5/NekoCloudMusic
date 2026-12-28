@@ -56,6 +56,7 @@ class KugouClient(private val context: Context) {
         const val LITE_T2_KEY = "fd14b35e3f81af3817a20ae7adae7020"
         const val LITE_T2_IV = "17a20ae7adae7020"
         const val T2_FIXED_HASH = "0f607264fc6318a92b9e13c65db7cd3c"
+        const val LOGIN_UA = "Android16-1070-11440-130-0-LOGIN-wifi"
     }
 
     private val okHttpClient: OkHttpClient = OkHttpClient.Builder()
@@ -601,7 +602,7 @@ class KugouClient(private val context: Context) {
         },
         method = "POST",
         baseUrl = LOGIN_API_BASE,
-        headers = mapOf("x-router" to "login.user.kugou.com"),
+        headers = mapOf("User-Agent" to LOGIN_UA),
     )
 
     /**
@@ -655,14 +656,23 @@ class KugouClient(private val context: Context) {
             baseUrl = LOGIN_RETRY_BASE,
             headers = mapOf(
                 "support-calm" to "1",
-                "x-router" to "login.user.kugou.com",
+                "User-Agent" to LOGIN_UA,
             ),
         )
         val merged = runCatching {
-            val secu = response.body.optString("secu_params")
+            val data = response.body.optJSONObject("data")
+            val secu = data?.optString("secu_params").orEmpty()
+                .ifBlank { response.body.optString("secu_params") }
             if (secu.isBlank()) response.body
             else {
                 val plain = JSONObject(KugouCrypto.aesDecryptHexWithTempKey(secu, tempKey))
+                // 酷狗概念版把 token/userid 放在 data 里；也同时并入顶层，
+                // 让老调用方（以及扫码/手机号共用的解析）都能读到。
+                data?.let { target ->
+                    plain.keys().forEach { key ->
+                        if (!target.has(key)) target.put(key, plain.opt(key))
+                    }
+                }
                 plain.also { decrypted ->
                     val it = response.body.keys()
                     while (it.hasNext()) {
