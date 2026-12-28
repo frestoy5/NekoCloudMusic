@@ -111,4 +111,6 @@
     <string name="pld_refresh">更新</string>
     <string name="pld_comments">コメント</string>
     <string name="pld_empty">このプレイリストには再生できる曲がありません</string>
+    <string name="home_kuwo_playlists">酷我ミュージックのおすすめ</string>
+    <string name="home_migu_playlists">咪咕ミュージックのおすすめ</string>
 </resources>

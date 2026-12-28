@@ -58,6 +58,8 @@ import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.BiliLiveRoom
+import top.aryun.cloudmusic.core.net.KuwoApi
+import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NetworkStatus
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
@@ -82,6 +84,8 @@ fun HomeScreen(nav: NavController) {
     var fresh by remember { mutableStateOf<List<Song>>(emptyList()) }
     var playlists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     var qqPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
+    var kuwoPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
+    var miguPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     var lives by remember { mutableStateOf<List<BiliLiveRoom>>(emptyList()) }
     var dailySongs by remember { mutableStateOf<List<Song>>(emptyList()) }
     // 点了哪张直播卡片还没决定从哪进（软件内 / B 站 App）
@@ -108,6 +112,12 @@ fun HomeScreen(nav: NavController) {
             val q = async {
                 runCatching { QQApi.recommendedPlaylists(limit = 10) }.getOrDefault(emptyList())
             }
+            val kw = async {
+                runCatching { KuwoApi.recommendedPlaylists(limit = 10) }.getOrDefault(emptyList())
+            }
+            val mg = async {
+                runCatching { MiguApi.recommendedPlaylists(limit = 10) }.getOrDefault(emptyList())
+            }
             // 直播是可失败的一块：拿不到就整块不显示，不拖累其它几块
             val l = async {
                 runCatching { BiliApi.liveRooms(page = 1, pageSize = 12) }.getOrDefault(emptyList())
@@ -124,6 +134,8 @@ fun HomeScreen(nav: NavController) {
             n.await().takeIf { it.isNotEmpty() }?.let { fresh = it }
             p.await().takeIf { it.isNotEmpty() }?.let { playlists = it }
             q.await().takeIf { it.isNotEmpty() }?.let { qqPlaylists = it }
+            kw.await().takeIf { it.isNotEmpty() }?.let { kuwoPlaylists = it }
+            mg.await().takeIf { it.isNotEmpty() }?.let { miguPlaylists = it }
             l.await().takeIf { it.isNotEmpty() }?.let { lives = it }
             d.await().takeIf { it.isNotEmpty() }?.let { dailySongs = it }
         }
@@ -430,7 +442,123 @@ fun HomeScreen(nav: NavController) {
             }
         }
 
-        if (!loading && hotSongs.isEmpty() && fresh.isEmpty() && playlists.isEmpty() && qqPlaylists.isEmpty()) {
+        if (kuwoPlaylists.isNotEmpty() || loading) {
+            item {
+                SectionHeader(
+                    title = stringResource(R.string.home_kuwo_playlists),
+                    action = stringResource(R.string.home_refresh_batch),
+                    onAction = { refreshKey++ },
+                )
+                if (kuwoPlaylists.isEmpty() && loading) {
+                    Text(
+                        stringResource(R.string.home_loading),
+                        Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(kuwoPlaylists, key = { it.id }) { p ->
+                        Column(
+                            Modifier
+                                .width(132.dp)
+                                .clickable { nav.navigate(Routes.playlist(p.source, p.id)) },
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(12.dp)),
+                            ) {
+                                AsyncImage(
+                                    model = p.cover,
+                                    contentDescription = p.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                p.name,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                p.author,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (miguPlaylists.isNotEmpty() || loading) {
+            item {
+                SectionHeader(
+                    title = stringResource(R.string.home_migu_playlists),
+                    action = stringResource(R.string.home_refresh_batch),
+                    onAction = { refreshKey++ },
+                )
+                if (miguPlaylists.isEmpty() && loading) {
+                    Text(
+                        stringResource(R.string.home_loading),
+                        Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(miguPlaylists, key = { it.id }) { p ->
+                        Column(
+                            Modifier
+                                .width(132.dp)
+                                .clickable { nav.navigate(Routes.playlist(p.source, p.id)) },
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(12.dp)),
+                            ) {
+                                AsyncImage(
+                                    model = p.cover,
+                                    contentDescription = p.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                p.name,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                p.author,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!loading && hotSongs.isEmpty() && fresh.isEmpty() && playlists.isEmpty() &&
+            qqPlaylists.isEmpty() && kuwoPlaylists.isEmpty() && miguPlaylists.isEmpty()
+        ) {
             item {
                 Text(
                     stringResource(R.string.home_offline_retry),
