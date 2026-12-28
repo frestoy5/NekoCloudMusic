@@ -212,4 +212,14 @@
     <string name="lib_migu_empty">登录咪咕音乐</string>
     <string name="lib_migu_empty_in">还没有咪咕音乐歌单</string>
     <string name="min_migu_offline">未登录咪咕音乐</string>
+    <string name="set_sec_membership_title">领取会员</string>
+    <string name="set_sec_membership_desc">酷狗概念版与汽水音乐会员入口</string>
+    <string name="membership_soda_title">汽水音乐</string>
+    <string name="membership_soda_desc">手动入口：在汽水音乐 App 福利中心看广告领取</string>
+    <string name="membership_soda_claim_1">领取会员1</string>
+    <string name="membership_soda_claim_2">领取会员2</string>
+    <string name="membership_soda_expiry">有效期：请在汽水音乐 App 内查看</string>
+    <string name="membership_soda_auto_unavailable">自动领取：需要外部脚本，当前未接入</string>
+    <string name="membership_soda_note">本应用不模拟看广告；自动领取需独立的设备端脚本，当前只提供手动入口和有效期提示。</string>
+    <string name="membership_soda_no_app">未安装汽水音乐</string>
 </resources>

@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Info
@@ -105,8 +106,6 @@ import top.aryun.cloudmusic.core.update.UpdateRelease
 import top.aryun.cloudmusic.core.data.SessionStore
 import top.aryun.cloudmusic.core.model.LyricLine
 import top.aryun.cloudmusic.core.model.Source
-import top.aryun.cloudmusic.core.net.KugouApi
-import top.aryun.cloudmusic.core.net.KugouVipManager
 import top.aryun.cloudmusic.player.AudioCache
 import top.aryun.cloudmusic.player.CrossSourceMatch
 import top.aryun.cloudmusic.player.PlayerController
@@ -241,6 +240,11 @@ private enum class SettingSection(
         Icons.AutoMirrored.Outlined.PlaylistPlay,
     ),
     LYRICS(R.string.set_sec_lyrics_title, R.string.set_sec_lyrics_desc, Icons.Outlined.Subtitles),
+    MEMBERSHIP(
+        R.string.set_sec_membership_title,
+        R.string.set_sec_membership_desc,
+        Icons.Outlined.CardGiftcard,
+    ),
     BANGUMI(R.string.set_sec_bangumi_title, R.string.set_sec_bangumi_desc, Icons.Filled.Tv),
     CLEANUP(R.string.set_sec_cleanup_title, R.string.set_sec_cleanup_desc, Icons.Filled.FilterAlt),
     CACHE(R.string.set_sec_cache_title, R.string.set_sec_cache_desc, Icons.Outlined.Storage),
@@ -256,7 +260,7 @@ private enum class SettingSection(
 /** 主页分组：账号/主题、音质/播放/歌词、缓存/一起听/Hook/关于。 */
 private val settingsGroups = listOf(
     listOf(SettingSection.ACCOUNTS, SettingSection.THEME),
-    listOf(SettingSection.QUALITY, SettingSection.PLAYBACK, SettingSection.LYRICS),
+    listOf(SettingSection.QUALITY, SettingSection.PLAYBACK, SettingSection.LYRICS, SettingSection.MEMBERSHIP),
     listOf(SettingSection.BANGUMI, SettingSection.CLEANUP),
     listOf(SettingSection.CACHE, SettingSection.LISTEN_TOGETHER, SettingSection.HOOK, SettingSection.ABOUT),
 )
@@ -493,6 +497,7 @@ private fun SettingsDetail(
                 SettingSection.QUALITY -> QualitySection(nav)
                 SettingSection.PLAYBACK -> PlaybackSection()
                 SettingSection.LYRICS -> LyricsSection()
+                SettingSection.MEMBERSHIP -> MembershipClaimCards()
                 SettingSection.BANGUMI -> BangumiSettingsSection()
                 SettingSection.CLEANUP -> CleanupSection()
                 SettingSection.CACHE -> CacheSection()
@@ -1000,18 +1005,6 @@ private fun PlaybackSection() {
     var lyricFind by remember { mutableStateOf(store.lyricFind) }
     var longWarn by remember { mutableStateOf(store.durationWarnEnabled) }
     var longMinutes by remember { mutableStateOf(store.durationWarnMinutes) }
-    var kugouAutoClaim by remember { mutableStateOf(store.kugouAutoClaimVip) }
-    var kugouVipInfo by remember { mutableStateOf(KugouApi.cachedVipInfo()) }
-    var kugouVipClaiming by remember { mutableStateOf(false) }
-    var kugouVipMessage by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        if (KugouApi.isLoggedIn) {
-            runCatching { KugouApi.refreshVipInfo() }
-            kugouVipInfo = KugouApi.cachedVipInfo()
-        }
-    }
-
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
             SectionIntro(stringResource(R.string.set_pb_behavior_title))
@@ -1148,87 +1141,6 @@ private fun PlaybackSection() {
         }
     }
 
-    // 酷狗概念版每日会员：自动领取 + 手动领取，入口按用户要求放在「播放」里。
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.kugou_vip_section_title),
-                stringResource(R.string.kugou_vip_section_desc),
-            )
-            SwitchRow(
-                title = R.string.kugou_vip_auto_claim_title,
-                desc = R.string.kugou_vip_auto_claim_desc,
-                checked = kugouAutoClaim,
-                textColor = textColor,
-                onCheckedChange = {
-                    kugouAutoClaim = it
-                    store.kugouAutoClaimVip = it
-                    if (it) KugouVipManager.scheduleAutoClaim()
-                },
-            )
-            val vipLabel = when (kugouVipInfo.productType) {
-                "svip" -> stringResource(R.string.kugou_vip_label_concept)
-                "tvip" -> stringResource(R.string.kugou_vip_label_tvip)
-                else -> stringResource(R.string.kugou_vip_label_generic)
-            }
-            val expiry = kugouVipInfo.endTime.ifBlank {
-                stringResource(R.string.min_kugou_vip_no_expiry)
-            }
-            val statusText = when {
-                !KugouApi.isLoggedIn -> stringResource(R.string.kugou_vip_need_login)
-                kugouVipInfo.isVip -> stringResource(R.string.kugou_vip_status_active, vipLabel, expiry)
-                else -> stringResource(R.string.kugou_vip_status_inactive)
-            }
-            Text(
-                stringResource(R.string.kugou_vip_current_label, statusText),
-                Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = textColor,
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                FilledTonalButton(
-                    onClick = {
-                        if (!KugouApi.isLoggedIn) {
-                            kugouVipMessage = AppGraph.applicationContext.getString(R.string.kugou_vip_need_login)
-                            return@FilledTonalButton
-                        }
-                        if (kugouVipClaiming) return@FilledTonalButton
-                        kugouVipClaiming = true
-                        kugouVipMessage = null
-                        scope.launch {
-                            val result = KugouVipManager.claimNow()
-                            kugouVipMessage = result.message
-                            kugouVipInfo = KugouApi.cachedVipInfo()
-                            kugouVipClaiming = false
-                        }
-                    },
-                    enabled = !kugouVipClaiming,
-                ) {
-                    if (kugouVipClaiming) {
-                        CircularProgressIndicator(
-                            Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.kugou_vip_claiming))
-                    } else {
-                        Text(stringResource(R.string.kugou_vip_claim_now))
-                    }
-                }
-                Text(
-                    kugouVipMessage ?: KugouVipManager.statusText(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
 }
 
 @Composable

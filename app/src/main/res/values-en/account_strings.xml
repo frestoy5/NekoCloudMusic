@@ -207,4 +207,14 @@
     <string name="lib_migu_empty">Sign in to Migu Music</string>
     <string name="lib_migu_empty_in">No Migu Music playlists yet</string>
     <string name="min_migu_offline">Not signed in to Migu Music</string>
+    <string name="set_sec_membership_title">Membership</string>
+    <string name="set_sec_membership_desc">Kugou Concept VIP and Soda Music membership</string>
+    <string name="membership_soda_title">Soda Music</string>
+    <string name="membership_soda_desc">Manual entry: open Soda Music and claim in its rewards center</string>
+    <string name="membership_soda_claim_1">Claim membership 1</string>
+    <string name="membership_soda_claim_2">Claim membership 2</string>
+    <string name="membership_soda_expiry">Validity: view inside Soda Music</string>
+    <string name="membership_soda_auto_unavailable">Auto claim: requires an external script, not available in-app</string>
+    <string name="membership_soda_note">This app does not watch ads for you. Auto claim needs a separate device script; only manual entry and the expiry hint are provided.</string>
+    <string name="membership_soda_no_app">Soda Music is not installed</string>
 </resources>

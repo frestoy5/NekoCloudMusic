@@ -424,6 +424,9 @@ internal fun AccountsPane(nav: NavController) {
                 }
             },
         )
+
+        // ===== 领取会员（酷狗概念版 / 汽水手动入口） =====
+        MembershipClaimCards()
     }
 }
 

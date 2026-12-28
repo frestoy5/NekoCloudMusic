@@ -21,6 +21,7 @@
 
     <!-- 关于页外链要用 MAIN + APP_BROWSER 找系统默认浏览器，不声明会因为包可见性查不到 -->
     <queries>
+        <package android:name="com.luna.music" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.APP_BROWSER" />
