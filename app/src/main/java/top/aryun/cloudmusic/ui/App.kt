@@ -609,9 +609,8 @@ fun App() {
                         selected = route == tab.route,
                         onClick = {
                             nav.navigate(tab.route) {
-                                popUpTo(nav.graph.startDestinationId) { saveState = true }
+                                popUpTo(nav.graph.startDestinationId) { inclusive = false }
                                 launchSingleTop = true
-                                restoreState = true
                             }
                         },
                         icon = { Icon(tab.icon, contentDescription = stringResource(tab.label)) },
@@ -672,9 +671,8 @@ fun App() {
                                 selected = route == tab.route,
                                 onClick = {
                                     nav.navigate(tab.route) {
-                                        popUpTo(nav.graph.startDestinationId) { saveState = true }
+                                        popUpTo(nav.graph.startDestinationId) { inclusive = false }
                                         launchSingleTop = true
-                                        restoreState = true
                                     }
                                 },
                                 icon = { Icon(tab.icon, contentDescription = stringResource(tab.label)) },
