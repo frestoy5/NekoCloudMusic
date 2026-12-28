@@ -1,17 +1,17 @@
 {
-  "tag_name": "v3.3.0",
-  "name": "YuefanBox v3.3.0",
-  "body": "本版新增：\n1. 启动动画：附带动漫图入场动画，可自定义背景色/透明度/时长，点击跳过\n2. 番剧设置移除更新设置，更新检查仍在关于\n3. 网络设置重做：番剧条目加速、规则仓库加速、图片加速；新增启用代理/代理地址/测试地址/保存并测试\n4. 播放页长按剧集可多选下载，支持 mp4/HLS（最高码率、AES-128）\n5. 历史新增「番剧下载」：进度、重试、删除、清除已完成、打开\n6. 更新弹窗可选镜像代理或直连 GitHub 下载\n7. 代理对 App 网络、WebView 和 ExoPlayer 生效",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.3.0",
-  "published_at": "2026-12-27T19:20:00+08:00",
+  "tag_name": "v3.4.0",
+  "name": "YuefanBox v3.4.0",
+  "body": "本版新增：\n1. 咪咕音源：搜索/歌单/播放/网页登录\n2. 歌词：自动追行、三点加载动画、应用内悬浮歌词（长按拖动、字号、颜色可调）\n3. 番剧：横屏全屏与 B 站弹幕；时间表并入番剧；放送季度底部选择\n4. 动态页新增关注/直播；B 站主页关注/粉丝列表\n5. 首页 QQ 推荐、酷我/咪咕推荐；标题更新提示\n6. 歌单内搜索；设置返回与过渡；隐藏番剧、移除隐藏设置与番剧界面设置\n7. 启动动画默认 3 秒/100%，素材可选图片/GIF/视频；可自定义主题背景\n8. 音质补充 YouTube/QQ/酷我；关于更新提示、QQ 群与欢迎页优化\n限制：虾米停服、汽水音源与自动领会员未接入；B 站弹幕非 DanDanPlay；咪咕个人歌单未接入；酷狗/B 站首页推荐未做；本次未做真实手机账号验证",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.0",
+  "published_at": "2026-12-28T17:06:01+08:00",
   "assets": [
     {
-      "name": "YuefanBox-v3.3.0-release.apk",
-      "size": 23850276,
+      "name": "YuefanBox-v3.4.0-release.apk",
+      "size": 24001849,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.3.0/YuefanBox-v3.3.0-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.3.0/YuefanBox-v3.3.0-release.apk",
-      "digest": "sha256:9fa4d4a15cd313f405cbb6e5adef360a8de21d042539143c3cf1b06924fec943"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.0/YuefanBox-v3.4.0-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.0/YuefanBox-v3.4.0-release.apk",
+      "digest": "sha256:f97f9ea1c2e85be4d95d70188c60dda8f842a0c9bf4ff316893b0b6eb6e4879a"
     }
   ]
 }
