@@ -17,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,6 +27,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -96,6 +99,13 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
     var hasMore by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val displayedSongs = remember(songs, query) {
+        if (query.isBlank()) songs else songs.filter {
+            it.name.contains(query, ignoreCase = true) || it.artist.contains(query, ignoreCase = true)
+        }
+    }
 
     suspend fun loadDetail() {
         NPLogger.i("PlaylistDetail", "打开歌单 source=${source.id} id=$id")
@@ -196,8 +206,8 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
         loadPage(1)
     }
 
-    fun play(index: Int) {
-        scope.launch { PlayerController.playQueue(context, songs, index) }
+    fun play(index: Int, queue: List<Song> = displayedSongs) {
+        scope.launch { PlayerController.playQueue(context, queue, index) }
     }
 
     // ---------- 长按多选下载 ----------
@@ -282,9 +292,20 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                             else stringResource(R.string.pld_download),
                         )
                     }
-                } else if (songs.isNotEmpty()) {
-                    IconButton(onClick = { play(0) }) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.pld_play_all))
+                } else {
+                    IconButton(onClick = {
+                        searching = !searching
+                        if (!searching) query = ""
+                    }) {
+                        Icon(
+                            if (searching) Icons.Filled.Close else Icons.Filled.Search,
+                            contentDescription = stringResource(R.string.pld_search),
+                        )
+                    }
+                    if (songs.isNotEmpty()) {
+                        IconButton(onClick = { play(0) }) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.pld_play_all))
+                        }
                     }
                 }
             },
@@ -418,12 +439,34 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                 }
             }
 
-            itemsIndexed(songs, key = { i, s -> "$i:${s.key}" }) { index, song ->
+            if (searching) {
+                item {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        placeholder = { Text(stringResource(R.string.pld_search_hint)) },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (query.isNotEmpty()) {
+                                IconButton(onClick = { query = "" }) {
+                                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.pld_search_clear))
+                                }
+                            }
+                        },
+                        singleLine = true,
+                    )
+                }
+            }
+
+            itemsIndexed(displayedSongs, key = { i, s -> "$i:${s.key}" }) { index, song ->
                 SongRow(
                     song = song,
                     index = index + 1,
                     onClick = {
-                        if (selecting) toggleSelect(song) else play(index)
+                        if (selecting) toggleSelect(song) else play(index, displayedSongs)
                     },
                     onLongClick = {
                         if (!selecting) {
@@ -461,6 +504,16 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                     ) {
                         CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                     }
+                }
+            }
+
+            if (searching && query.isNotBlank() && displayedSongs.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.pld_search_empty),
+                        Modifier.padding(24.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 

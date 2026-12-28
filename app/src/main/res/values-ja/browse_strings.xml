@@ -114,4 +114,8 @@
     <string name="home_kuwo_playlists">酷我ミュージックのおすすめ</string>
     <string name="home_migu_playlists">咪咕ミュージックのおすすめ</string>
     <string name="home_update_available">新しいバージョンがあります！</string>
+    <string name="pld_search">プレイリスト内を検索</string>
+    <string name="pld_search_hint">曲名またはアーティストを検索</string>
+    <string name="pld_search_clear">検索をクリア</string>
+    <string name="pld_search_empty">一致する曲がありません</string>
 </resources>
