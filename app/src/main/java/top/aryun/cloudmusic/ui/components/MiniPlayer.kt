@@ -2,7 +2,6 @@ package top.aryun.cloudmusic.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,7 +37,7 @@ import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 
-/** 停靠式迷你播放条（贴在底栏正上方，非悬浮）。 */
+/** 迷你播放器和底部导航独立布局，确保无底栏的页面仍可避开系统手势区。 */
 @Composable
 fun MiniPlayer(nav: NavController, modifier: Modifier = Modifier) {
     val state by PlayerController.state.collectAsStateWithLifecycle()
@@ -50,12 +49,11 @@ fun MiniPlayer(nav: NavController, modifier: Modifier = Modifier) {
     val progress by animateFloatAsState(targetValue = target, label = "miniProgress")
 
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { nav.navigate(Routes.PLAYER) },
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        onClick = { nav.navigate(Routes.PLAYER) },
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = 2.dp,
-        tonalElevation = 2.dp,
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(
@@ -70,8 +68,8 @@ fun MiniPlayer(nav: NavController, modifier: Modifier = Modifier) {
                     url = song.cover,
                     contentDescription = song.name,
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(8.dp)),
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(14.dp)),
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -96,7 +94,7 @@ fun MiniPlayer(nav: NavController, modifier: Modifier = Modifier) {
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                IconButton(onClick = { PlayerController.togglePlay() }) {
+                FilledIconButton(onClick = { PlayerController.togglePlay() }) {
                     Icon(
                         if (state.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                         contentDescription = if (state.playing) {
@@ -110,13 +108,10 @@ fun MiniPlayer(nav: NavController, modifier: Modifier = Modifier) {
                     Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.cmp_next))
                 }
             }
-            LinearProgressIndicator(
+            WaveProgress(
                 progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp),
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 8.dp),
+                moving = state.playing,
             )
         }
     }

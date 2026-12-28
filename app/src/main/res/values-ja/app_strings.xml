@@ -30,4 +30,10 @@
     <string name="app_durmath_ok">再生を開始</string>
     <string name="app_durmath_cancel">再生しない</string>
     <string name="app_tab_dynamics">動態</string>
+    <string name="app_open_drawer">ナビゲーションを開く</string>
+    <string name="app_search_hint">音楽・アニメを検索</string>
+    <string name="history_star">スターを付ける</string>
+    <string name="history_unstar">スターを外す</string>
+    <string name="history_share">曲の情報を共有</string>
+    <string name="history_hide_actions">操作を閉じる</string>
 </resources>

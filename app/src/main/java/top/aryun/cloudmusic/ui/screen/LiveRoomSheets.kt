@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +30,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -52,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import top.aryun.cloudmusic.ui.components.ExpressiveSwitch
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.BiliLiveBlockInfo
@@ -63,6 +62,7 @@ import top.aryun.cloudmusic.core.net.BiliLiveRankItem
 import top.aryun.cloudmusic.core.net.BiliLiveRankType
 import top.aryun.cloudmusic.core.net.BiliLiveRoom
 import top.aryun.cloudmusic.core.net.BiliLiveRoute
+import top.aryun.cloudmusic.ui.components.PageLoader
 import top.aryun.cloudmusic.ui.components.formatCount
 import java.util.Locale
 
@@ -458,7 +458,7 @@ private fun LiveSwitchRow(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        ExpressiveSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -551,7 +551,7 @@ internal fun LiveMedalSheet(
             when {
                 loading && items.isEmpty() -> {
                     Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        PageLoader()
                     }
                 }
                 error != null && items.isEmpty() -> {
@@ -735,7 +735,7 @@ internal fun LiveRankSheet(
             when {
                 loading -> {
                     Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        PageLoader()
                     }
                 }
                 error != null -> {

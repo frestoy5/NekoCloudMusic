@@ -1,5 +1,6 @@
 package top.aryun.cloudmusic.ui.screen
 
+import top.aryun.cloudmusic.ui.components.PinnedHeaderColumn
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -19,23 +20,19 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
+import top.aryun.cloudmusic.ui.components.ExpressiveSwitch
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.model.Song
@@ -76,6 +74,7 @@ import top.aryun.cloudmusic.listentogether.validation.validateListenTogetherRoom
 import top.aryun.cloudmusic.listentogether.validation.validateListenTogetherRoomId
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.StateTip
 import top.aryun.cloudmusic.util.AppLocale
 
@@ -124,7 +123,7 @@ fun ListenTogetherScreen(nav: NavController) {
         }
     }
 
-    Column(
+    PinnedHeaderColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
@@ -132,36 +131,36 @@ fun ListenTogetherScreen(nav: NavController) {
             .statusBarsPadding()
             .padding(horizontal = 16.dp)
             .imePadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState()),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { nav.popBackStack() }) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.lt_back),
-                    tint = textColor,
+            .navigationBarsPadding(),
+        topBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = { nav.popBackStack() }) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = stringResource(R.string.lt_back),
+                        tint = textColor,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.lt_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = textColor,
+                    modifier = Modifier.weight(1f),
                 )
+                if (busy) {
+                    InlineLoader(modifier = Modifier.width(22.dp).height(22.dp))
+                }
+                TextButton(onClick = { nav.navigate(Routes.LISTEN_TOGETHER_DEBUG) }) {
+                    Text(stringResource(R.string.lt_debug), color = MaterialTheme.colorScheme.primary)
+                }
             }
-            Text(
-                text = stringResource(R.string.lt_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = textColor,
-                modifier = Modifier.weight(1f),
-            )
-            if (busy) {
-                CircularProgressIndicator(modifier = Modifier.width(22.dp).height(22.dp), strokeWidth = 2.dp)
-            }
-            TextButton(onClick = { nav.navigate(Routes.LISTEN_TOGETHER_DEBUG) }) {
-                Text(stringResource(R.string.lt_debug), color = MaterialTheme.colorScheme.primary)
-            }
-        }
-
+        },
+    ) {
         if (tip.isNotBlank()) {
             Box(
                 modifier = Modifier
@@ -803,7 +802,7 @@ private fun SwitchRow(
             Text(title, style = MaterialTheme.typography.bodyMedium, color = textColor)
             Text(desc, style = MaterialTheme.typography.bodySmall, color = subColor)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        ExpressiveSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

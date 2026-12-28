@@ -13,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -149,7 +148,7 @@ fun UpdateDialog(
                         if (progress <= 0f) stringResource(R.string.update_downloading_unknown)
                         else stringResource(R.string.update_downloading, (progress * 100).toInt()),
                     )
-                    LinearProgressIndicator(
+                    WaveProgress(
                         progress = { progress },
                         modifier = Modifier.fillMaxWidth(),
                     )

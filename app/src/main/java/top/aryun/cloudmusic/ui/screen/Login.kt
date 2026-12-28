@@ -10,6 +10,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,11 +30,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -85,6 +84,12 @@ import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.core.model.QrStatus
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.InlineLoader
+import top.aryun.cloudmusic.ui.components.ManualRefreshIndicator
+import top.aryun.cloudmusic.ui.components.PageLoader
+import top.aryun.cloudmusic.ui.components.RefreshPage
+import top.aryun.cloudmusic.ui.components.WaveProgress
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 import top.aryun.cloudmusic.youtube.auth.YouTubeAuthBundle
 import top.aryun.cloudmusic.youtube.auth.YouTubeCookieSupport
 import top.aryun.cloudmusic.youtube.auth.parseYouTubeAuthBundleFromRaw
@@ -482,7 +487,15 @@ private fun YouTubeLoginContent(nav: NavController) {
     val context = LocalContext.current
     val holder = remember { arrayOfNulls<WebView>(1) }
     var loading by remember { mutableStateOf(true) }
+    var firstLoad by remember { mutableStateOf(true) }
     var progress by remember { mutableIntStateOf(0) }
+    var manualReload by remember { mutableStateOf(false) }
+    LaunchedEffect(loading) {
+        if (!loading) {
+            firstLoad = false
+            manualReload = false
+        }
+    }
     // ⚠ remember 的 lambda 不是 @Composable 上下文，stringResource 必须在外面解析好再喂进去
     val googleWebHint = stringResource(R.string.lgn_google_web_hint)
     var status by remember { mutableStateOf(googleWebHint) }
@@ -597,7 +610,16 @@ private fun YouTubeLoginContent(nav: NavController) {
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = { holder[0]?.reload() }) {
+                IconButton(
+                    enabled = !loading,
+                    onClick = {
+                        holder[0]?.let {
+                            manualReload = true
+                            loading = true
+                            it.reload()
+                        }
+                    },
+                ) {
                     Icon(
                         Icons.Filled.Refresh,
                         contentDescription = stringResource(R.string.lgn_refresh),
@@ -608,8 +630,8 @@ private fun YouTubeLoginContent(nav: NavController) {
                     Text(stringResource(R.string.lgn_paste_cookie), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            if (loading) {
-                LinearProgressIndicator(
+            if (loading && !firstLoad && !manualReload) {
+                WaveProgress(
                     progress = { progress / 100f },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -660,6 +682,7 @@ private fun YouTubeLoginContent(nav: NavController) {
                                 ) {
                                     super.onReceivedError(view, request, error)
                                     if (request?.isForMainFrame == true) {
+                                        loading = false
                                         status = context.getString(
                                             R.string.lgn_page_load_fail,
                                             error?.description
@@ -684,6 +707,12 @@ private fun YouTubeLoginContent(nav: NavController) {
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
+                if (firstLoad) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
+                        PageLoader()
+                    }
+                }
+                ManualRefreshIndicator(manualReload, Modifier.align(Alignment.TopCenter))
             }
         }
     }
@@ -754,6 +783,8 @@ private fun WebLoginContent(
     val context = LocalContext.current
     val holder = remember { arrayOfNulls<WebView>(1) }
     var loading by remember { mutableStateOf(true) }
+    var firstLoad by remember { mutableStateOf(true) }
+    LaunchedEffect(loading) { if (!loading) firstLoad = false }
     var progress by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf(hint) }
     var done by remember { mutableStateOf(false) }
@@ -771,8 +802,8 @@ private fun WebLoginContent(
     }
 
     Column(Modifier.fillMaxSize()) {
-        if (loading) {
-            LinearProgressIndicator(
+        if (loading && !firstLoad) {
+            WaveProgress(
                 progress = { progress / 100f },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -840,6 +871,11 @@ private fun WebLoginContent(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
+            if (firstLoad) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
+                    PageLoader()
+                }
+            }
         }
         Text(
             status,
@@ -981,10 +1017,9 @@ private fun NeteaseCaptchaLoginContent(onDone: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (loggingIn) {
-                CircularProgressIndicator(
+                InlineLoader(
                     modifier = Modifier.size(18.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
-                    strokeWidth = 2.dp,
                 )
             } else {
                 Text(stringResource(R.string.lgn_sign_in))
@@ -1097,10 +1132,9 @@ private fun KugouPhoneLoginContent(onDone: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (loggingIn) {
-                CircularProgressIndicator(
+                InlineLoader(
                     modifier = Modifier.size(18.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
-                    strokeWidth = 2.dp,
                 )
             } else {
                 Text(stringResource(R.string.lgn_sign_in))
@@ -1131,15 +1165,12 @@ private fun QrLoginContent(
     onDone: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var loading by remember { mutableStateOf(true) }
     var status by remember { mutableStateOf<QrStatus>(QrStatus.Waiting) }
     var tick by remember { mutableLongStateOf(0L) }
     val qrSizePx = with(LocalDensity.current) { 220.dp.roundToPx() }
 
-    suspend fun refresh() {
-        loading = true
+    val refresh = rememberPageRefresh {
         status = QrStatus.Waiting
         qrBitmap = null
         val content = runCatching { createContent() }
@@ -1150,11 +1181,10 @@ private fun QrLoginContent(
                 withContext(Dispatchers.Default) { createQrBitmap(content, qrSizePx) }
             }.getOrNull()
         }
-        loading = false
-        tick++
+        if (qrBitmap != null) tick++ else if (status !is QrStatus.Failed) {
+            status = QrStatus.Failed(context.getString(R.string.lgn_qr_render_fail))
+        }
     }
-
-    LaunchedEffect(Unit) { refresh() }
 
     LaunchedEffect(tick) {
         if (tick == 0L) return@LaunchedEffect
@@ -1177,73 +1207,70 @@ private fun QrLoginContent(
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        androidx.compose.material3.Card(
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.size(240.dp),
+    RefreshPage(refresh, enabled = status is QrStatus.Failed) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            when {
-                loading -> Column(
-                    Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) { CircularProgressIndicator() }
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
-                qrBitmap == null -> Column(
-                    Modifier.fillMaxSize().padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        stringResource(R.string.lgn_qr_render_fail),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
+            androidx.compose.material3.Card(
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.size(240.dp),
+            ) {
+                when {
+                    refresh.refreshing && qrBitmap == null -> Spacer(Modifier.fillMaxSize())
+                    qrBitmap == null -> Column(
+                        Modifier.fillMaxSize().padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            stringResource(R.string.lgn_qr_render_fail),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+
+                    else -> androidx.compose.foundation.Image(
+                        bitmap = qrBitmap!!.asImageBitmap(),
+                        contentDescription = stringResource(R.string.lgn_qr_desc),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize().padding(12.dp),
                     )
                 }
-
-                else -> androidx.compose.foundation.Image(
-                    bitmap = qrBitmap!!.asImageBitmap(),
-                    contentDescription = stringResource(R.string.lgn_qr_desc),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().padding(12.dp),
-                )
             }
-        }
 
-        val statusText = when (val s = status) {
-            is QrStatus.Waiting -> waitingText
-            is QrStatus.Scanned -> scannedText
-            is QrStatus.Failed -> s.reason
-            is QrStatus.Success -> stringResource(R.string.lgn_login_success)
-        }
-        Text(
-            statusText,
-            color = when (status) {
-                is QrStatus.Failed -> MaterialTheme.colorScheme.error
-                else -> MaterialTheme.colorScheme.primary
-            },
-            style = MaterialTheme.typography.bodyMedium,
-        )
+            val statusText = when (val s = status) {
+                is QrStatus.Waiting -> waitingText
+                is QrStatus.Scanned -> scannedText
+                is QrStatus.Failed -> s.reason
+                is QrStatus.Success -> stringResource(R.string.lgn_login_success)
+            }
+            Text(
+                statusText,
+                color = when (status) {
+                    is QrStatus.Failed -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.primary
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
 
-        if (status is QrStatus.Failed) {
-            OutlinedButton(onClick = { scope.launch { refresh() } }) {
-                Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.lgn_qr_refresh))
+            if (status is QrStatus.Failed) {
+                OutlinedButton(onClick = refresh::refresh) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.lgn_qr_refresh))
+                }
             }
         }
     }

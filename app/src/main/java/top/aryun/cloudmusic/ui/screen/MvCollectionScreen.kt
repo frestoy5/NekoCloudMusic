@@ -26,8 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +42,10 @@ import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.data.MvFavorites
 import top.aryun.cloudmusic.core.model.MvFavorite
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.formatDuration
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 /**
  * 「收藏的 MV」：本地收藏的 B 站视频。
@@ -54,7 +55,11 @@ import top.aryun.cloudmusic.ui.components.formatDuration
 @OptIn(ExperimentalMaterial3Api::class)
 fun MvCollectionScreen(nav: NavController) {
     val store = AppGraph.store
-    var items by remember { mutableStateOf(MvFavorites.list(store)) }
+    val cache = rememberPageCache()
+    var items by cache.state("items") { MvFavorites.list(store) }
+    val refresh = rememberPageRefresh { manual ->
+        if (manual) items = MvFavorites.list(store)
+    }
 
     Scaffold(
         topBar = {
@@ -71,44 +76,44 @@ fun MvCollectionScreen(nav: NavController) {
             )
         },
     ) { padding ->
-        if (items.isEmpty()) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    stringResource(R.string.my_mv_empty),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(Modifier.size(8.dp))
-                Text(
-                    stringResource(R.string.my_mv_empty_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            LazyColumn(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 140.dp),
-            ) {
-                items(items, key = { it.bvid }) { mv ->
-                    MvRow(
-                        mv = mv,
-                        onClick = {
-                            nav.navigate(Routes.biliVideo(mv.bvid, "", mv.title))
-                        },
-                        onRemove = {
-                            MvFavorites.remove(store, mv.bvid)
-                            items = MvFavorites.list(store)
-                        },
+        RefreshPage(refresh, Modifier.padding(padding)) {
+            if (items.isEmpty()) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.my_mv_empty),
+                        style = MaterialTheme.typography.titleMedium,
                     )
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        stringResource(R.string.my_mv_empty_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                LazyColumn(
+                    Modifier
+                        .fillMaxSize(),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 140.dp),
+                ) {
+                    items(items, key = { it.bvid }) { mv ->
+                        MvRow(
+                            mv = mv,
+                            onClick = {
+                                nav.navigate(Routes.biliVideo(mv.bvid, "", mv.title))
+                            },
+                            onRemove = {
+                                MvFavorites.remove(store, mv.bvid)
+                                items = MvFavorites.list(store)
+                            },
+                        )
+                    }
                 }
             }
         }

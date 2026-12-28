@@ -95,9 +95,15 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.material3:material3")
+    // Material 3 Expressive：BOM 里的 material3 1.4.0 把 MaterialExpressiveTheme / MotionScheme /
+    // ButtonGroup 等公开 Expressive API 藏成了 internal，这里显式抬到 1.5.0-alpha18
+    // （仍要求 compileSdk >= 35、AGP >= 8.6，与当前工程一致；后续升 AGP 9 / compileSdk 37 后可换 1.5.0 正式版）
+    implementation("androidx.compose.material3:material3:1.5.0-alpha18")
     implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    // 液态玻璃（Kyant0/AndroidLiquidGlass 的 Backdrop 库）：1.0.2 是最后一个用 Kotlin 2.2 / Compose 1.10
+    // 发布的版本，和本工程 Kotlin 2.2.10 + Compose 1.11 元数据兼容；2.0.x 要求 Kotlin 2.3+ 编译器
+    implementation("io.github.kyant0:backdrop:1.0.2")
 
     // AndroidX
     implementation("androidx.core:core-ktx:1.17.0")

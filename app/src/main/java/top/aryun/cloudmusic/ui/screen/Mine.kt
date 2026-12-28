@@ -29,12 +29,14 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -431,6 +433,7 @@ internal fun AccountsPane(nav: NavController) {
 }
 
 /** 「我喜欢」入口；该源没有对应列表时给出说明而不是留空。 */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal fun LazyListScope.likesEntry(
     likes: Playlist?,
     source: Source,
@@ -438,8 +441,12 @@ internal fun LazyListScope.likesEntry(
 ) {
     item {
         SectionHeader(title = stringResource(R.string.min_likes))
-        ListItem(
-            headlineContent = { Text(likes?.name ?: stringResource(R.string.min_likes)) },
+        SegmentedListItem(
+            onClick = { likes?.let { nav.navigate(Routes.playlist(it.source, it.id)) } },
+            enabled = likes != null,
+            shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.large),
+            colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            content = { Text(likes?.name ?: stringResource(R.string.min_likes)) },
             supportingContent = {
                 Text(
                     when {
@@ -457,12 +464,7 @@ internal fun LazyListScope.likesEntry(
                     tint = MaterialTheme.colorScheme.primary,
                 )
             },
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(enabled = likes != null) {
-                    likes?.let { nav.navigate(Routes.playlist(it.source, it.id)) }
-                },
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
 }
@@ -538,9 +540,9 @@ private fun AccountCard(
     onClick: (() -> Unit)? = null,
 ) {
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.surfaceBright,
         ),
         modifier = Modifier.fillMaxWidth(),
     ) {

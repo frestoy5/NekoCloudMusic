@@ -1,5 +1,30 @@
 package top.aryun.cloudmusic.ui.screen
 
+import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DynamicFeed
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SyncAlt
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Translate
+import top.aryun.cloudmusic.ui.components.ExpressiveSettingsScaffold
+import top.aryun.cloudmusic.ui.components.SegmentedGroup
+import top.aryun.cloudmusic.ui.components.SettingBaseWidget
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
+import top.aryun.cloudmusic.ui.components.SettingNavWidget
+import top.aryun.cloudmusic.ui.components.SettingSwitchWidget
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -39,6 +64,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -63,15 +89,17 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -93,6 +121,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -120,6 +149,9 @@ import top.aryun.cloudmusic.player.AudioCache
 import top.aryun.cloudmusic.player.CrossSourceMatch
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.ChoiceStrip
+import top.aryun.cloudmusic.ui.components.ExpressiveSwitch
+import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.UpdateDialog
 import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.theme.AppTheme
@@ -295,16 +327,12 @@ private val settingsGroupTitles = listOf(
 )
 
 /**
- * 设置页（NeriPlayer 式）：主页是分组入口，点进去是对应子页。
- * 「我的」页已并入本页的「账号」节，底栏第四个 tab 由「我的」改为「设置」。
- *
- * 字体颜色固定为 黑夜纯白 / 白天纯黑，不跟随 Material You 动态取色，
- * 避免系统壁纸色导致深浅模式下正文对比度不足。
+ * 设置页（InstallerX-Revived MD3 Expressive 布局）：主页是分段入口组，点进去是对应子页。
+ * 子页用 LargeFlexibleTopAppBar（默认折叠、圆返回钮 + 同行标题）+ SegmentedGroup 分段卡片。
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(nav: NavController, initialSection: String? = null) {
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     val latestUpdate by UpdateChecker.available.collectAsStateWithLifecycle()
 
     // 存 name 而不是枚举本身，rememberSaveable 对枚举的可保存性没有保证
@@ -323,24 +351,33 @@ fun SettingsScreen(nav: NavController, initialSection: String? = null) {
         label = "settingsSection",
     ) { targetSection ->
         if (targetSection == null) {
-            SettingsScaffold(topBar = { SettingsTitleBar(textColor, stringResource(R.string.set_settings_title)) }) {
+            ExpressiveSettingsScaffold(
+                title = stringResource(R.string.app_tab_settings),
+                onBack = {
+                    if (!nav.popBackStack()) {
+                        nav.navigate(Routes.HOME) { popUpTo(0) }
+                    }
+                },
+            ) {
                 settingsGroups.forEachIndexed { index, group ->
-                    GroupTitle(stringResource(settingsGroupTitles[index]))
-                    SettingsGroupCard(Modifier.padding(horizontal = 16.dp)) {
-                        group.forEachIndexed { i, s ->
-                            SettingsNavRow(
-                                section = s,
-                                textColor = textColor,
-                                badge = if (s == SettingSection.ABOUT && latestUpdate != null) {
-                                    stringResource(R.string.home_update_available)
-                                } else {
-                                    null
-                                },
-                            ) { sectionName = s.name }
-                            if (i != group.lastIndex) GroupDivider()
+                    SegmentedGroup(title = stringResource(settingsGroupTitles[index])) {
+                        group.forEach { s ->
+                            item(key = s.name) {
+                                SettingNavWidget(
+                                    title = stringResource(s.title),
+                                    description = stringResource(s.desc),
+                                    icon = s.icon,
+                                    iconPlaceholder = true,
+                                    badge = if (s == SettingSection.ABOUT && latestUpdate != null) {
+                                        stringResource(R.string.home_update_available)
+                                    } else {
+                                        null
+                                    },
+                                    onClick = { sectionName = s.name },
+                                )
+                            }
                         }
                     }
-                    if (index != settingsGroups.lastIndex) Spacer(Modifier.height(14.dp))
                 }
             }
         } else {
@@ -348,214 +385,56 @@ fun SettingsScreen(nav: NavController, initialSection: String? = null) {
                 section = targetSection,
                 onBack = { sectionName = null },
                 nav = nav,
-                textColor = textColor,
             )
         }
     }
 }
 
-/** 页面骨架：补状态栏留白、提供滚动，顶部条与内容由调用方给出。 */
-@Composable
-private fun SettingsScaffold(
-    topBar: @Composable () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState()),
-    ) {
-        topBar()
-        content()
-        Spacer(Modifier.height(220.dp))
-    }
-}
-
-@Composable
-private fun SettingsTitleBar(textColor: Color, title: String) {
-    Text(
-        title,
-        Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-        style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.Bold,
-        color = textColor,
-    )
-}
-
-/** 分组卡片：圆角容器里若干行，行间分隔线缩进到文字起点。 */
-@Composable
-internal fun SettingsGroupCard(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f),
-    ) {
-        Column(Modifier.fillMaxWidth(), content = content)
-    }
-}
-
-/** 首页分组标题：primary 色小标题压在分组卡片上方。 */
-@Composable
-private fun GroupTitle(text: String) {
-    Text(
-        text,
-        Modifier.padding(start = 22.dp, top = 10.dp, end = 16.dp, bottom = 6.dp),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-    )
-}
-
-/** 区块引导标题：标题 + 一行说明，同为 primary 色。 */
-@Composable
-internal fun SectionIntro(title: String, desc: String? = null) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 18.dp, top = 10.dp, end = 18.dp, bottom = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        desc?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.76f),
-            )
-        }
-    }
-}
-
-@Composable
-internal fun GroupDivider() {
-    HorizontalDivider(
-        Modifier.padding(start = 74.dp, end = 16.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-    )
-}
-
-/** 主页入口行：42dp 图标位 + 标题/说明 + 右箭头，行高不低于 76dp。 */
-@Composable
-private fun SettingsNavRow(
-    section: SettingSection,
-    textColor: Color,
-    badge: String? = null,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 76.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Box(
-            Modifier.width(42.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                section.icon,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-            )
-        }
-        Column(
-            Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Text(stringResource(section.title), style = MaterialTheme.typography.bodyLarge, color = textColor)
-            Text(
-                stringResource(section.desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (!badge.isNullOrBlank()) {
-            Text(
-                badge,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        Icon(
-            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
-        )
-    }
-}
-
-/** 子页：顶部返回 + 节头卡 + 内容分组卡。 */
+/** 子页：LargeFlexibleTopAppBar（圆返回钮 + 标题）+ 各节的分段设置组。 */
 @Composable
 private fun SettingsDetail(
     section: SettingSection,
     onBack: () -> Unit,
     nav: NavController,
-    textColor: Color,
 ) {
-    SettingsScaffold(
-        topBar = {
-            IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.set_back), tint = textColor)
+    // Bangumi 节内部还有一层子页，把页码抬到这里让顶栏标题与返回键直接接管
+    var bangumiPageName by rememberSaveable(section.name) { mutableStateOf<String?>(null) }
+    val bangumiPage = if (section == SettingSection.BANGUMI) {
+        BangumiPage.fromName(bangumiPageName)
+    } else {
+        null
+    }
+
+    ExpressiveSettingsScaffold(
+        title = stringResource(bangumiPage?.title ?: section.title),
+        onBack = {
+            if (bangumiPage != null) {
+                bangumiPageName = null
+            } else {
+                onBack()
             }
         },
     ) {
-        Surface(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Icon(section.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(section.title), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(section.desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        when (section) {
+            SettingSection.ACCOUNTS -> Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                AccountsPane(nav)
             }
-        }
 
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            when (section) {
-                SettingSection.ACCOUNTS -> AccountsPane(nav)
-                SettingSection.THEME -> ThemeSection()
-                SettingSection.QUALITY -> QualitySection(nav)
-                SettingSection.PLAYBACK -> PlaybackSection()
-                SettingSection.LYRICS -> LyricsSection()
-                SettingSection.MEMBERSHIP -> MembershipClaimCards()
-                SettingSection.BANGUMI -> BangumiSettingsSection()
-                SettingSection.CLEANUP -> CleanupSection()
-                SettingSection.CACHE -> CacheSection()
-                SettingSection.LISTEN_TOGETHER -> ListenTogetherSection(nav)
-                SettingSection.HOOK -> HookSection()
-                SettingSection.ABOUT -> AboutSection()
-            }
+            SettingSection.THEME -> ThemeSection()
+            SettingSection.QUALITY -> QualitySection(nav)
+            SettingSection.PLAYBACK -> PlaybackSection()
+            SettingSection.LYRICS -> LyricsSection()
+            SettingSection.MEMBERSHIP -> MembershipClaimCards()
+            SettingSection.BANGUMI -> BangumiSettingsSection(
+                pageName = bangumiPageName,
+                onPageNameChange = { bangumiPageName = it },
+            )
+
+            SettingSection.CLEANUP -> CleanupSection()
+            SettingSection.CACHE -> CacheSection()
+            SettingSection.LISTEN_TOGETHER -> ListenTogetherSection(nav)
+            SettingSection.HOOK -> HookSection()
+            SettingSection.ABOUT -> AboutSection()
         }
     }
 }
@@ -566,8 +445,8 @@ private fun SettingsDetail(
 private fun ThemeSection() {
     val store = AppGraph.store
     val context = LocalContext.current
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
-    val activity = LocalContext.current as? Activity
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val activity = context as? Activity
     var orientation by remember { mutableStateOf(store.screenOrientation) }
     var language by remember { mutableStateOf(store.language) }
     var uiScale by remember { mutableStateOf(AppTheme.uiScale) }
@@ -580,6 +459,7 @@ private fun ThemeSection() {
     var launchDuration by remember { mutableStateOf(store.launchDurationMs) }
     var launchMediaUri by remember { mutableStateOf(store.launchMediaUri) }
     var themeBackgroundUri by remember { mutableStateOf(store.themeBackgroundUri) }
+    var liquidGlassNav by remember { mutableStateOf(store.liquidGlassBottomBar) }
 
     val launchMediaPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -614,206 +494,181 @@ private fun ThemeSection() {
         themeBackgroundUri = uri.toString()
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_appearance_title),
-                stringResource(R.string.set_appearance_desc),
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+    SegmentedGroup(title = stringResource(R.string.set_appearance_title)) {
+        item(key = "appearance") {
+            SettingBlockItem(
+                description = stringResource(R.string.set_appearance_desc),
             ) {
-                appearances.forEach { a ->
-                    FilterChip(
-                        selected = AppTheme.mode == a.id,
-                        onClick = { AppTheme.applyMode(a.id) },
-                        label = { Text(stringResource(a.label), color = textColor) },
-                    )
+                ChoiceStrip(
+                    labels = appearances.map { stringResource(it.label) },
+                    selectedIndex = appearances.indexOfFirst { it.id == AppTheme.mode },
+                    onSelect = { AppTheme.applyMode(appearances[it].id) },
+                )
+            }
+        }
+        item(key = "language") {
+            SettingBlockItem(
+                title = stringResource(R.string.settings_language_title),
+                description = stringResource(R.string.settings_language_desc),
+            ) {
+                ChoiceStrip(
+                    labels = languageOptions.map {
+                        if (it.id == AppLocale.SYSTEM) stringResource(R.string.lang_follow_system) else it.label
+                    },
+                    selectedIndex = languageOptions.indexOfFirst { it.id == language },
+                    onSelect = {
+                        val id = languageOptions[it].id
+                        language = id
+                        store.language = id
+                        AppLocale.setLanguage(id)
+                        activity?.recreate()
+                    },
+                )
+            }
+        }
+        item(key = "orientation") {
+            SettingBlockItem(
+                title = stringResource(R.string.set_orientation_title),
+                description = stringResource(R.string.set_orientation_desc),
+            ) {
+                ChoiceStrip(
+                    labels = orientationOptions.map { stringResource(it.label) },
+                    selectedIndex = orientationOptions.indexOfFirst { it.id == orientation },
+                    onSelect = {
+                        orientation = orientationOptions[it].id
+                        store.screenOrientation = orientation
+                        activity?.let { screen -> applyScreenOrientation(screen, orientation) }
+                    },
+                )
+                Text(
+                    stringResource(R.string.set_orientation_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item(key = "uiSize") {
+            SettingBlockItem(
+                title = stringResource(R.string.set_ui_size),
+                description = stringResource(R.string.set_ui_size_desc),
+            ) {
+                StyleSlider(
+                    label = stringResource(R.string.set_ui_size),
+                    valueLabel = scalePercent(uiScale),
+                    value = uiScale,
+                    range = SessionStore.UI_SCALE_MIN..SessionStore.UI_SCALE_MAX,
+                ) {
+                    uiScale = it
+                    AppTheme.applyUiScale(it)
                 }
             }
-
-            SectionIntro(
-                stringResource(R.string.settings_language_title),
-                stringResource(R.string.settings_language_desc),
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+        }
+        item(key = "fontSize") {
+            SettingBlockItem(
+                title = stringResource(R.string.set_font_size),
+                description = stringResource(R.string.set_font_size_desc),
             ) {
-                languageOptions.forEach { l ->
-                    FilterChip(
-                        selected = language == l.id,
-                        onClick = {
-                            if (language != l.id) {
-                                language = l.id
-                                store.language = l.id
-                                // 让深层代码（core/net 的错误文案、通知栏）立刻按新语言取文案；
-                                // Activity 那边还要重包 Context，只能靠下面的重建。
-                                AppLocale.setLanguage(l.id)
-                                activity?.recreate()
-                            }
-                        },
-                        label = {
-                            // 「跟随系统」要跟着当前界面语言翻译；
-                            // 三个语言名按各自的原生语言显示，这是通行做法、不翻译。
-                            Text(
-                                if (l.id == AppLocale.SYSTEM) {
-                                    stringResource(R.string.lang_follow_system)
-                                } else {
-                                    l.label
-                                },
-                                color = textColor,
-                            )
-                        },
-                    )
+                StyleSlider(
+                    label = stringResource(R.string.set_font_size),
+                    valueLabel = scalePercent(fontScale),
+                    value = fontScale,
+                    range = SessionStore.FONT_SCALE_MIN..SessionStore.FONT_SCALE_MAX,
+                ) {
+                    fontScale = it
+                    AppTheme.applyFontScale(it)
                 }
+                TextButton(
+                    onClick = {
+                        uiScale = 1f
+                        fontScale = 1f
+                        AppTheme.applyUiScale(1f)
+                        AppTheme.applyFontScale(1f)
+                    },
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text(stringResource(R.string.set_restore_default_size)) }
             }
-
-            SectionIntro(
-                stringResource(R.string.set_orientation_title),
-                stringResource(R.string.set_orientation_desc),
-            )
-            Text(
-                stringResource(R.string.set_orientation_note),
-                Modifier.padding(horizontal = 18.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = textColor.copy(alpha = 0.75f),
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                orientationOptions.forEach { o ->
-                    FilterChip(
-                        selected = orientation == o.id,
-                        onClick = {
-                            orientation = o.id
-                            store.screenOrientation = o.id
-                            activity?.let { applyScreenOrientation(it, o.id) }
-                        },
-                        label = { Text(stringResource(o.label), color = textColor) },
-                    )
-                }
-            }
-
-            SectionIntro(
-                stringResource(R.string.set_ui_size),
-                stringResource(R.string.set_ui_size_desc),
-            )
-            StyleSlider(
-                label = stringResource(R.string.set_ui_size),
-                valueLabel = scalePercent(uiScale),
-                value = uiScale,
-                range = SessionStore.UI_SCALE_MIN..SessionStore.UI_SCALE_MAX,
-            ) {
-                uiScale = it
-                AppTheme.applyUiScale(it)
-            }
-
-            SectionIntro(
-                stringResource(R.string.set_font_size),
-                stringResource(R.string.set_font_size_desc),
-            )
-            StyleSlider(
-                label = stringResource(R.string.set_font_size),
-                valueLabel = scalePercent(fontScale),
-                value = fontScale,
-                range = SessionStore.FONT_SCALE_MIN..SessionStore.FONT_SCALE_MAX,
-            ) {
-                fontScale = it
-                AppTheme.applyFontScale(it)
-            }
-            TextButton(
-                onClick = {
-                    uiScale = 1f
-                    fontScale = 1f
-                    AppTheme.applyUiScale(1f)
-                    AppTheme.applyFontScale(1f)
-                },
-                modifier = Modifier.padding(horizontal = 18.dp),
-            ) { Text(stringResource(R.string.set_restore_default_size), color = textColor) }
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_theme_background_title),
-                stringResource(R.string.set_theme_background_desc),
-            )
-            Text(
-                stringResource(R.string.set_theme_background_hint),
-                Modifier.padding(horizontal = 18.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = textColor.copy(alpha = 0.75f),
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    SegmentedGroup(title = stringResource(R.string.set_nav_style_title)) {
+        item(key = "liquidGlassNav") {
+            SwitchRow(
+                title = R.string.set_liquid_glass_nav_title,
+                desc = R.string.set_liquid_glass_nav_desc,
+                checked = liquidGlassNav,
+                textColor = textColor,
+                icon = Icons.Rounded.Layers,
             ) {
-                FilledTonalButton(onClick = { themeBackgroundPicker.launch(arrayOf("image/*")) }) {
-                    Text(stringResource(R.string.set_theme_background_pick))
-                }
-                if (themeBackgroundUri.isNotBlank()) {
-                    TextButton(onClick = {
-                        store.themeBackgroundUri = ""
-                        themeBackgroundUri = ""
-                    }) {
-                        Text(stringResource(R.string.set_theme_background_remove), color = textColor)
+                liquidGlassNav = it
+                store.liquidGlassBottomBar = it
+            }
+        }
+    }
+
+    SegmentedGroup(title = stringResource(R.string.set_theme_background_title)) {
+        item(key = "themeBg") {
+            SettingBlockItem(
+                description = stringResource(R.string.set_theme_background_desc),
+            ) {
+                Text(
+                    stringResource(R.string.set_theme_background_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilledTonalButton(onClick = { themeBackgroundPicker.launch(arrayOf("image/*")) }) {
+                        Text(stringResource(R.string.set_theme_background_pick))
+                    }
+                    if (themeBackgroundUri.isNotBlank()) {
+                        TextButton(onClick = {
+                            store.themeBackgroundUri = ""
+                            themeBackgroundUri = ""
+                        }) {
+                            Text(stringResource(R.string.set_theme_background_remove))
+                        }
                     }
                 }
             }
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_player_style_title),
-                stringResource(R.string.set_player_style_desc),
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                playerStyleOptions.forEach { option ->
-                    FilterChip(
-                        selected = playerStyle == option.id,
-                        onClick = {
-                            playerStyle = option.id
-                            store.playerStyle = option.id
-                        },
-                        label = { Text(stringResource(option.label), color = textColor) },
-                    )
-                }
+    SegmentedGroup(title = stringResource(R.string.set_player_style_title)) {
+        item(key = "playerStyle") {
+            SettingBlockItem(description = stringResource(R.string.set_player_style_desc)) {
+                ChoiceStrip(
+                    labels = playerStyleOptions.map { stringResource(it.label) },
+                    selectedIndex = playerStyleOptions.indexOfFirst { it.id == playerStyle },
+                    onSelect = {
+                        playerStyle = playerStyleOptions[it].id
+                        store.playerStyle = playerStyle
+                    },
+                )
             }
+        }
+        item(key = "coverAnim") {
             SwitchRow(
                 title = R.string.set_player_cover_animation,
                 desc = R.string.set_player_cover_animation_desc,
                 checked = playerCoverAnimation,
                 textColor = textColor,
+                icon = Icons.Outlined.PlayCircle,
                 onCheckedChange = {
                     playerCoverAnimation = it
                     store.playerCoverAnimation = it
                 },
             )
+        }
+        item(key = "backdropBlur") {
             SwitchRow(
                 title = R.string.set_player_backdrop_blur,
                 desc = R.string.set_player_backdrop_blur_desc,
                 checked = playerBackdropBlur,
                 textColor = textColor,
+                icon = Icons.Outlined.Palette,
                 onCheckedChange = {
                     playerBackdropBlur = it
                     store.playerBackdropBlur = it
@@ -822,82 +677,82 @@ private fun ThemeSection() {
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_launch_title),
-                stringResource(R.string.set_launch_desc),
-            )
+    SegmentedGroup(title = stringResource(R.string.set_launch_title)) {
+        item(key = "launchEnable") {
             SwitchRow(
                 title = R.string.set_launch_enable,
                 desc = R.string.set_launch_enable_desc,
                 checked = launchEnabled,
                 textColor = textColor,
+                icon = Icons.Outlined.PlayCircle,
                 onCheckedChange = {
                     launchEnabled = it
                     store.launchAnimationEnabled = it
                 },
             )
-            GroupDivider()
-            SectionIntro(
-                stringResource(R.string.set_launch_alpha),
-                stringResource(R.string.set_launch_alpha_desc),
-            )
-            StyleSlider(
-                label = stringResource(R.string.set_launch_alpha),
-                valueLabel = "${(launchAlpha * 100).toInt()}%",
-                value = launchAlpha,
-                range = 0f..1f,
+        }
+        item(key = "launchAlpha") {
+            SettingBlockItem(
+                title = stringResource(R.string.set_launch_alpha),
+                description = stringResource(R.string.set_launch_alpha_desc),
             ) {
-                launchAlpha = it
-                store.launchBackgroundAlpha = it
-            }
-            SectionIntro(stringResource(R.string.set_launch_duration))
-            StyleSlider(
-                label = stringResource(R.string.set_launch_duration),
-                valueLabel = stringResource(R.string.set_launch_duration_value, launchDuration / 1000),
-                value = launchDuration.toFloat(),
-                range = SessionStore.LAUNCH_DURATION_MIN.toFloat()..SessionStore.LAUNCH_DURATION_MAX.toFloat(),
-            ) {
-                launchDuration = it.roundToInt()
-                store.launchDurationMs = launchDuration
-            }
-            Text(
-                stringResource(R.string.set_launch_note),
-                Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            GroupDivider()
-            SectionIntro(
-                stringResource(R.string.set_launch_media_title),
-                stringResource(R.string.set_launch_media_desc),
-            )
-            Text(
-                stringResource(R.string.set_launch_media_hint),
-                Modifier.padding(horizontal = 18.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = textColor.copy(alpha = 0.75f),
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilledTonalButton(onClick = {
-                    launchMediaPicker.launch(arrayOf("image/*", "video/*"))
-                }) {
-                    Text(stringResource(R.string.set_launch_media_pick))
+                StyleSlider(
+                    label = stringResource(R.string.set_launch_alpha),
+                    valueLabel = "${(launchAlpha * 100).toInt()}%",
+                    value = launchAlpha,
+                    range = 0f..1f,
+                ) {
+                    launchAlpha = it
+                    store.launchBackgroundAlpha = it
                 }
-                if (launchMediaUri.isNotBlank()) {
-                    TextButton(onClick = {
-                        store.launchMediaUri = ""
-                        store.launchMediaType = "image"
-                        launchMediaUri = ""
+            }
+        }
+        item(key = "launchDuration") {
+            SettingBlockItem(title = stringResource(R.string.set_launch_duration)) {
+                StyleSlider(
+                    label = stringResource(R.string.set_launch_duration),
+                    valueLabel = stringResource(R.string.set_launch_duration_value, launchDuration / 1000),
+                    value = launchDuration.toFloat(),
+                    range = SessionStore.LAUNCH_DURATION_MIN.toFloat()..SessionStore.LAUNCH_DURATION_MAX.toFloat(),
+                ) {
+                    launchDuration = it.roundToInt()
+                    store.launchDurationMs = launchDuration
+                }
+                Text(
+                    stringResource(R.string.set_launch_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item(key = "launchMedia") {
+            SettingBlockItem(
+                title = stringResource(R.string.set_launch_media_title),
+                description = stringResource(R.string.set_launch_media_desc),
+            ) {
+                Text(
+                    stringResource(R.string.set_launch_media_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilledTonalButton(onClick = {
+                        launchMediaPicker.launch(arrayOf("image/*", "video/*"))
                     }) {
-                        Text(stringResource(R.string.set_launch_media_remove), color = textColor)
+                        Text(stringResource(R.string.set_launch_media_pick))
+                    }
+                    if (launchMediaUri.isNotBlank()) {
+                        TextButton(onClick = {
+                            store.launchMediaUri = ""
+                            store.launchMediaType = "image"
+                            launchMediaUri = ""
+                        }) {
+                            Text(stringResource(R.string.set_launch_media_remove))
+                        }
                     }
                 }
             }
@@ -908,60 +763,56 @@ private fun ThemeSection() {
 @Composable
 private fun CleanupSection() {
     val store = AppGraph.store
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    val textColor = MaterialTheme.colorScheme.onSurface
     var hideHome by remember { mutableStateOf(store.hideNavHome) }
     var hideAnime by remember { mutableStateOf(store.hideNavAnime) }
-    var hideSearch by remember { mutableStateOf(store.hideNavSearch) }
     var hideDynamic by remember { mutableStateOf(store.hideNavDynamic) }
     var hideLibrary by remember { mutableStateOf(store.hideNavLibrary) }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_nav_clean_title),
-                stringResource(R.string.set_nav_clean_desc),
-            )
+    SegmentedGroup(title = stringResource(R.string.set_nav_clean_title)) {
+        item(key = "hideHome") {
             SwitchRow(
                 title = R.string.set_nav_hide_home,
                 desc = R.string.set_nav_hide_home_desc,
                 checked = hideHome,
                 textColor = textColor,
+                icon = Icons.Rounded.Home,
             ) {
                 hideHome = it
                 store.hideNavHome = it
             }
+        }
+        item(key = "hideAnime") {
             SwitchRow(
                 title = R.string.set_nav_hide_anime,
                 desc = R.string.set_nav_hide_anime_desc,
                 checked = hideAnime,
                 textColor = textColor,
+                icon = Icons.Filled.Tv,
             ) {
                 hideAnime = it
                 store.hideNavAnime = it
             }
-            SwitchRow(
-                title = R.string.set_nav_hide_search,
-                desc = R.string.set_nav_hide_search_desc,
-                checked = hideSearch,
-                textColor = textColor,
-            ) {
-                hideSearch = it
-                store.hideNavSearch = it
-            }
+        }
+        item(key = "hideDynamic") {
             SwitchRow(
                 title = R.string.set_nav_hide_dynamic,
                 desc = R.string.set_nav_hide_dynamic_desc,
                 checked = hideDynamic,
                 textColor = textColor,
+                icon = Icons.Rounded.DynamicFeed,
             ) {
                 hideDynamic = it
                 store.hideNavDynamic = it
             }
+        }
+        item(key = "hideLibrary") {
             SwitchRow(
                 title = R.string.set_nav_hide_library,
                 desc = R.string.set_nav_hide_library_desc,
                 checked = hideLibrary,
                 textColor = textColor,
+                icon = Icons.Rounded.LibraryMusic,
             ) {
                 hideLibrary = it
                 store.hideNavLibrary = it
@@ -975,7 +826,7 @@ private fun QualitySection(nav: NavController) {
     val store = AppGraph.store
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    val textColor = MaterialTheme.colorScheme.onSurface
 
     var tip by remember { mutableStateOf<String?>(null) }
     var quality by remember { mutableStateOf(store.playQuality) }
@@ -996,98 +847,98 @@ private fun QualitySection(nav: NavController) {
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_quality_playback_title),
-                stringResource(R.string.set_quality_playback_desc),
-            )
-            Text(
-                stringResource(R.string.set_quality_playback_desc),
-                Modifier.padding(horizontal = 18.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = textColor.copy(alpha = 0.75f),
-            )
-            QualityGroup(R.string.set_src_netease_music, neteaseQualities, quality, textColor) { q ->
+    SegmentedGroup(title = stringResource(R.string.set_quality_playback_title)) {
+        item(key = "neteaseQ") {
+            QualityGroup(R.string.set_src_netease_music, neteaseQualities, quality) { q ->
                 quality = q.id
                 store.playQuality = q.id
                 applyQualityTip(context.getString(R.string.set_src_netease), q)
             }
-            QualityGroup(R.string.set_src_kugou_music, kugouQualities, kugouQuality, textColor) { q ->
+        }
+        item(key = "kugouQ") {
+            QualityGroup(R.string.set_src_kugou_music, kugouQualities, kugouQuality) { q ->
                 kugouQuality = q.id
                 store.kugouQuality = q.id
                 applyQualityTip(context.getString(R.string.set_src_kugou), q)
             }
-            QualityGroup(R.string.set_src_qq, qqQualities, qqQuality, textColor) { q ->
+        }
+        item(key = "qqQ") {
+            QualityGroup(R.string.set_src_qq, qqQualities, qqQuality) { q ->
                 qqQuality = q.id
                 store.qqQuality = q.id
                 applyQualityTip(context.getString(R.string.set_src_qq), q)
             }
-            QualityGroup(R.string.set_src_kuwo, kuwoQualities, kuwoQuality, textColor) { q ->
+        }
+        item(key = "kuwoQ") {
+            QualityGroup(R.string.set_src_kuwo, kuwoQualities, kuwoQuality) { q ->
                 kuwoQuality = q.id
                 store.kuwoQuality = q.id
                 applyQualityTip(context.getString(R.string.set_src_kuwo), q)
             }
-            QualityGroup(R.string.set_src_bilibili, biliQualities, biliQuality, textColor) { q ->
+        }
+        item(key = "biliQ") {
+            QualityGroup(R.string.set_src_bilibili, biliQualities, biliQuality) { q ->
                 biliQuality = q.id
                 store.biliQuality = q.id
                 applyQualityTip(context.getString(R.string.set_src_bilibili), q)
             }
-            QualityGroup(R.string.set_src_youtube, youtubeQualities, youtubeQuality, textColor) { q ->
+        }
+        item(key = "ytQ") {
+            QualityGroup(R.string.set_src_youtube, youtubeQualities, youtubeQuality) { q ->
                 youtubeQuality = q.id
                 store.youtubeQuality = q.id
                 applyQualityTip(context.getString(R.string.set_src_youtube), q)
             }
-            tip?.let {
-                Text(
-                    it,
-                    Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = textColor.copy(alpha = 0.75f),
-                )
+        }
+        tip?.let { text ->
+            item(key = "tip") {
+                SettingBlockItem {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_effect_title),
-                stringResource(R.string.set_effect_desc),
-            )
-            Text(
-                stringResource(R.string.set_effect_desc),
-                Modifier.padding(horizontal = 18.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = textColor.copy(alpha = 0.75f),
-            )
+    SegmentedGroup(title = stringResource(R.string.set_effect_title)) {
+        item(key = "effNetease") {
             SwitchRow(
                 title = R.string.set_src_netease_music,
                 desc = R.string.set_effect_netease_desc,
                 checked = effectNetease,
                 textColor = textColor,
+                icon = Icons.Rounded.Equalizer,
                 onCheckedChange = {
                     effectNetease = it
                     store.setEffect(Source.NETEASE, it)
                     PlayerController.refreshAudioEffect()
                 },
             )
+        }
+        item(key = "effKugou") {
             SwitchRow(
                 title = R.string.set_src_kugou_music,
                 desc = R.string.set_effect_kugou_desc,
                 checked = effectKugou,
                 textColor = textColor,
+                icon = Icons.Rounded.Equalizer,
                 onCheckedChange = {
                     effectKugou = it
                     store.setEffect(Source.KUGOU, it)
                     PlayerController.refreshAudioEffect()
                 },
             )
+        }
+        item(key = "effBili") {
             SwitchRow(
                 title = R.string.set_src_bilibili,
                 desc = R.string.set_effect_bilibili_desc,
                 checked = effectBili,
                 textColor = textColor,
+                icon = Icons.Rounded.Equalizer,
                 onCheckedChange = {
                     effectBili = it
                     store.setEffect(Source.BILIBILI, it)
@@ -1097,11 +948,14 @@ private fun QualitySection(nav: NavController) {
         }
     }
 
-    FilledTonalButton(
-        onClick = { nav.navigate(Routes.AUDIO_EFFECTS) },
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(stringResource(R.string.set_audio_effects_open))
+    SegmentedGroup {
+        item(key = "openEffects") {
+            SettingNavWidget(
+                title = stringResource(R.string.set_audio_effects_open),
+                icon = Icons.Rounded.Equalizer,
+                onClick = { nav.navigate(Routes.AUDIO_EFFECTS) },
+            )
+        }
     }
 }
 
@@ -1109,7 +963,7 @@ private fun QualitySection(nav: NavController) {
 private fun PlaybackSection() {
     val store = AppGraph.store
     val scope = rememberCoroutineScope()
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    val textColor = MaterialTheme.colorScheme.onSurface
 
     var autoPlayOnLaunch by remember { mutableStateOf(store.autoPlayOnLaunch) }
     var autoPlay by remember { mutableStateOf(store.autoPlayNext) }
@@ -1118,148 +972,158 @@ private fun PlaybackSection() {
     var lyricFind by remember { mutableStateOf(store.lyricFind) }
     var longWarn by remember { mutableStateOf(store.durationWarnEnabled) }
     var longMinutes by remember { mutableStateOf(store.durationWarnMinutes) }
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(stringResource(R.string.set_pb_behavior_title))
+
+    SegmentedGroup(title = stringResource(R.string.set_pb_behavior_title)) {
+        item(key = "autoLaunch") {
             SwitchRow(
                 title = R.string.set_auto_play_on_launch_title,
                 desc = R.string.set_auto_play_on_launch_desc,
                 checked = autoPlayOnLaunch,
                 textColor = textColor,
+                icon = Icons.Outlined.PlayCircle,
                 onCheckedChange = {
                     autoPlayOnLaunch = it
                     store.autoPlayOnLaunch = it
                 },
             )
+        }
+        item(key = "autoNext") {
             SwitchRow(
                 title = R.string.set_auto_next_title,
                 desc = R.string.set_auto_next_desc,
                 checked = autoPlay,
                 textColor = textColor,
+                icon = Icons.Rounded.SkipNext,
                 onCheckedChange = {
                     autoPlay = it
                     store.autoPlayNext = it
                 },
             )
+        }
+        item(key = "autoFallback") {
             SwitchRow(
                 title = R.string.set_auto_source_title,
                 desc = R.string.set_auto_source_desc,
                 checked = autoSourceFallback,
                 textColor = textColor,
+                icon = Icons.Rounded.SyncAlt,
                 onCheckedChange = {
                     autoSourceFallback = it
                     store.autoSourceFallback = it
                 },
             )
-            SectionIntro(
-                stringResource(R.string.set_follow_title),
-                stringResource(R.string.set_follow_desc),
-            )
-            Text(
-                stringResource(R.string.set_follow_note),
-                Modifier.padding(horizontal = 18.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = textColor.copy(alpha = 0.75f),
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+        }
+        item(key = "follow") {
+            SettingBlockItem(
+                title = stringResource(R.string.set_follow_title),
+                description = stringResource(R.string.set_follow_desc),
             ) {
-                followOptions.forEach { o ->
-                    FilterChip(
-                        selected = metadataFollow == o.id,
-                        onClick = {
-                            val next = o.id
-                            val changed = metadataFollow != next
-                            metadataFollow = next
-                            store.metadataFollow = next
-                            PlayerController.state.value.current?.let { current ->
-                                // 从单源切到自动：丢掉旧来源的结果，重新按自动循环挑
-                                if (changed && next == SessionStore.FOLLOW_AUTO) {
-                                    store.clearFollowMeta(current.key)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    followOptions.forEach { o ->
+                        FilterChip(
+                            selected = metadataFollow == o.id,
+                            onClick = {
+                                val next = o.id
+                                val changed = metadataFollow != next
+                                metadataFollow = next
+                                store.metadataFollow = next
+                                PlayerController.state.value.current?.let { current ->
+                                    // 从单源切到自动：丢掉旧来源的结果，重新按自动循环挑
+                                    if (changed && next == SessionStore.FOLLOW_AUTO) {
+                                        store.clearFollowMeta(current.key)
+                                    }
                                 }
-                            }
-                            // 在播的封面 / 歌手立刻按新选择重算（没选就还原成源站信息）
-                            PlayerController.refreshDisplayMetadata()
-                            // 新选中的源还没缓存时，当场匹配一次；刷新后再套到展示层
-                            PlayerController.state.value.current?.let { current ->
-                                scope.launch {
-                                    runCatching { CrossSourceMatch.refreshFollow(current) }
-                                    PlayerController.refreshDisplayMetadata()
+                                // 在播的封面 / 歌手立刻按新选择重算（没选就还原成源站信息）
+                                PlayerController.refreshDisplayMetadata()
+                                // 新选中的源还没缓存时，当场匹配一次；刷新后再套到展示层
+                                PlayerController.state.value.current?.let { current ->
+                                    scope.launch {
+                                        runCatching { CrossSourceMatch.refreshFollow(current) }
+                                        PlayerController.refreshDisplayMetadata()
+                                    }
                                 }
-                            }
-                        },
-                        label = { Text(stringResource(o.label), color = textColor) },
-                    )
+                            },
+                            label = { Text(stringResource(o.label)) },
+                        )
+                    }
                 }
+                Text(
+                    stringResource(R.string.set_follow_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            GroupDivider()
-            SectionIntro(
-                stringResource(R.string.set_lyric_find_title),
-                stringResource(R.string.set_lyric_find_desc),
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+        }
+        item(key = "lyricFind") {
+            SettingBlockItem(
+                title = stringResource(R.string.set_lyric_find_title),
+                description = stringResource(R.string.set_lyric_find_desc),
             ) {
-                lyricFindOptions.forEach { o ->
-                    FilterChip(
-                        selected = lyricFind == o.id,
-                        onClick = {
-                            lyricFind = o.id
-                            store.lyricFind = o.id
-                        },
-                        label = { Text(stringResource(o.label), color = textColor) },
-                    )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    lyricFindOptions.forEach { o ->
+                        FilterChip(
+                            selected = lyricFind == o.id,
+                            onClick = {
+                                lyricFind = o.id
+                                store.lyricFind = o.id
+                            },
+                            label = { Text(stringResource(o.label)) },
+                        )
+                    }
                 }
             }
         }
     }
 
     // 长时长确认：超长音频（电台、直播回放、长视频）点开前先弹「确定播放 → 算题」
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(stringResource(R.string.set_pb_longwarn_title))
+    SegmentedGroup(title = stringResource(R.string.set_pb_longwarn_title)) {
+        item(key = "longWarn") {
             SwitchRow(
                 title = R.string.set_pb_longwarn_switch,
                 desc = R.string.set_pb_longwarn_switch_desc,
                 checked = longWarn,
                 textColor = textColor,
+                icon = Icons.Rounded.Timer,
                 onCheckedChange = {
                     longWarn = it
                     store.durationWarnEnabled = it
                 },
             )
-            GroupDivider()
-            SectionIntro(
-                stringResource(R.string.set_pb_longwarn_limit),
-                stringResource(R.string.set_pb_longwarn_limit_desc),
-            )
-            StyleSlider(
-                label = stringResource(R.string.set_pb_longwarn_limit),
-                valueLabel = minutesLabel(longMinutes),
-                value = longMinutes.toFloat(),
-                range = SessionStore.DURATION_WARN_MIN_MIN.toFloat()
-                    ..SessionStore.DURATION_WARN_MIN_MAX.toFloat(),
+        }
+        item(key = "longLimit") {
+            SettingBlockItem(
+                title = stringResource(R.string.set_pb_longwarn_limit),
+                description = stringResource(R.string.set_pb_longwarn_limit_desc),
             ) {
-                longMinutes = it.toInt()
-                store.durationWarnMinutes = longMinutes
+                StyleSlider(
+                    label = stringResource(R.string.set_pb_longwarn_limit),
+                    valueLabel = minutesLabel(longMinutes),
+                    value = longMinutes.toFloat(),
+                    range = SessionStore.DURATION_WARN_MIN_MIN.toFloat()
+                        ..SessionStore.DURATION_WARN_MIN_MAX.toFloat(),
+                ) {
+                    longMinutes = it.toInt()
+                    store.durationWarnMinutes = longMinutes
+                }
             }
         }
     }
-
 }
 
 @Composable
 private fun LyricsSection() {
     val store = AppGraph.store
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    val textColor = MaterialTheme.colorScheme.onSurface
 
     var style by remember { mutableStateOf(LyricStyle.load(store)) }
     var autoScroll by remember { mutableStateOf(store.lyricAutoScroll) }
@@ -1269,104 +1133,105 @@ private fun LyricsSection() {
     var floatingColor by remember { mutableStateOf(store.floatingLyricColor) }
     var floatingHex by remember { mutableStateOf(store.floatingLyricColor) }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_lyric_style_title),
-                stringResource(R.string.set_lyric_style_desc),
-            )
-            Text(
-                stringResource(R.string.set_lyric_style_desc),
-                Modifier.padding(horizontal = 18.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = textColor.copy(alpha = 0.75f),
-            )
-            StyleSlider(
-                label = stringResource(R.string.set_lyric_font_size),
-                valueLabel = stringResource(R.string.set_percent, "${(style.fontSize * 100).toInt()}"),
-                value = style.fontSize,
-                range = SessionStore.LYRIC_FONT_MIN..SessionStore.LYRIC_FONT_MAX,
-            ) {
-                style = style.copy(fontSize = it)
-                style.save(store)
-            }
-            Text(
-                stringResource(R.string.pl_lyric_alignment),
-                Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
-                style = MaterialTheme.typography.labelMedium,
-                color = textColor,
-            )
-            Row(
-                Modifier.padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LyricAlignment.entries.forEach { alignment ->
-                    FilterChip(
-                        selected = style.alignment == alignment,
-                        onClick = {
-                            style = style.copy(alignment = alignment)
-                            style.save(store)
-                        },
-                        label = {
-                            Text(stringResource(alignmentLabelRes(alignment)))
-                        },
-                    )
+    SegmentedGroup(title = stringResource(R.string.set_lyric_style_title)) {
+        item(key = "lyricFont") {
+            SettingBlockItem {
+                StyleSlider(
+                    label = stringResource(R.string.set_lyric_font_size),
+                    valueLabel = stringResource(R.string.set_percent, "${(style.fontSize * 100).toInt()}"),
+                    value = style.fontSize,
+                    range = SessionStore.LYRIC_FONT_MIN..SessionStore.LYRIC_FONT_MAX,
+                ) {
+                    style = style.copy(fontSize = it)
+                    style.save(store)
                 }
             }
-            StyleSlider(
-                label = stringResource(R.string.set_lyric_wave),
-                valueLabel = stringResource(R.string.set_percent, "${(style.wave * 100).toInt()}"),
-                value = style.wave,
-                range = 0f..1f,
-            ) {
-                style = style.copy(wave = it)
-                style.save(store)
+        }
+        item(key = "lyricAlign") {
+            SettingBlockItem(title = stringResource(R.string.pl_lyric_alignment)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LyricAlignment.entries.forEach { alignment ->
+                        FilterChip(
+                            selected = style.alignment == alignment,
+                            onClick = {
+                                style = style.copy(alignment = alignment)
+                                style.save(store)
+                            },
+                            label = {
+                                Text(stringResource(alignmentLabelRes(alignment)))
+                            },
+                        )
+                    }
+                }
             }
-            StyleSlider(
-                label = stringResource(R.string.set_lyric_glow),
-                valueLabel = stringResource(R.string.set_percent, "${(style.glow * 100).toInt()}"),
-                value = style.glow,
-                range = 0f..1f,
-            ) {
-                style = style.copy(glow = it)
-                style.save(store)
-            }
-
-            // 预览用高亮行渲染，和播放页是同一套实现
-            LyricLineView(
-                line = LyricLine(0L, "Yesterday once more", "昨日重现"),
-                active = true,
-                style = style,
-                onClick = {},
-            )
-            TextButton(
-                onClick = {
-                    style = LyricStyle()
+        }
+        item(key = "lyricWave") {
+            SettingBlockItem {
+                StyleSlider(
+                    label = stringResource(R.string.set_lyric_wave),
+                    valueLabel = stringResource(R.string.set_percent, "${(style.wave * 100).toInt()}"),
+                    value = style.wave,
+                    range = 0f..1f,
+                ) {
+                    style = style.copy(wave = it)
                     style.save(store)
-                },
-                modifier = Modifier.padding(horizontal = 18.dp),
-            ) { Text(stringResource(R.string.set_restore_default), color = textColor) }
+                }
+            }
+        }
+        item(key = "lyricGlow") {
+            SettingBlockItem {
+                StyleSlider(
+                    label = stringResource(R.string.set_lyric_glow),
+                    valueLabel = stringResource(R.string.set_percent, "${(style.glow * 100).toInt()}"),
+                    value = style.glow,
+                    range = 0f..1f,
+                ) {
+                    style = style.copy(glow = it)
+                    style.save(store)
+                }
+            }
+        }
+        item(key = "lyricPreview") {
+            SettingBlockItem {
+                // 预览用高亮行渲染，和播放页是同一套实现
+                LyricLineView(
+                    line = LyricLine(0L, "Yesterday once more", "昨日重现"),
+                    active = true,
+                    style = style,
+                    onClick = {},
+                )
+                TextButton(
+                    onClick = {
+                        style = LyricStyle()
+                        style.save(store)
+                    },
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text(stringResource(R.string.set_restore_default)) }
+            }
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(stringResource(R.string.set_lyric_behavior_title))
+    SegmentedGroup(title = stringResource(R.string.set_lyric_behavior_title)) {
+        item(key = "autoScroll") {
             SwitchRow(
                 title = R.string.set_autoscroll_title,
                 desc = R.string.set_autoscroll_desc,
                 checked = autoScroll,
                 textColor = textColor,
+                icon = Icons.Outlined.Subtitles,
                 onCheckedChange = {
                     autoScroll = it
                     store.lyricAutoScroll = it
                 },
             )
+        }
+        item(key = "trans") {
             SwitchRow(
                 title = R.string.set_lyric_translation_title,
                 desc = R.string.set_lyric_translation_desc,
                 checked = showTranslation,
                 textColor = textColor,
+                icon = Icons.Rounded.Translate,
                 onCheckedChange = {
                     showTranslation = it
                     // 与上面的外观滑杆共用一份存储，改完连同预览一起刷新
@@ -1377,129 +1242,129 @@ private fun LyricsSection() {
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_lyric_animation_title),
-                stringResource(R.string.set_lyric_animation_desc),
-            )
+    SegmentedGroup(title = stringResource(R.string.set_lyric_animation_title)) {
+        item(key = "animate") {
             SwitchRow(
                 title = R.string.set_lyric_animate_title,
                 desc = R.string.set_lyric_animate_desc,
                 checked = style.animate,
                 textColor = textColor,
+                icon = Icons.Rounded.Animation,
                 onCheckedChange = {
                     style = style.copy(animate = it)
                     style.save(store)
                 },
             )
-            StyleSlider(
-                label = stringResource(R.string.set_lyric_nonactive_alpha),
-                valueLabel = stringResource(R.string.set_percent, "${(style.nonActiveAlpha * 100).toInt()}"),
-                value = style.nonActiveAlpha,
-                range = 0.2f..1f,
-            ) {
-                style = style.copy(nonActiveAlpha = it)
-                style.save(store)
+        }
+        item(key = "nonActiveAlpha") {
+            SettingBlockItem {
+                StyleSlider(
+                    label = stringResource(R.string.set_lyric_nonactive_alpha),
+                    valueLabel = stringResource(R.string.set_percent, "${(style.nonActiveAlpha * 100).toInt()}"),
+                    value = style.nonActiveAlpha,
+                    range = 0.2f..1f,
+                ) {
+                    style = style.copy(nonActiveAlpha = it)
+                    style.save(store)
+                }
             }
-            StyleSlider(
-                label = stringResource(R.string.set_lyric_active_scale),
-                valueLabel = stringResource(R.string.set_percent, "${(style.activeScale * 100).toInt()}"),
-                value = style.activeScale,
-                range = 0.9f..1.4f,
-            ) {
-                style = style.copy(activeScale = it)
-                style.save(store)
+        }
+        item(key = "activeScale") {
+            SettingBlockItem {
+                StyleSlider(
+                    label = stringResource(R.string.set_lyric_active_scale),
+                    valueLabel = stringResource(R.string.set_percent, "${(style.activeScale * 100).toInt()}"),
+                    value = style.activeScale,
+                    range = 0.9f..1.4f,
+                ) {
+                    style = style.copy(activeScale = it)
+                    style.save(store)
+                }
             }
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_floating_lyric_title),
-                stringResource(R.string.set_floating_lyric_desc),
-            )
+    SegmentedGroup(title = stringResource(R.string.set_floating_lyric_title)) {
+        item(key = "floatEnabled") {
             SwitchRow(
                 title = R.string.set_floating_lyric_enabled,
                 desc = R.string.set_floating_lyric_enabled_desc,
                 checked = floatingEnabled,
                 textColor = textColor,
+                icon = Icons.Rounded.PictureInPictureAlt,
                 onCheckedChange = {
                     floatingEnabled = it
                     store.floatingLyricEnabled = it
                 },
             )
-            StyleSlider(
-                label = stringResource(R.string.set_floating_lyric_size),
-                valueLabel = "%.0f".format(floatingSize),
-                value = floatingSize,
-                range = 12f..36f,
-            ) {
-                floatingSize = it
-                store.floatingLyricSize = it
-            }
-            Text(
-                stringResource(R.string.set_floating_lyric_color),
-                Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
-                style = MaterialTheme.typography.labelMedium,
-                color = textColor,
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                listOf("#FFFFFF", "#FFD54F", "#FF80AB", "#80D8FF", "#B388FF", "#FF5252", "#69F0AE").forEach { hex ->
-                    FilterChip(
-                        selected = floatingColor.equals(hex, ignoreCase = true),
-                        onClick = {
-                            floatingColor = hex
-                            floatingHex = hex
-                            store.floatingLyricColor = hex
-                        },
-                        label = {
-                            Text(
-                                "●",
-                                color = Color(android.graphics.Color.parseColor(hex)),
-                            )
-                        },
-                    )
+        }
+        item(key = "floatSize") {
+            SettingBlockItem {
+                StyleSlider(
+                    label = stringResource(R.string.set_floating_lyric_size),
+                    valueLabel = "%.0f".format(floatingSize),
+                    value = floatingSize,
+                    range = 12f..36f,
+                ) {
+                    floatingSize = it
+                    store.floatingLyricSize = it
                 }
             }
-            OutlinedTextField(
-                value = floatingHex,
-                onValueChange = { floatingHex = it.take(7) },
-                label = { Text(stringResource(R.string.set_floating_lyric_custom_color)) },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 4.dp),
-            )
-            TextButton(
-                onClick = {
-                    if (Regex("#[0-9a-fA-F]{6}").matches(floatingHex)) {
-                        floatingColor = floatingHex
-                        store.floatingLyricColor = floatingHex
+        }
+        item(key = "floatColor") {
+            SettingBlockItem(title = stringResource(R.string.set_floating_lyric_color)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf("#FFFFFF", "#FFD54F", "#FF80AB", "#80D8FF", "#B388FF", "#FF5252", "#69F0AE").forEach { hex ->
+                        FilterChip(
+                            selected = floatingColor.equals(hex, ignoreCase = true),
+                            onClick = {
+                                floatingColor = hex
+                                floatingHex = hex
+                                store.floatingLyricColor = hex
+                            },
+                            label = {
+                                Text(
+                                    "●",
+                                    color = Color(android.graphics.Color.parseColor(hex)),
+                                )
+                            },
+                        )
                     }
-                },
-                modifier = Modifier.padding(horizontal = 18.dp),
-            ) { Text(stringResource(R.string.set_floating_lyric_apply), color = textColor) }
-            Text(
-                stringResource(R.string.set_floating_lyric_position_hint),
-                Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = textColor.copy(alpha = 0.75f),
-            )
-            TextButton(
-                onClick = {
-                    store.floatingLyricX = 0.12f
-                    store.floatingLyricY = 0.68f
-                },
-                modifier = Modifier.padding(horizontal = 18.dp),
-            ) { Text(stringResource(R.string.set_floating_lyric_reset_position), color = textColor) }
+                }
+                OutlinedTextField(
+                    value = floatingHex,
+                    onValueChange = { floatingHex = it.take(7) },
+                    label = { Text(stringResource(R.string.set_floating_lyric_custom_color)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(
+                    onClick = {
+                        if (Regex("#[0-9a-fA-F]{6}").matches(floatingHex)) {
+                            floatingColor = floatingHex
+                            store.floatingLyricColor = floatingHex
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text(stringResource(R.string.set_floating_lyric_apply)) }
+                Text(
+                    stringResource(R.string.set_floating_lyric_position_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(
+                    onClick = {
+                        store.floatingLyricX = 0.12f
+                        store.floatingLyricY = 0.68f
+                    },
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text(stringResource(R.string.set_floating_lyric_reset_position)) }
+            }
         }
     }
 }
@@ -1561,14 +1426,15 @@ private fun CacheSection() {
         )
     }
 
-    // 自动缓存单独一张卡，下面是缓存用量
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
+    // 自动缓存单独一组，下面是缓存目录与容量上限
+    SegmentedGroup {
+        item(key = "autoCache") {
             SwitchRow(
                 title = R.string.set_cache_auto_title,
                 desc = R.string.set_cache_auto_desc,
                 checked = autoCache,
                 textColor = textColor,
+                icon = Icons.Rounded.MusicNote,
                 onCheckedChange = {
                     autoCache = it
                     AppGraph.store.autoCacheAudio = it
@@ -1577,152 +1443,98 @@ private fun CacheSection() {
         }
     }
 
-    // 存储文件管理：换缓存目录 + 自定义容量上限
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(stringResource(R.string.set_cache_loc_title))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.set_cache_loc_current),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = textColor,
-                    )
-                    Text(
-                        if (cacheDir.isBlank()) {
-                            stringResource(R.string.set_cache_loc_default)
-                        } else {
-                            cacheDirLabel(cacheDir)
+    SegmentedGroup(title = stringResource(R.string.set_cache_loc_title)) {
+        item(key = "cacheDir") {
+            SettingBlockItem {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.set_cache_loc_current),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            if (cacheDir.isBlank()) {
+                                stringResource(R.string.set_cache_loc_default)
+                            } else {
+                                cacheDirLabel(cacheDir)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        )
+                    }
+                    TextButton(onClick = { dirPicker.launch(null) }) {
+                        Text(stringResource(R.string.set_cache_loc_choose))
+                    }
+                }
+                if (cacheDir.isNotBlank()) {
+                    TextButton(
+                        onClick = {
+                            AudioCache.setCacheDir(context, "")
+                            cacheDir = ""
+                            refresh()
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = textColor.copy(alpha = 0.75f),
-                    )
-                }
-                TextButton(onClick = { dirPicker.launch(null) }) {
-                    Text(stringResource(R.string.set_cache_loc_choose), color = textColor)
+                        modifier = Modifier.align(Alignment.End),
+                    ) { Text(stringResource(R.string.set_cache_loc_reset)) }
                 }
             }
-            if (cacheDir.isNotBlank()) {
-                TextButton(
-                    onClick = {
-                        AudioCache.setCacheDir(context, "")
-                        cacheDir = ""
-                        refresh()
-                    },
-                    modifier = Modifier.padding(horizontal = 18.dp),
-                ) { Text(stringResource(R.string.set_cache_loc_reset), color = textColor) }
-            }
-
-            GroupDivider()
-
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { showLimitDialog = true }
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.set_cache_limit_title),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = textColor,
-                    )
-                    Text(
-                        stringResource(
-                            R.string.set_cache_limit_value,
-                            if (limitBytes > 0) formatSize(limitBytes)
-                            else stringResource(R.string.set_cache_limit_auto),
-                            formatSize(AudioCache.defaultMaxBytes()),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = textColor.copy(alpha = 0.75f),
-                    )
-                }
-                Icon(
-                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
-                )
-            }
+        }
+        item(key = "cacheLimit") {
+            SettingNavWidget(
+                title = stringResource(R.string.set_cache_limit_title),
+                description = stringResource(
+                    R.string.set_cache_limit_value,
+                    if (limitBytes > 0) formatSize(limitBytes)
+                    else stringResource(R.string.set_cache_limit_auto),
+                    formatSize(AudioCache.defaultMaxBytes()),
+                ),
+                icon = Icons.Outlined.Storage,
+                onClick = { showLimitDialog = true },
+            )
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(stringResource(R.string.set_cache_usage_title))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.set_cache_image_title),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = textColor,
-                    )
-                    Text(
-                        stringResource(R.string.set_cache_image_size, dataCache),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = textColor.copy(alpha = 0.75f),
-                    )
-                }
-                TextButton(onClick = {
+    SegmentedGroup(title = stringResource(R.string.set_cache_usage_title)) {
+        item(key = "imgCache") {
+            SettingNavWidget(
+                title = stringResource(R.string.set_cache_image_title),
+                description = stringResource(R.string.set_cache_image_size, dataCache),
+                icon = Icons.Outlined.Storage,
+                onClick = {
                     runCatching {
                         context.cacheDir?.deleteRecursively()
                         refresh()
                     }
-                }) { Text(stringResource(R.string.set_cache_clear), color = textColor) }
-            }
-
-            GroupDivider()
-
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.set_cache_audio_title),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = textColor,
-                    )
-                    Text(
-                        stringResource(
-                            R.string.set_cache_audio_desc,
-                            "$audioCount",
-                            formatSize(audioCache),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = textColor.copy(alpha = 0.75f),
-                    )
-                }
-            }
+                },
+                trailing = {
+                    TextButton(onClick = {
+                        runCatching {
+                            context.cacheDir?.deleteRecursively()
+                            refresh()
+                        }
+                    }) { Text(stringResource(R.string.set_cache_clear)) }
+                },
+            )
+        }
+        item(key = "audioCache") {
+            SettingBaseWidget(
+                title = stringResource(R.string.set_cache_audio_title),
+                description = stringResource(
+                    R.string.set_cache_audio_desc,
+                    "$audioCount",
+                    formatSize(audioCache),
+                ),
+                icon = Icons.Rounded.MusicNote,
+            )
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.log_title),
-                stringResource(R.string.log_desc),
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+    SegmentedGroup(title = stringResource(R.string.log_title)) {
+        item(key = "logs") {
+            SettingBlockItem(description = stringResource(R.string.log_desc)) {
                 FilledTonalButton(
                     onClick = {
                         if (exportingLogs) return@FilledTonalButton
@@ -1742,9 +1554,8 @@ private fun CacheSection() {
                     enabled = !exportingLogs,
                 ) {
                     if (exportingLogs) {
-                        CircularProgressIndicator(
+                        InlineLoader(
                             Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.log_exporting))
@@ -1854,61 +1665,27 @@ private fun CacheLimitDialog(
 
 @Composable
 private fun ListenTogetherSection(nav: NavController) {
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     val ltSession by AppGraph.listenTogether.sessionState.collectAsStateWithLifecycle()
 
-    SettingsGroupCard {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable { nav.navigate(Routes.LISTEN_TOGETHER) }
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Box(
-                Modifier.width(42.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Outlined.Cloud,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                )
-            }
-            Column(
-                Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    stringResource(R.string.set_lt_room),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = textColor,
-                )
-                Text(
-                    if (!ltSession.roomId.isNullOrBlank()) {
-                        stringResource(
-                            R.string.set_lt_room_info,
-                            ltSession.roomId.orEmpty(),
-                            if (ltSession.role == "controller") {
-                                stringResource(R.string.set_lt_role_host)
-                            } else {
-                                stringResource(R.string.set_lt_role_listener)
-                            },
-                        )
-                    } else {
-                        stringResource(R.string.set_sec_listen_together_desc)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
+    SegmentedGroup {
+        item(key = "ltRoom") {
+            SettingNavWidget(
+                title = stringResource(R.string.set_lt_room),
+                description = if (!ltSession.roomId.isNullOrBlank()) {
+                    stringResource(
+                        R.string.set_lt_room_info,
+                        ltSession.roomId.orEmpty(),
+                        if (ltSession.role == "controller") {
+                            stringResource(R.string.set_lt_role_host)
+                        } else {
+                            stringResource(R.string.set_lt_role_listener)
+                        },
+                    )
+                } else {
+                    stringResource(R.string.set_sec_listen_together_desc)
+                },
+                icon = Icons.Outlined.Cloud,
+                onClick = { nav.navigate(Routes.LISTEN_TOGETHER) },
             )
         }
     }
@@ -1916,47 +1693,44 @@ private fun ListenTogetherSection(nav: NavController) {
 
 // ==================== Hook（Xposed 拓展） ====================
 
-/**
- * Hook 节：把 Xposed 拓展的开关集中放这里。摆法参考 HyperIsland 的
- * 「设置 → Hook拓展 → 系统设置」：上面一张「系统设置」卡
- * （入口开关 / 归入同一栏目 / 入口位置 / 图标样式），下面一张「Xposed」卡
- * （模块作用域的推荐应用）。
- */
+/** Hook 节：「系统设置」开关与入口参数一组，「Xposed 作用域推荐」一组。 */
 @Composable
 private fun HookSection() {
     val store = AppGraph.store
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    val textColor = MaterialTheme.colorScheme.onSurface
 
     var settingsEntry by remember { mutableStateOf(store.hookSettingsEntry) }
     var sameGroup by remember { mutableStateOf(store.hookSettingsSameGroup) }
     var position by remember { mutableStateOf(store.hookSettingsPosition) }
     var iconStyle by remember { mutableStateOf(store.hookSettingsIconStyle) }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_hook_system_settings_title),
-                stringResource(R.string.set_hook_system_settings_desc),
-            )
+    SegmentedGroup(title = stringResource(R.string.set_hook_system_settings_title)) {
+        item(key = "entry") {
             SwitchRow(
                 title = R.string.set_hook_settings_entry,
                 desc = R.string.set_hook_settings_entry_summary,
                 checked = settingsEntry,
                 textColor = textColor,
+                icon = Icons.Outlined.Extension,
             ) {
                 settingsEntry = it
                 store.hookSettingsEntry = it
             }
-            if (settingsEntry) {
+        }
+        if (settingsEntry) {
+            item(key = "sameGroup") {
                 SwitchRow(
                     title = R.string.set_hook_settings_entry_same_group,
                     desc = R.string.set_hook_settings_entry_same_group_summary,
                     checked = sameGroup,
                     textColor = textColor,
+                    icon = Icons.Filled.Group,
                 ) {
                     sameGroup = it
                     store.hookSettingsSameGroup = it
                 }
+            }
+            item(key = "pos") {
                 HookChipGroup(
                     title = R.string.set_hook_settings_entry_position,
                     options = listOf(
@@ -1970,6 +1744,8 @@ private fun HookSection() {
                     position = it
                     store.hookSettingsPosition = it
                 }
+            }
+            item(key = "iconStyle") {
                 HookChipGroup(
                     title = R.string.set_hook_icon_style,
                     options = listOf(
@@ -1986,12 +1762,8 @@ private fun HookSection() {
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_hook_xposed_title),
-                stringResource(R.string.set_hook_xposed_desc),
-            )
+    SegmentedGroup(title = stringResource(R.string.set_hook_xposed_title)) {
+        item(key = "scopeSettings") {
             HookAppRow(
                 packageName = PKG_SETTINGS,
                 fallbackTitle = R.string.set_hook_settings_app_name,
@@ -2012,32 +1784,25 @@ private fun HookChipGroup(
     textColor: Color,
     onSelect: (String) -> Unit,
 ) {
-    Text(
-        stringResource(title),
-        Modifier.padding(start = 18.dp, top = 8.dp, end = 18.dp),
-        style = MaterialTheme.typography.bodyMedium,
-        color = textColor,
-    )
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        options.forEach { o ->
-            FilterChip(
-                selected = selected == o.id,
-                onClick = { if (selected != o.id) onSelect(o.id) },
-                label = { Text(stringResource(o.label), color = textColor) },
-            )
+    SettingBlockItem(title = stringResource(title)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            options.forEach { o ->
+                FilterChip(
+                    selected = selected == o.id,
+                    onClick = { if (selected != o.id) onSelect(o.id) },
+                    label = { Text(stringResource(o.label)) },
+                )
+            }
         }
     }
 }
 
-/**
- * Xposed 作用域应用行：装了就显示应用图标 + 应用名，没装就退回自带图标 + 应用名。
- * 图标异步加载（走 IO），摆法参考 HyperIsland 的 HookAppRow。
- */
+/** Xposed 作用域应用行：装了就显示应用图标 + 应用名，没装就退回自带图标 + 应用名。 */
 @Composable
 private fun HookAppRow(
     packageName: String,
@@ -2062,49 +1827,32 @@ private fun HookAppRow(
         }.getOrNull()
     }
 
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Box(
-            Modifier.width(42.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            val bitmap = icon
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = null,
-                    modifier = Modifier.size(30.dp),
-                )
-            } else {
-                Icon(
-                    fallbackIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                )
+    SettingBaseWidget(
+        title = appLabel ?: stringResource(fallbackTitle),
+        description = summary,
+        leadingContent = {
+            Box(
+                modifier = Modifier.size(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val bitmap = icon
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                } else {
+                    Icon(
+                        fallbackIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-        }
-        Column(
-            Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Text(
-                appLabel ?: stringResource(fallbackTitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = textColor,
-            )
-            Text(
-                summary,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+        },
+    )
 }
 
 /** Drawable → Bitmap，画应用图标用；统一裁成 [size] 见方。 */
@@ -2125,7 +1873,7 @@ private const val APP_ICON_SIZE = 144
 @Composable
 private fun AboutSection() {
     val context = LocalContext.current
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    val textColor = MaterialTheme.colorScheme.onSurface
     val scope = rememberCoroutineScope()
     val latestUpdate by UpdateChecker.available.collectAsStateWithLifecycle()
 
@@ -2145,37 +1893,13 @@ private fun AboutSection() {
     }
 
     if (latestUpdate != null) {
-        SettingsGroupCard {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { manualRelease = latestUpdate }
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(
-                    Icons.Filled.NewReleases,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.home_update_available),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    Text(
-                        "v${latestUpdate?.version.orEmpty()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Icon(
-                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        SegmentedGroup {
+            item(key = "updateAvailable") {
+                SettingNavWidget(
+                    title = stringResource(R.string.home_update_available),
+                    description = "v${latestUpdate?.version.orEmpty()}",
+                    icon = Icons.Filled.NewReleases,
+                    onClick = { manualRelease = latestUpdate },
                 )
             }
         }
@@ -2184,114 +1908,95 @@ private fun AboutSection() {
     // 版本号末尾的 beta 之类标记单独排成斜体，正文部分保持常规字重
     val (versionBase, versionTag) = splitVersionTag(BuildConfig.VERSION_NAME)
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            InfoRow(
-                R.string.set_about_app,
-                "${stringResource(R.string.app_name)} $versionBase",
-                textColor,
-                italicTail = versionTag,
-            )
-            InfoRow(R.string.set_about_package, BuildConfig.APPLICATION_ID, textColor)
-            InfoRow(
-                R.string.set_about_sources_label,
-                stringResource(R.string.set_about_sources),
-                textColor,
-            )
-            InfoRow(R.string.set_about_stack, "Jetpack Compose · Material 3 · Media3", textColor)
-            InfoRow(
-                R.string.set_about_license,
-                stringResource(R.string.set_about_license_value),
-                textColor,
-            )
-            GroupDivider()
-            // 自动弹过一次之后，这里随时能再看一遍这次改了什么
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { showChangelog = true }
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.set_changelog_title),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = textColor,
+    SegmentedGroup {
+        item(key = "info") {
+            SettingBlockItem {
+                InfoRow(
+                    R.string.set_about_app,
+                    "${stringResource(R.string.app_name)} $versionBase",
+                    textColor,
+                    italicTail = versionTag,
                 )
-                Icon(
-                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
+                InfoRow(R.string.set_about_package, BuildConfig.APPLICATION_ID, textColor)
+                InfoRow(
+                    R.string.set_about_sources_label,
+                    stringResource(R.string.set_about_sources),
+                    textColor,
+                )
+                InfoRow(R.string.set_about_stack, "Jetpack Compose · Material 3 · Media3", textColor)
+                InfoRow(
+                    R.string.set_about_license,
+                    stringResource(R.string.set_about_license_value),
+                    textColor,
                 )
             }
         }
+        item(key = "changelog") {
+            SettingNavWidget(
+                title = stringResource(R.string.set_changelog_title),
+                icon = Icons.Rounded.Description,
+                onClick = { showChangelog = true },
+            )
+        }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
+    SegmentedGroup {
+        item(key = "reminder") {
             SwitchRow(
                 title = R.string.set_update_reminder,
                 desc = R.string.set_update_reminder_desc,
                 checked = updateReminder,
                 textColor = textColor,
+                icon = Icons.Rounded.Notifications,
                 onCheckedChange = {
                     updateReminder = it
                     AppGraph.store.updateReminderEnabled = it
                 },
             )
-            GroupDivider()
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = !checkingUpdate) {
-                        checkingUpdate = true
-                        scope.launch {
-                            when (val outcome = runCatching {
-                                UpdateChecker.check(manual = true)
-                            }.getOrNull()) {
-                                is UpdateCheckOutcome.Available -> manualRelease = outcome.release
-                                UpdateCheckOutcome.UpToDate -> Toast.makeText(
-                                    context,
-                                    R.string.update_up_to_date,
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                                else -> Toast.makeText(
-                                    context,
-                                    R.string.update_check_failed,
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            }
-                            checkingUpdate = false
+        }
+        item(key = "manualCheck") {
+            SettingNavWidget(
+                title = stringResource(R.string.update_manual_check),
+                icon = Icons.Rounded.Refresh,
+                onClick = {
+                    if (checkingUpdate) return@SettingNavWidget
+                    checkingUpdate = true
+                    scope.launch {
+                        when (val outcome = runCatching {
+                            UpdateChecker.check(manual = true)
+                        }.getOrNull()) {
+                            is UpdateCheckOutcome.Available -> manualRelease = outcome.release
+                            UpdateCheckOutcome.UpToDate -> Toast.makeText(
+                                context,
+                                R.string.update_up_to_date,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                            else -> Toast.makeText(
+                                context,
+                                R.string.update_check_failed,
+                                Toast.LENGTH_SHORT,
+                            ).show()
                         }
+                        checkingUpdate = false
                     }
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.update_manual_check),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = textColor,
-                )
-                if (checkingUpdate) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(
-                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
-                    )
-                }
-            }
+                },
+                trailing = {
+                    if (checkingUpdate) {
+                        InlineLoader(Modifier.size(20.dp))
+                    } else {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = null,
+                        )
+                    }
+                },
+            )
         }
     }
 
-    // 三张外链卡片：点击交给系统浏览器打开
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
+    // 外链入口：点击交给系统浏览器打开
+    SegmentedGroup {
+        item(key = "linkSite") {
             LinkCard(
                 icon = Icons.Outlined.Language,
                 title = stringResource(R.string.set_about_site),
@@ -2299,7 +2004,8 @@ private fun AboutSection() {
                 url = SITE_URL,
                 context = context,
             )
-            GroupDivider()
+        }
+        item(key = "linkGithub") {
             LinkCard(
                 icon = Icons.Outlined.Code,
                 title = "Frestoy5",
@@ -2307,7 +2013,8 @@ private fun AboutSection() {
                 url = GITHUB_URL,
                 context = context,
             )
-            GroupDivider()
+        }
+        item(key = "linkVideo") {
             LinkCard(
                 icon = Icons.Outlined.PlayCircle,
                 title = "UP主:幻月花之音",
@@ -2315,7 +2022,8 @@ private fun AboutSection() {
                 url = VIDEO_URL,
                 context = context,
             )
-            GroupDivider()
+        }
+        item(key = "linkQq") {
             LinkCard(
                 icon = Icons.Filled.Group,
                 title = stringResource(R.string.set_about_qq_group),
@@ -2367,7 +2075,7 @@ private const val SITE_URL = "https://aryun.top/"
 private const val GITHUB_URL = "https://github.com/frestoy5/"
 private const val VIDEO_URL = "https://b23.tv/YU6ge0n"
 
-/** 外链卡片行：图标 + 标题 + 说明 + 右箭头，点击在浏览器里打开 [url]。 */
+/** 外链行：图标 + 标题 + 说明 + 右箭头，点击在浏览器里打开 [url]。 */
 @Composable
 private fun LinkCard(
     icon: ImageVector,
@@ -2376,44 +2084,13 @@ private fun LinkCard(
     url: String,
     context: Context,
 ) {
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { openInBrowser(context, url) }
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Box(
-            Modifier.width(42.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-            )
-        }
-        Column(
-            Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = textColor)
-            Text(
-                desc,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Icon(
-            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
-        )
-    }
+    SettingNavWidget(
+        title = title,
+        description = desc,
+        icon = icon,
+        iconPlaceholder = true,
+        onClick = { openInBrowser(context, url) },
+    )
 }
 
 /**
@@ -2444,65 +2121,46 @@ private fun openInBrowser(context: Context, url: String) {
 
 // ==================== 通用小部件 ====================
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 internal fun SwitchRow(
     @StringRes title: Int,
     @StringRes desc: Int,
     checked: Boolean,
     textColor: Color,
+    icon: ImageVector? = null,
+    iconPlaceholder: Boolean = icon != null,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 18.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(title), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            Text(
-                stringResource(desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = textColor.copy(alpha = 0.75f),
-            )
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
+    SettingSwitchWidget(
+        title = stringResource(title),
+        description = if (desc != 0) stringResource(desc).takeIf { it.isNotBlank() } else null,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        icon = icon,
+        iconPlaceholder = iconPlaceholder,
+    )
 }
 
-/** 某个数据源的音质选项组（标签 + 可换行的音质 chips）。 */
+/** 某个数据源的音质选项段（放在 SegmentedGroup.item 里的一段 SettingBlockItem）。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QualityGroup(
     @StringRes title: Int,
     options: List<Quality>,
     selected: String,
-    textColor: Color,
     onSelect: (Quality) -> Unit,
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp),
-    ) {
-        Text(
-            stringResource(title),
-            Modifier.padding(horizontal = 18.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = textColor,
-        )
+    SettingBlockItem(title = stringResource(title)) {
         FlowRow(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 4.dp),
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             options.forEach { q ->
                 FilterChip(
                     selected = selected == q.id,
                     onClick = { if (selected != q.id) onSelect(q) },
-                    label = { Text(stringResource(q.label), color = textColor) },
+                    label = { Text(stringResource(q.label)) },
                 )
             }
         }
@@ -2531,13 +2189,13 @@ private fun InfoRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 6.dp),
+            .padding(vertical = 3.dp),
     ) {
         Text(
             stringResource(k),
-            Modifier.width(76.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = color.copy(alpha = 0.75f),
+            Modifier.width(88.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             buildAnnotatedString {
@@ -2546,7 +2204,8 @@ private fun InfoRow(
                     withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(italicTail) }
                 }
             },
-            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
             color = color,
         )
     }

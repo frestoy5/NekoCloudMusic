@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
+import top.aryun.cloudmusic.core.cache.PageCache
 import top.aryun.cloudmusic.core.model.FollowMeta
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.SongInfoEdit
@@ -64,6 +65,8 @@ class SessionStore(context: Context) {
 
     /** 清空该源的登录态（保留设备标识类 Cookie，避免下次重新注册设备）。 */
     fun clearSession(source: Source) {
+        // 账号变了，之前缓存的页面数据（歌单 / 收藏 / 推荐）不能继续沿用
+        PageCache.clear()
         val keep = cookieMap(source).filterKeys { it !in LOGIN_COOKIE_KEYS }
         if (keep.isEmpty()) {
             prefs.edit {
@@ -135,6 +138,8 @@ class SessionStore(context: Context) {
         saveCookies(Source.NETEASE, cookies)
 
     fun clearNeteaseCookies() {
+        // 退出网易云：把页面缓存一并清掉，免得下一个账号看到上一个账号的推荐/歌单
+        PageCache.clear()
         neteaseCookies = ""
         neteaseName = ""
         neteaseAvatar = ""
@@ -158,6 +163,11 @@ class SessionStore(context: Context) {
 
     /** 最近播放的**完整**曲目（JSON，最新在前，最多 [RECENT_LIMIT] 首）。 */
     fun readRecentSongs(): List<Song> = JsonCodecs.songsFromJson(recentSongsRaw).map { applySongInfoEdit(it) }
+
+    /** 最近播放的本机标星，不改变平台收藏或播放顺序。 */
+    var historyStars: Set<String>
+        get() = prefs.getStringSet(KEY_HISTORY_STARS, emptySet()).orEmpty().toSet()
+        set(value) = prefs.edit { putStringSet(KEY_HISTORY_STARS, value) }
 
     /** 记录一次播放，去重后置顶并截断到上限。 */
     fun pushRecentSong(song: Song) {
@@ -542,13 +552,6 @@ class SessionStore(context: Context) {
             navSettingsRevision.value += 1
         }
 
-    var hideNavSearch: Boolean
-        get() = prefs.getBoolean(KEY_HIDE_NAV_SEARCH, false)
-        set(value) {
-            prefs.edit { putBoolean(KEY_HIDE_NAV_SEARCH, value) }
-            navSettingsRevision.value++
-        }
-
     var hideNavDynamic: Boolean
         get() = prefs.getBoolean(KEY_HIDE_NAV_DYNAMIC, false)
         set(value) {
@@ -567,6 +570,17 @@ class SessionStore(context: Context) {
         get() = prefs.getBoolean(KEY_HIDE_NAV_SETTINGS, false)
         set(value) {
             prefs.edit { putBoolean(KEY_HIDE_NAV_SETTINGS, value) }
+            navSettingsRevision.value++
+        }
+
+    /**
+     * 液态玻璃底栏（AndroidLiquidGlass / Backdrop 的 drawBackdrop 效果）。
+     * 默认开启，关闭后使用标准 NavigationBar；切换后立即生效。
+     */
+    var liquidGlassBottomBar: Boolean
+        get() = prefs.getBoolean(KEY_LIQUID_GLASS_NAV, true)
+        set(value) {
+            prefs.edit { putBoolean(KEY_LIQUID_GLASS_NAV, value) }
             navSettingsRevision.value++
         }
 
@@ -1055,6 +1069,7 @@ class SessionStore(context: Context) {
 
         private const val KEY_NETEASE_VIP = "netease_vip"
         private const val KEY_NETEASE_UID = "netease_uid"
+        private const val KEY_HISTORY_STARS = "history_stars"
         private const val KEY_RECENT_SONG_IDS = "recent_song_ids"
         private const val KEY_RECENT_SONGS = "recent_songs"
         private const val KEY_DOWNLOADED_SONGS = "downloaded_songs"
@@ -1140,10 +1155,10 @@ class SessionStore(context: Context) {
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_HIDE_NAV_HOME = "hide_nav_home"
         private const val KEY_HIDE_NAV_ANIME = "hide_nav_anime"
-        private const val KEY_HIDE_NAV_SEARCH = "hide_nav_search"
         private const val KEY_HIDE_NAV_DYNAMIC = "hide_nav_dynamic"
         private const val KEY_HIDE_NAV_LIBRARY = "hide_nav_library"
         private const val KEY_HIDE_NAV_SETTINGS = "hide_nav_settings"
+        private const val KEY_LIQUID_GLASS_NAV = "liquid_glass_nav"
         private const val KEY_KUGOU_AUTO_CLAIM_VIP = "kugou_auto_claim_vip"
         private const val KEY_KUGOU_VIP_LAST_RUN_KEY = "kugou_vip_last_run_key"
         private const val KEY_KUGOU_VIP_LAST_STATUS = "kugou_vip_last_status"

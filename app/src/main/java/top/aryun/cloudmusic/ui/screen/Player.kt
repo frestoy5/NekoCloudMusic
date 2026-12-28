@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -81,7 +82,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -93,14 +93,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -120,6 +118,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -135,10 +134,10 @@ import androidx.media3.common.Player
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import top.aryun.cloudmusic.ui.components.ExpressiveSwitch
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.data.LyricEdits
@@ -159,6 +158,9 @@ import top.aryun.cloudmusic.player.CrossSourceMatch
 import top.aryun.cloudmusic.player.PlayState
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.InlineLoader
+import top.aryun.cloudmusic.ui.components.PageLoader
+import top.aryun.cloudmusic.ui.components.WaveProgress
 import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.rememberWindowWidthDp
 import top.aryun.cloudmusic.util.NPLogger
@@ -485,7 +487,7 @@ fun PlayerScreen(nav: NavController) {
             title = { Text(stringResource(R.string.pl_pick_artist)) },
             text = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    InlineLoader(Modifier.size(20.dp))
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.pl_searching_artist))
                 }
@@ -599,7 +601,7 @@ fun PlayerScreen(nav: NavController) {
                     )
                 }
                 if (state.resolving) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    InlineLoader(Modifier.size(20.dp))
                 } else {
                     PlayerMoreMenu(
                         nav = nav,
@@ -1082,35 +1084,6 @@ private fun FloatingLyricOverlay(
     }
 }
 
-/** 三个点等待动画：歌词还在取/正在切歌时先让用户看到“在动”。 */
-@Composable
-private fun ThreeDotLoading() {
-    var active by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(320)
-            active = (active + 1) % 3
-        }
-    }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(3) { index ->
-            Box(
-                Modifier
-                    .size(if (index == active) 9.dp else 6.dp)
-                    .clip(CircleShape)
-                    .background(
-                        MaterialTheme.colorScheme.primary.copy(
-                            alpha = if (index == active) 1f else 0.3f,
-                        ),
-                    ),
-            )
-        }
-    }
-}
-
 /** 歌词面板：有歌词时是可滚动列表，没有就显示提示。 */
 @Composable
 private fun LyricsPane(
@@ -1128,7 +1101,7 @@ private fun LyricsPane(
     if (lyrics.isEmpty()) {
         Box(modifier, contentAlignment = Alignment.Center) {
             if (loading) {
-                ThreeDotLoading()
+                PageLoader()
             } else {
                 Text(
                     tip ?: stringResource(R.string.pl_lyric_none),
@@ -1181,6 +1154,13 @@ private fun PlayerTransport(
                 value = seeking ?: progress,
                 onValueChange = onSeekingChange,
                 onValueChangeFinished = { onSeekingDone(seeking) },
+                track = { slider ->
+                    WaveProgress(
+                        progress = { slider.value },
+                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
+                        moving = state.playing && seeking == null,
+                    )
+                },
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
             )
             Text(
@@ -1213,12 +1193,15 @@ private fun PlayerTransport(
                     modifier = Modifier.size(34.dp),
                 )
             }
+            val playCorner by animateDpAsState(
+                targetValue = if (state.playing) 20.dp else 32.dp,
+                label = "playCorner",
+            )
             Surface(
-                shape = CircleShape,
+                onClick = { PlayerController.togglePlay() },
+                shape = RoundedCornerShape(playCorner),
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .size(62.dp)
-                    .clickable { PlayerController.togglePlay() },
+                modifier = Modifier.size(width = 76.dp, height = 64.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -1621,7 +1604,7 @@ private fun PlayerMoreMenu(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            InlineLoader(Modifier.size(20.dp))
                             Text(stringResource(R.string.pl_searching))
                         }
                         results.isEmpty() -> Text(stringResource(R.string.pl_mv_search_empty))
@@ -2020,10 +2003,10 @@ private fun styleSummary(s: LyricStyle): String {
  * 「恢复原信息」还原的是**首次编辑前**源站给的值，不会把上一次的编辑当成原值。
  */
 @Composable
-private fun EditSongInfoDialog(
+internal fun EditSongInfoDialog(
     song: Song,
-    seedLyrics: List<LyricLine>,
-    onLyricsChanged: () -> Unit,
+    seedLyrics: List<LyricLine>? = null,
+    onLyricsChanged: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val saved = remember(song.key) { AppGraph.store.songInfoEdit(song.key) }
@@ -2074,40 +2057,43 @@ private fun EditSongInfoDialog(
                 EditInfoField(R.string.pl_field_artist, artist, { artist = it }, { artist = baseArtist })
                 EditInfoField(R.string.pl_field_cover, cover, { cover = it }, { cover = baseCover })
 
-                OutlinedButton(
-                    onClick = { showLyricsEditor = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Filled.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.pl_edit_lyrics))
-                    Spacer(Modifier.weight(1f, fill = true))
-                    Text(
-                        text = when {
-                            lyricsEdited -> stringResource(R.string.pl_lyrics_edited)
-                            seedLyrics.isEmpty() -> stringResource(R.string.pl_none)
-                            else -> stringResource(R.string.pl_line_count, seedLyrics.size)
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                // 历史页只编辑元数据，歌词编辑需要播放页提供当前歌词。
+                if (seedLyrics != null) {
+                    OutlinedButton(
+                        onClick = { showLyricsEditor = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Filled.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.pl_edit_lyrics))
+                        Spacer(Modifier.weight(1f, fill = true))
+                        Text(
+                            text = when {
+                                lyricsEdited -> stringResource(R.string.pl_lyrics_edited)
+                                seedLyrics.isEmpty() -> stringResource(R.string.pl_none)
+                                else -> stringResource(R.string.pl_line_count, seedLyrics.size)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
 
-                OutlinedButton(
-                    onClick = { showLyricMatch = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.pl_match_lyrics))
-                    Spacer(Modifier.weight(1f, fill = true))
-                    Text(
-                        text = stringResource(R.string.pl_match_lyrics_desc),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        textAlign = TextAlign.End,
-                    )
+                    OutlinedButton(
+                        onClick = { showLyricMatch = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.pl_match_lyrics))
+                        Spacer(Modifier.weight(1f, fill = true))
+                        Text(
+                            text = stringResource(R.string.pl_match_lyrics_desc),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            textAlign = TextAlign.End,
+                        )
+                    }
                 }
 
                 OutlinedButton(
@@ -2136,7 +2122,7 @@ private fun EditSongInfoDialog(
     )
 
     // 歌词编辑器叠在信息面板之上，保存/恢复后由它负责让播放页重取歌词
-    if (showLyricsEditor) {
+    if (showLyricsEditor && seedLyrics != null) {
         LyricsEditorDialog(
             song = song,
             seedLines = seedLyrics,
@@ -2334,7 +2320,7 @@ private fun ReplaceAudioDialog(
 
                 when {
                     searching -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        InlineLoader(Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             stringResource(R.string.pl_replace_audio_loading),
@@ -2514,7 +2500,7 @@ private fun LyricMatchDialog(
                         horizontalArrangement = Arrangement.Center,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        InlineLoader(Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             stringResource(R.string.pl_match_loading),
@@ -2859,7 +2845,7 @@ private fun LyricStyleDialog(
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    Switch(
+                    ExpressiveSwitch(
                         checked = style.showTranslation,
                         onCheckedChange = { onStyleChange(style.copy(showTranslation = it)) },
                     )

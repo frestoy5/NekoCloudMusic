@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -30,9 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +45,9 @@ import top.aryun.cloudmusic.core.bangumi.BangumiApi
 import top.aryun.cloudmusic.core.bangumi.BangumiSubject
 import top.aryun.cloudmusic.ui.Routes
 import java.util.Calendar
+import top.aryun.cloudmusic.ui.components.RefreshPage
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,23 +55,22 @@ fun AnimeScheduleScreen(nav: NavController) {
     val today = remember { BangumiSubject.todayWeekday() }
     val thisYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
 
-    // -1 今天；0 全部日期；1..7 周一到周日
-    var selectedDay by rememberSaveable { mutableIntStateOf(-1) }
-    var year by rememberSaveable { mutableIntStateOf(thisYear) }
+    val cache = rememberPageCache()
+    // -1 今天；0 全部日期；1..7 周一到周日。筛选条件也进页面缓存，返回后再进来保持上次选择
+    var selectedDay by cache.state("selectedDay") { -1 }
+    var year by cache.state("year") { thisYear }
     // 0 表示不按季度，使用当前周历
-    var season by rememberSaveable { mutableIntStateOf(0) }
+    var season by cache.state("season") { 0 }
     var seasonSheet by remember { mutableStateOf(false) }
 
-    var items by remember { mutableStateOf<List<BangumiSubject>>(emptyList()) }
-    var calendar by remember { mutableStateOf<List<List<BangumiSubject>>?>(null) }
-    var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var refresh by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(selectedDay, year, season, refresh) {
-        loading = true
+    // 列表按筛选条件分开缓存，不同日期 / 季度之间互不覆盖
+    var items by cache.state("items", selectedDay, year, season) { emptyList<BangumiSubject>() }
+    var calendar by cache.state<List<List<BangumiSubject>>?>("calendar", selectedDay, year, season) { null }
+    var error by cache.state<String?>("error", selectedDay, year, season) { null }
+    val refresh = rememberPageRefresh(selectedDay, year, season) { manual ->
         error = null
-        items = emptyList()
+        if (!manual) items = emptyList()
+        if (manual) calendar = null
         runCatching {
             val days = if (season == 0) {
                 calendar ?: BangumiApi.calendar().also { calendar = it }
@@ -87,7 +86,6 @@ fun AnimeScheduleScreen(nav: NavController) {
             picked.flatten().sortedByDescending { it.watchers }
         }.onSuccess { items = it }
             .onFailure { error = it.message ?: "Bangumi" }
-        loading = false
     }
 
     Scaffold(
@@ -108,10 +106,7 @@ fun AnimeScheduleScreen(nav: NavController) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
-                        calendar = null
-                        refresh++
-                    }) {
+                    IconButton(onClick = refresh::refresh) {
                         Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.bangumi_retry))
                     }
                 },
@@ -186,35 +181,31 @@ fun AnimeScheduleScreen(nav: NavController) {
                 )
             }
 
-            when {
-                loading && items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                error != null && items.isEmpty() -> Column(
-                    Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        stringResource(R.string.bangumi_error, error.orEmpty()),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = {
-                        calendar = null
-                        refresh++
-                    }) { Text(stringResource(R.string.bangumi_retry)) }
-                }
-                items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.bangumi_schedule_empty))
-                }
-                else -> LazyColumn(
-                    Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 220.dp),
-                ) {
-                    items(items, key = { it.id }) { subject ->
-                        BangumiScheduleCard(subject) {
-                            nav.navigate(Routes.bangumi(subject.id))
+            RefreshPage(refresh) {
+                when {
+                    error != null && items.isEmpty() -> Column(
+                        Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            stringResource(R.string.bangumi_error, error.orEmpty()),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(onClick = refresh::refresh) { Text(stringResource(R.string.bangumi_retry)) }
+                    }
+                    items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.bangumi_schedule_empty))
+                    }
+                    else -> LazyColumn(
+                        Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 220.dp),
+                    ) {
+                        items(items, key = { it.id }) { subject ->
+                            BangumiScheduleCard(subject) {
+                                nav.navigate(Routes.bangumi(subject.id))
+                            }
                         }
                     }
                 }

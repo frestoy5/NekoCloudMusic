@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,10 +26,7 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Card
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +37,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,8 +61,13 @@ import top.aryun.cloudmusic.core.net.BiliDynamicItem
 import top.aryun.cloudmusic.core.net.BiliLiveFollow
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.BiliDynamicCard
+import top.aryun.cloudmusic.ui.components.ChoiceStrip
+import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.LoginPromptCard
+import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.formatCount
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 /**
  * 底部「动态」：B 站关注动态流，参考 PiliPlus 的 dynamics 页。
@@ -77,17 +77,17 @@ import top.aryun.cloudmusic.ui.components.formatCount
 fun DynamicsScreen(nav: NavController) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var loggedIn by remember { mutableStateOf(BiliApi.isLoggedIn) }
-    var items by remember { mutableStateOf<List<BiliDynamicItem>>(emptyList()) }
-    var offset by remember { mutableStateOf("") }
-    var hasMore by remember { mutableStateOf(true) }
+    val cache = rememberPageCache()
+    var loggedIn by cache.state("loggedIn") { BiliApi.isLoggedIn }
+    var items by cache.state("items") { emptyList<BiliDynamicItem>() }
+    var offset by cache.state("offset") { "" }
+    var hasMore by cache.state("hasMore") { true }
     var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var refreshTick by remember { mutableIntStateOf(0) }
-    var tab by remember { mutableIntStateOf(0) }
-    var liveRooms by remember { mutableStateOf<List<BiliLiveFollow>>(emptyList()) }
+    var error by cache.state<String?>("error") { null }
+    var tab by cache.state("tab") { 0 }
+    var liveRooms by cache.state("liveRooms") { emptyList<BiliLiveFollow>() }
     var liveLoading by remember { mutableStateOf(false) }
-    var liveError by remember { mutableStateOf<String?>(null) }
+    var liveError by cache.state<String?>("liveError") { null }
     val listState = rememberLazyListState()
 
     suspend fun load(nextOffset: String, append: Boolean) {
@@ -132,7 +132,6 @@ fun DynamicsScreen(nav: NavController) {
                 val nowLoggedIn = BiliApi.isLoggedIn
                 if (nowLoggedIn != loggedIn) {
                     loggedIn = nowLoggedIn
-                    if (nowLoggedIn) refreshTick++
                 }
             }
         }
@@ -140,24 +139,16 @@ fun DynamicsScreen(nav: NavController) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(loggedIn, refreshTick) {
-        if (loggedIn) {
+    val refresh = rememberPageRefresh(loggedIn, tab) { manual ->
+        if (!loggedIn) {
             items = emptyList()
-            offset = ""
-            hasMore = true
-            error = null
-            load("", append = false)
-        } else {
-            items = emptyList()
-            error = null
-        }
-    }
-
-    LaunchedEffect(tab, loggedIn, refreshTick) {
-        if (tab == 1 && loggedIn) {
             liveRooms = emptyList()
+            error = null
             liveError = null
-            loadLive()
+        } else if (tab == 1) {
+            if (manual || liveRooms.isEmpty()) loadLive()
+        } else if (manual || items.isEmpty()) {
+            load("", append = false)
         }
     }
 
@@ -167,37 +158,16 @@ fun DynamicsScreen(nav: NavController) {
             listState.layoutInfo.totalItemsCount > 0 && last >= listState.layoutInfo.totalItemsCount - 4
         }
     }
-    LaunchedEffect(shouldLoadMore, loggedIn) {
+    LaunchedEffect(shouldLoadMore, loggedIn, tab) {
         if (tab == 0 && shouldLoadMore && loggedIn && hasMore && items.isNotEmpty() && !loading) {
             load(offset, append = true)
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.app_tab_dynamics),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    stringResource(R.string.bili_dyn_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    Column(Modifier.fillMaxSize()) {
+        MainSearchBar(nav) {
             if (loggedIn) {
-                IconButton(onClick = { refreshTick++ }) {
+                IconButton(onClick = refresh::refresh, enabled = !loading && !liveLoading) {
                     Icon(
                         Icons.Rounded.Refresh,
                         contentDescription = stringResource(R.string.lib_refresh),
@@ -206,18 +176,15 @@ fun DynamicsScreen(nav: NavController) {
             }
         }
 
-        TabRow(selectedTabIndex = tab) {
-            Tab(
-                selected = tab == 0,
-                onClick = { tab = 0 },
-                text = { Text(stringResource(R.string.bili_dyn_tab_follow)) },
-            )
-            Tab(
-                selected = tab == 1,
-                onClick = { tab = 1 },
-                text = { Text(stringResource(R.string.bili_dyn_tab_live)) },
-            )
-        }
+        ChoiceStrip(
+            labels = listOf(
+                stringResource(R.string.bili_dyn_tab_follow),
+                stringResource(R.string.bili_dyn_tab_live),
+            ),
+            selectedIndex = tab,
+            onSelect = { tab = it },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
 
         if (!loggedIn) {
             Box(
@@ -237,66 +204,60 @@ fun DynamicsScreen(nav: NavController) {
             return@Column
         }
 
-        if (tab == 1) {
-            FollowLiveList(
-                rooms = liveRooms,
-                loading = liveLoading,
-                error = liveError,
-                onRetry = { refreshTick++ },
-                nav = nav,
-            )
-            return@Column
-        }
+        RefreshPage(refresh, enabled = !loading && !liveLoading) {
+            if (tab == 1) {
+                FollowLiveList(
+                    rooms = liveRooms,
+                    error = liveError,
+                    onRetry = refresh::refresh,
+                    nav = nav,
+                )
+                return@RefreshPage
+            }
 
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 220.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (items.isEmpty() && loading) {
-                item {
-                    Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 220.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (items.isEmpty() && !loading && error == null) {
+                    item {
+                        Text(
+                            stringResource(R.string.bili_dyn_empty),
+                            Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
-            }
-            if (items.isEmpty() && !loading && error == null) {
-                item {
-                    Text(
-                        stringResource(R.string.bili_dyn_empty),
-                        Modifier.fillMaxWidth().padding(vertical = 48.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            error?.let { message ->
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            message,
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        TextButton(onClick = { refreshTick++ }) {
-                            Text(stringResource(R.string.bili_retry))
+                error?.let { message ->
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                message,
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            TextButton(onClick = refresh::refresh, enabled = !loading && !liveLoading) {
+                                Text(stringResource(R.string.bili_retry))
+                            }
                         }
                     }
                 }
-            }
 
-            items(items, key = { it.id }) { item ->
-                BiliDynamicCard(item = item, nav = nav)
-            }
-            if (items.isNotEmpty() && loading) {
-                item {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                items(items, key = { it.id }) { item ->
+                    BiliDynamicCard(item = item, nav = nav)
+                }
+                if (items.isNotEmpty() && loading && !refresh.refreshing) {
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            InlineLoader(Modifier.size(20.dp))
+                        }
                     }
                 }
             }
@@ -309,7 +270,6 @@ fun DynamicsScreen(nav: NavController) {
 @Composable
 private fun FollowLiveList(
     rooms: List<BiliLiveFollow>,
-    loading: Boolean,
     error: String?,
     onRetry: () -> Unit,
     nav: NavController,
@@ -319,13 +279,6 @@ private fun FollowLiveList(
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 220.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (loading && rooms.isEmpty()) {
-            item {
-                Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                }
-            }
-        }
         if (error != null && rooms.isEmpty()) {
             item {
                 Row(
@@ -342,7 +295,7 @@ private fun FollowLiveList(
                 }
             }
         }
-        if (!loading && error == null && rooms.isEmpty()) {
+        if (error == null && rooms.isEmpty()) {
             item {
                 Text(
                     stringResource(R.string.bili_dyn_live_empty),

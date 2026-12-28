@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -102,6 +101,7 @@ import top.aryun.cloudmusic.core.anime.AnimeRuleRepository
 import top.aryun.cloudmusic.core.anime.RuleSearchItem
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.components.AnimeVideoResolver
+import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.ResolvedVideo
 import top.aryun.cloudmusic.util.applyScreenOrientation
 
@@ -677,7 +677,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    CircularProgressIndicator(color = Color.White)
+                    InlineLoader(color = Color.White)
                     Text(
                         stringResource(R.string.anime_player_resolving),
                         color = Color.White,
@@ -1454,7 +1454,7 @@ private fun LoadingRow(text: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        InlineLoader(Modifier.size(18.dp))
         Text(text, style = MaterialTheme.typography.bodySmall)
     }
 }

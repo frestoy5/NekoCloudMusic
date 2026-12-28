@@ -38,7 +38,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,7 +57,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
@@ -79,6 +77,7 @@ import kotlin.random.Random
 import top.aryun.cloudmusic.BuildConfig
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.model.Source
+import top.aryun.cloudmusic.ui.components.WaveProgress
 import top.aryun.cloudmusic.ui.components.labelText
 
 private const val WELCOME_PAGES = 3
@@ -169,10 +168,9 @@ fun WelcomeScreen(onDone: () -> Unit) {
                 .padding(horizontal = 28.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LinearProgressIndicator(
+            WaveProgress(
                 progress = { (pagerState.currentPage + 1).toFloat() / WELCOME_PAGES },
                 modifier = Modifier.weight(1f),
-                strokeCap = StrokeCap.Round,
             )
             Spacer(Modifier.width(10.dp))
             Text(

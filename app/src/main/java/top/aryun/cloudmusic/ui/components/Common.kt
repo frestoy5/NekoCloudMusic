@@ -1,12 +1,14 @@
 package top.aryun.cloudmusic.ui.components
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,16 +21,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +41,19 @@ import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.model.Song
 import java.util.Locale
+
+/** 只让正文滚动，顶栏和返回按钮始终可见。 */
+@Composable
+internal fun PinnedHeaderColumn(
+    modifier: Modifier,
+    topBar: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier) {
+        topBar()
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), content = content)
+    }
+}
 
 /** 封面图（占位 + 圆角）。 */
 @Composable
@@ -165,7 +181,7 @@ fun SectionHeader(
         )
         Spacer(Modifier.weight(1f))
         if (action != null && onAction != null) {
-            TextButton(onClick = onAction) {
+            FilledTonalButton(onClick = onAction) {
                 Text(action, style = MaterialTheme.typography.labelMedium)
             }
         }
@@ -173,57 +189,49 @@ fun SectionHeader(
 }
 
 /** 歌曲列表行（支持选中态与长按进入多选）。 */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SongRow(
     song: Song,
+    position: Int,
+    count: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    index: Int? = null,
+    showCover: Boolean = false,
+    showDuration: Boolean = true,
     playing: Boolean = false,
     selecting: Boolean = false,
     selected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .background(
-                if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (selecting) {
-            Checkbox(checked = selected, onCheckedChange = null)
-            Spacer(Modifier.width(4.dp))
-        }
-        if (index != null && !selecting) {
+    val colors = MaterialTheme.colorScheme
+    SegmentedListItem(
+        selected = selected || (playing && !selecting),
+        onClick = onClick,
+        onLongClick = onLongClick,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 1.dp),
+        shapes = ListItemDefaults.segmentedShapes(position, count),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = colors.surfaceContainerLow,
+            selectedContainerColor = if (selecting) colors.secondaryContainer else colors.primaryContainer,
+            selectedContentColor = if (selecting) colors.onSecondaryContainer else colors.onPrimaryContainer,
+        ),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        leadingContent = {
+            when {
+                selecting -> Checkbox(checked = selected, onCheckedChange = null)
+                !showCover -> Text(
+                    (position + 1).toString(),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.width(28.dp),
+                )
+                else -> Cover(url = song.cover, modifier = Modifier.size(44.dp), corner = 14)
+            }
+        },
+        supportingContent = {
             Text(
-                text = index.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                color = if (playing) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(28.dp),
-            )
-        } else {
-            Cover(url = song.cover, modifier = Modifier.size(44.dp), corner = 8)
-            Spacer(Modifier.width(12.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = song.name,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (playing) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = buildString {
+                buildString {
                     if (song.artist.isNotEmpty()) append(song.artist)
                     if (song.albumName.isNotEmpty()) {
                         if (isNotEmpty()) append(" · ")
@@ -231,23 +239,25 @@ fun SongRow(
                     }
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        if (song.durationMs > 0) {
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = formatDuration(song.durationMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (trailing != null) {
-            Spacer(Modifier.width(4.dp))
-            trailing()
-        }
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (showDuration && song.durationMs > 0) {
+                    Text(formatDuration(song.durationMs), style = MaterialTheme.typography.labelMedium)
+                }
+                trailing?.invoke()
+            }
+        },
+    ) {
+        Text(
+            song.name,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -255,7 +265,7 @@ fun SongRow(
 @Composable
 fun Loading(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+        PageLoader()
     }
 }
 
@@ -279,7 +289,7 @@ fun StateTip(
         )
         if (actionText != null && onAction != null) {
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onAction) { Text(actionText) }
+            FilledTonalButton(onClick = onAction) { Text(actionText) }
         }
     }
 }

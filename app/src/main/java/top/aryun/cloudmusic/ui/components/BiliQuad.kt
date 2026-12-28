@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.MonetizationOn
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -301,7 +300,7 @@ fun BiliQuadButton(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        InlineLoader(Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             stringResource(R.string.bili_quad_state_loading),
@@ -431,7 +430,7 @@ private fun QuadAction(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 if (busy) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    InlineLoader(Modifier.size(20.dp))
                 } else {
                     Icon(
                         icon,

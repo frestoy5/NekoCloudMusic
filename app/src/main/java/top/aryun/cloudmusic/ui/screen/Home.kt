@@ -1,5 +1,8 @@
 package top.aryun.cloudmusic.ui.screen
 
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -26,13 +27,15 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,10 +71,13 @@ import top.aryun.cloudmusic.core.update.UpdateChecker
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.LiveRoomEntryDialog
+import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.SectionHeader
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 /** 网易云热歌榜（最新热度）。 */
 private const val HOT_RANK_ID = "3778678"
@@ -82,27 +88,24 @@ fun HomeScreen(nav: NavController) {
     val latestUpdate by UpdateChecker.available.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
-    var hots by remember { mutableStateOf<List<String>>(emptyList()) }
-    var hotSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
-    var fresh by remember { mutableStateOf<List<Song>>(emptyList()) }
-    var playlists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var qqPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var kuwoPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var miguPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var lives by remember { mutableStateOf<List<BiliLiveRoom>>(emptyList()) }
-    var dailySongs by remember { mutableStateOf<List<Song>>(emptyList()) }
+    // 首页数据挂在页面缓存上：切到别的 tab 再回来直接展示旧内容，不再每次重新拉一轮
+    val cache = rememberPageCache()
+    var hots by cache.state("hots") { emptyList<String>() }
+    var hotSongs by cache.state("hotSongs") { emptyList<Song>() }
+    var fresh by cache.state("fresh") { emptyList<Song>() }
+    var playlists by cache.state("playlists") { emptyList<Playlist>() }
+    var qqPlaylists by cache.state("qqPlaylists") { emptyList<Playlist>() }
+    var kuwoPlaylists by cache.state("kuwoPlaylists") { emptyList<Playlist>() }
+    var miguPlaylists by cache.state("miguPlaylists") { emptyList<Playlist>() }
+    var lives by cache.state("lives") { emptyList<BiliLiveRoom>() }
+    var dailySongs by cache.state("dailySongs") { emptyList<Song>() }
     // 点了哪张直播卡片还没决定从哪进（软件内 / B 站 App）
     var livePicker by remember { mutableStateOf<Long?>(null) }
-    var refreshKey by remember { mutableStateOf(0) }
-    var loading by remember { mutableStateOf(true) }
-
-    // 首次进入与右上角「刷新」共用同一条加载链路：几块内容一起重拉，
-    // 拉不到就保留上一次的结果，免得刷新一次失败就把整页清空。
-    LaunchedEffect(refreshKey) {
-        if (refreshKey == 0) loading = true
+    // 首次进入、下拉和「换一批」共用一轮请求，单个来源失败时保留已有结果。
+    val refresh = rememberPageRefresh {
         NetworkStatus.refresh()
         kotlinx.coroutines.coroutineScope {
-            val h = async { NeteaseApi.hotSearch() }
+            val h = async { runCatching { NeteaseApi.hotSearch() }.getOrDefault(emptyList()) }
             val hs = async {
                 runCatching { NeteaseApi.playlistTracks(HOT_RANK_ID, page = 1, pageSize = 10).items }
                     .getOrDefault(emptyList())
@@ -142,7 +145,6 @@ fun HomeScreen(nav: NavController) {
             l.await().takeIf { it.isNotEmpty() }?.let { lives = it }
             d.await().takeIf { it.isNotEmpty() }?.let { dailySongs = it }
         }
-        loading = false
     }
 
     fun play(songs: List<Song>, index: Int) {
@@ -150,47 +152,8 @@ fun HomeScreen(nav: NavController) {
         scope.launch { PlayerController.playQueue(context, songs, index) }
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        item {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "YueFanBox",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                if (latestUpdate != null) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        stringResource(R.string.home_update_available),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFE53935),
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = {
-                    nav.navigate(Routes.SETTINGS) { launchSingleTop = true }
-                }) {
-                    Icon(
-                        Icons.Rounded.Settings,
-                        contentDescription = stringResource(R.string.app_tab_settings),
-                    )
-                }
-            }
-        }
-
+    var hotWord by remember { mutableStateOf<String?>(null) }
+    val feed: LazyListScope.() -> Unit = {
         if (dailySongs.isNotEmpty()) {
             item {
                 DailyHomeCard(
@@ -206,16 +169,9 @@ fun HomeScreen(nav: NavController) {
                 SectionHeader(title = stringResource(R.string.home_hot_search))
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
                     items(hots, key = { it }) { word ->
-                        SuggestionChip(
-                            onClick = {
-                                SearchQueryBus.pending = word
-                                nav.navigate(Routes.SEARCH) {
-                                    popUpTo(Routes.HOME) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            label = { Text(word, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        FilledTonalButton(
+                            onClick = { hotWord = word },
+                            content = { Text(word, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             modifier = Modifier.padding(end = 8.dp),
                         )
                     }
@@ -249,7 +205,7 @@ fun HomeScreen(nav: NavController) {
                     stringResource(R.string.home_hot_rank_note),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
                 )
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
@@ -266,7 +222,7 @@ fun HomeScreen(nav: NavController) {
                                 Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(12.dp)),
+                                    .clip(MaterialTheme.shapes.large),
                             ) {
                                 AsyncImage(
                                     model = song.cover,
@@ -313,7 +269,7 @@ fun HomeScreen(nav: NavController) {
                                 Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(12.dp)),
+                                    .clip(MaterialTheme.shapes.large),
                             ) {
                                 AsyncImage(
                                     model = song.cover,
@@ -346,15 +302,8 @@ fun HomeScreen(nav: NavController) {
             SectionHeader(
                 title = stringResource(R.string.home_rec_playlists),
                 action = stringResource(R.string.home_refresh_batch),
-                onAction = { refreshKey++ },
+                onAction = refresh::refresh,
             )
-            if (playlists.isEmpty() && loading) {
-                Text(
-                    stringResource(R.string.home_loading),
-                    Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -369,7 +318,7 @@ fun HomeScreen(nav: NavController) {
                             Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
-                                .clip(RoundedCornerShape(12.dp)),
+                                .clip(MaterialTheme.shapes.large),
                         ) {
                             AsyncImage(
                                 model = p.cover,
@@ -397,20 +346,13 @@ fun HomeScreen(nav: NavController) {
             }
         }
 
-        if (qqPlaylists.isNotEmpty() || loading) {
+        if (qqPlaylists.isNotEmpty()) {
             item {
                 SectionHeader(
                     title = stringResource(R.string.home_qq_playlists),
                     action = stringResource(R.string.home_refresh_batch),
-                    onAction = { refreshKey++ },
+                    onAction = refresh::refresh,
                 )
-                if (qqPlaylists.isEmpty() && loading) {
-                    Text(
-                        stringResource(R.string.home_loading),
-                        Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -425,7 +367,7 @@ fun HomeScreen(nav: NavController) {
                                 Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(12.dp)),
+                                    .clip(MaterialTheme.shapes.large),
                             ) {
                                 AsyncImage(
                                     model = p.cover,
@@ -454,20 +396,13 @@ fun HomeScreen(nav: NavController) {
             }
         }
 
-        if (kuwoPlaylists.isNotEmpty() || loading) {
+        if (kuwoPlaylists.isNotEmpty()) {
             item {
                 SectionHeader(
                     title = stringResource(R.string.home_kuwo_playlists),
                     action = stringResource(R.string.home_refresh_batch),
-                    onAction = { refreshKey++ },
+                    onAction = refresh::refresh,
                 )
-                if (kuwoPlaylists.isEmpty() && loading) {
-                    Text(
-                        stringResource(R.string.home_loading),
-                        Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -482,7 +417,7 @@ fun HomeScreen(nav: NavController) {
                                 Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(12.dp)),
+                                    .clip(MaterialTheme.shapes.large),
                             ) {
                                 AsyncImage(
                                     model = p.cover,
@@ -511,20 +446,13 @@ fun HomeScreen(nav: NavController) {
             }
         }
 
-        if (miguPlaylists.isNotEmpty() || loading) {
+        if (miguPlaylists.isNotEmpty()) {
             item {
                 SectionHeader(
                     title = stringResource(R.string.home_migu_playlists),
                     action = stringResource(R.string.home_refresh_batch),
-                    onAction = { refreshKey++ },
+                    onAction = refresh::refresh,
                 )
-                if (miguPlaylists.isEmpty() && loading) {
-                    Text(
-                        stringResource(R.string.home_loading),
-                        Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -539,7 +467,7 @@ fun HomeScreen(nav: NavController) {
                                 Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(12.dp)),
+                                    .clip(MaterialTheme.shapes.large),
                             ) {
                                 AsyncImage(
                                     model = p.cover,
@@ -568,7 +496,7 @@ fun HomeScreen(nav: NavController) {
             }
         }
 
-        if (!loading && hotSongs.isEmpty() && fresh.isEmpty() && playlists.isEmpty() &&
+        if (hotSongs.isEmpty() && fresh.isEmpty() && playlists.isEmpty() &&
             qqPlaylists.isEmpty() && kuwoPlaylists.isEmpty() && miguPlaylists.isEmpty()
         ) {
             item {
@@ -580,6 +508,30 @@ fun HomeScreen(nav: NavController) {
                 )
             }
         }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        MainSearchBar(nav, hotWord, onWordConsumed = { hotWord = null }) {
+            FilledTonalIconButton(onClick = {
+                nav.navigate(Routes.SETTINGS) { launchSingleTop = true }
+            }) {
+                BadgedBox(badge = { if (latestUpdate != null) Badge() }) {
+                    Icon(
+                        Icons.Rounded.Settings,
+                        contentDescription = stringResource(
+                            if (latestUpdate != null) R.string.home_update_available else R.string.app_tab_settings,
+                        ),
+                    )
+                }
+            }
+        }
+        RefreshList(
+            refresh = refresh,
+            contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = feed,
+        )
     }
 
     // 进直播间前先问从哪进：1. 本软件内观看  2. 在 B 站 APP 打开（与 UP 主页共用一个弹窗）
@@ -611,8 +563,8 @@ private fun DailyHomeCard(
         ) {
             Column(
                 Modifier
-                    .size(width = 52.dp, height = 58.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .size(64.dp)
+                    .clip(MaterialShapes.Cookie12Sided.toShape())
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -643,11 +595,10 @@ private fun DailyHomeCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onPlay) {
+            FilledIconButton(onClick = onPlay) {
                 Icon(
                     Icons.Rounded.PlayArrow,
                     contentDescription = stringResource(R.string.home_play_all),
-                    tint = MaterialTheme.colorScheme.primary,
                 )
             }
         }
@@ -666,7 +617,7 @@ private fun LiveRoomCard(room: BiliLiveRoom, onClick: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             AsyncImage(

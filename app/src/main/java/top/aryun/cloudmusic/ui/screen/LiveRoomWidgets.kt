@@ -71,7 +71,6 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedButton
@@ -143,6 +142,8 @@ import top.aryun.cloudmusic.core.net.BiliLiveMsgKind
 import top.aryun.cloudmusic.core.net.BiliLiveRoom
 import top.aryun.cloudmusic.core.net.BiliLiveRoute
 import top.aryun.cloudmusic.core.net.BiliSuperChat
+import top.aryun.cloudmusic.ui.components.InlineLoader
+import top.aryun.cloudmusic.ui.components.ManualRefreshIndicator
 import top.aryun.cloudmusic.ui.components.formatCount
 
 /* -------------------------------------------------------------------------- */
@@ -462,6 +463,10 @@ internal fun LivePlayerPane(
     }
     val showError = liveEnded || playerError != null || (route == null && playError != null)
     val showLoading = !showError && route == null
+    var manualReload by remember { mutableStateOf(false) }
+    LaunchedEffect(showLoading) {
+        if (!showLoading) manualReload = false
+    }
     val tapSource = remember { MutableInteractionSource() }
 
     Box(modifier.background(Color.Black)) {
@@ -527,9 +532,8 @@ internal fun LivePlayerPane(
                 )
             }
             if (buffering) {
-                CircularProgressIndicator(
+                InlineLoader(
                     color = Color.White,
-                    strokeWidth = 2.dp,
                     modifier = Modifier.align(Alignment.Center).size(28.dp),
                 )
             } else if (showControls && !playing && playerError == null) {
@@ -549,7 +553,10 @@ internal fun LivePlayerPane(
                 PlayerControlBar(
                     qualityLabel = qualityLabel,
                     danmakuEnabled = danmakuSettings.enabled,
-                    onRefresh = onRefresh,
+                    onRefresh = {
+                        manualReload = true
+                        onRefresh()
+                    },
                     onBlock = onBlock,
                     onToggleDanmaku = onToggleDanmaku,
                     onDanmakuSettings = onDanmakuSettings,
@@ -565,13 +572,15 @@ internal fun LivePlayerPane(
             }
         }
 
-        if (showLoading) {
+        if (showLoading && manualReload) {
+            ManualRefreshIndicator(true, Modifier.align(Alignment.TopCenter))
+        } else if (showLoading) {
             Column(
                 Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(30.dp))
+                InlineLoader(color = Color.White, modifier = Modifier.size(30.dp))
                 Text(
                     stringResource(R.string.live_reloading),
                     color = Color(0xFF9E9E9E),
@@ -595,7 +604,10 @@ internal fun LivePlayerPane(
                 )
                 Row {
                     TextButton(
-                        onClick = onRetry,
+                        onClick = {
+                            manualReload = true
+                            onRetry()
+                        },
                         colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
                     ) {
                         Text(stringResource(R.string.bili_retry))
@@ -1402,9 +1414,8 @@ internal fun LiveSendPanel(
                     enabled = draft.trim().isNotEmpty() && !sending,
                 ) {
                     if (sending) {
-                        CircularProgressIndicator(
+                        InlineLoader(
                             color = Color(0xFF8AB4F8),
-                            strokeWidth = 2.dp,
                             modifier = Modifier.size(20.dp),
                         )
                     } else {

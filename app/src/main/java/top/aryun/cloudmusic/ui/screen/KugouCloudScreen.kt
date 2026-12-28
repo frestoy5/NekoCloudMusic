@@ -16,12 +16,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,7 +55,12 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.InlineLoader
+import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.SongRow
+import top.aryun.cloudmusic.ui.components.WaveProgress
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 /** 酷狗云盘：列表、容量和播放。数据取自 `/v1/get_list`（见 KugouClient.userCloud）。 */
 @Composable
@@ -69,16 +71,19 @@ fun KugouCloudScreen(nav: NavController) {
     val scope = rememberCoroutineScope()
     val playState by PlayerController.state.collectAsStateWithLifecycle()
     val listState: LazyListState = rememberLazyListState()
-    var info by remember { mutableStateOf(CloudDriveInfo()) }
-    var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
-    var page by remember { mutableIntStateOf(1) }
-    var hasMore by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(true) }
+    val cache = rememberPageCache()
+    val hadSongs = remember { cache.has("songs") }
+    var info by cache.state("info") { CloudDriveInfo() }
+    var songs by cache.state("songs") { emptyList<Song>() }
+    var page by cache.state("page") { 1 }
+    var hasMore by cache.state("hasMore") { false }
+    var loading by remember { mutableStateOf(!hadSongs) }
     var loadingMore by remember { mutableStateOf(false) }
-    var loggedIn by remember { mutableStateOf(KugouApi.isLoggedIn) }
-    var failed by remember { mutableStateOf(false) }
+    var loggedIn by cache.state("loggedIn") { KugouApi.isLoggedIn }
+    var failed by cache.state("failed") { false }
 
     suspend fun load(target: Int, append: Boolean) {
+        if (loadingMore || (append && loading)) return
         if (append) loadingMore = true else loading = true
         val result = runCatching { KugouApi.cloudDrive(target, 30) }.getOrNull()
         if (result != null) {
@@ -99,8 +104,7 @@ fun KugouCloudScreen(nav: NavController) {
         loadingMore = false
     }
 
-    LaunchedEffect(Unit) {
-        loggedIn = KugouApi.isLoggedIn
+    val refresh = rememberPageRefresh(loggedIn) {
         if (loggedIn) load(1, append = false) else loading = false
     }
 
@@ -110,9 +114,7 @@ fun KugouCloudScreen(nav: NavController) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 val nowLoggedIn = KugouApi.isLoggedIn
                 loggedIn = nowLoggedIn
-                if (nowLoggedIn && songs.isEmpty() && !loading) {
-                    scope.launch { load(1, append = false) }
-                } else if (!nowLoggedIn) {
+                if (!nowLoggedIn) {
                     songs = emptyList()
                     hasMore = false
                 }
@@ -123,12 +125,12 @@ fun KugouCloudScreen(nav: NavController) {
     }
 
     // 滚到列表末尾附近自动拉下一页；云盘通常一页 30 首。
-    LaunchedEffect(listState, hasMore, loading, loadingMore, songs.size) {
+    LaunchedEffect(listState, hasMore, loading, songs.size) {
         if (!hasMore || loading || loadingMore || songs.isEmpty()) return@LaunchedEffect
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
             .distinctUntilChanged()
             .collect { last ->
-                if (last >= listState.layoutInfo.totalItemsCount - 4) {
+                if (!loadingMore && last >= listState.layoutInfo.totalItemsCount - 4) {
                     load(page + 1, append = true)
                 }
             }
@@ -148,9 +150,7 @@ fun KugouCloudScreen(nav: NavController) {
                 },
                 actions = {
                     if (loggedIn) {
-                        IconButton(onClick = {
-                            scope.launch { load(1, append = false) }
-                        }) {
+                        IconButton(onClick = refresh::refresh, enabled = !loadingMore) {
                             Icon(
                                 Icons.Filled.Refresh,
                                 contentDescription = stringResource(R.string.lib_refresh),
@@ -161,115 +161,101 @@ fun KugouCloudScreen(nav: NavController) {
             )
         },
     ) { padding ->
-        when {
-            !loggedIn -> Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    stringResource(R.string.my_cloud_login_needed),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.size(14.dp))
-                FilledTonalButton(onClick = {
-                    nav.navigate(Routes.loginSource(Source.KUGOU)) { launchSingleTop = true }
-                }) { Text(stringResource(R.string.lib_go_login)) }
-            }
-
-            loading -> Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp)
-            }
-
-            songs.isEmpty() && failed -> Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    stringResource(R.string.my_cloud_load_fail),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(Modifier.size(14.dp))
-                FilledTonalButton(onClick = {
-                    scope.launch { load(1, append = false) }
-                }) { Text(stringResource(R.string.bili_retry)) }
-            }
-
-            songs.isEmpty() -> Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    stringResource(R.string.my_cloud_empty),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(Modifier.size(8.dp))
-                Text(
-                    stringResource(R.string.my_cloud_empty_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-
-            else -> LazyColumn(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                state = listState,
-                contentPadding = PaddingValues(bottom = 140.dp),
-            ) {
-                item {
-                    CloudHeader(info = info, loaded = songs.size)
+        RefreshPage(refresh, Modifier.padding(padding), enabled = loggedIn && !loadingMore) {
+            when {
+                !loggedIn -> Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.my_cloud_login_needed),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.size(14.dp))
+                    FilledTonalButton(onClick = {
+                        nav.navigate(Routes.loginSource(Source.KUGOU)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.lib_go_login)) }
                 }
-                itemsIndexed(songs, key = { i, s -> "$i:${s.key}" }) { index, song ->
-                    SongRow(
-                        song = song,
-                        index = index + 1,
-                        playing = playState.current?.key == song.key,
-                        onClick = {
-                            scope.launch { PlayerController.playQueue(context, songs, index) }
-                        },
+
+                songs.isEmpty() && failed -> Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.my_cloud_load_fail),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.size(14.dp))
+                    FilledTonalButton(onClick = refresh::refresh, enabled = !loadingMore) { Text(stringResource(R.string.bili_retry)) }
+                }
+
+                songs.isEmpty() -> Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.my_cloud_empty),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        stringResource(R.string.my_cloud_empty_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                     )
                 }
-                item {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        when {
-                            loadingMore -> CircularProgressIndicator(
-                                Modifier.size(22.dp),
-                                strokeWidth = 2.dp,
-                            )
-                            hasMore -> TextButton(onClick = {
-                                scope.launch { load(page + 1, append = true) }
-                            }) { Text(stringResource(R.string.my_cloud_load_more)) }
-                            else -> Text(
-                                stringResource(R.string.my_cloud_no_more),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+
+                else -> LazyColumn(
+                    Modifier
+                        .fillMaxSize(),
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = 140.dp),
+                ) {
+                    item {
+                        CloudHeader(info = info, loaded = songs.size)
+                    }
+                    itemsIndexed(songs, key = { i, s -> "$i:${s.key}" }) { index, song ->
+                        SongRow(
+                            song = song,
+                            position = index,
+                            count = songs.size,
+                            playing = playState.current?.key == song.key,
+                            onClick = {
+                                scope.launch { PlayerController.playQueue(context, songs, index) }
+                            },
+                        )
+                    }
+                    item {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            when {
+                                loadingMore -> InlineLoader(
+                                    Modifier.size(22.dp),
+                                )
+                                hasMore -> TextButton(onClick = {
+                                    scope.launch { load(page + 1, append = true) }
+                                }) { Text(stringResource(R.string.my_cloud_load_more)) }
+                                else -> Text(
+                                    stringResource(R.string.my_cloud_no_more),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -306,7 +292,7 @@ private fun CloudHeader(info: CloudDriveInfo, loaded: Int) {
         }
         if (info.maxBytes > 0L) {
             Spacer(Modifier.size(8.dp))
-            LinearProgressIndicator(
+            WaveProgress(
                 progress = { (info.usedBytes.toFloat() / info.maxBytes).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
             )

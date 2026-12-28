@@ -277,8 +277,6 @@
     <string name="set_nav_clean_desc">使わないボトムタブを隠してすっきりさせます。変更はすぐに反映されます。</string>
     <string name="set_nav_hide_home">ホームを隠す</string>
     <string name="set_nav_hide_home_desc">ボトムナビゲーションにホームを表示しない</string>
-    <string name="set_nav_hide_search">検索を隠す</string>
-    <string name="set_nav_hide_search_desc">ボトムナビゲーションに検索を表示しない</string>
     <string name="set_nav_hide_dynamic">動態を隠す</string>
     <string name="set_nav_hide_dynamic_desc">ボトムナビゲーションに動態を表示しない</string>
 
@@ -327,4 +325,8 @@
     <string name="set_launch_media_hint">動画はミュートでループし、設定した時間でフェードアウトします</string>
     <string name="set_launch_media_pick">起動素材を選ぶ</string>
     <string name="set_launch_media_remove">デフォルト素材を使う</string>
+    <string name="set_nav_style_title">ボトムバーのスタイル</string>
+    <string name="set_nav_style_desc">ボトムナビゲーションの見た目を選択します。リキッドグラスバーは背後のコンテンツをリアルタイムにぼかし・屈折させます</string>
+    <string name="set_liquid_glass_nav_title">リキッドグラス ボトムバー</string>
+    <string name="set_liquid_glass_nav_desc">標準のボトムナビゲーションを浮遊するカプセル型ガラスバーに置き換えます（レンズ屈折は Android 13 以上）</string>
 </resources>

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,7 +20,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -76,9 +74,13 @@ import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.player.downloadSong
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.InlineLoader
+import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.SongRow
 import top.aryun.cloudmusic.ui.components.formatCount
 import top.aryun.cloudmusic.ui.components.labelText
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 import top.aryun.cloudmusic.util.NPLogger
 
 /**
@@ -92,13 +94,17 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
     val scope = rememberCoroutineScope()
     val playState by PlayerController.state.collectAsStateWithLifecycle()
 
-    var detail by remember { mutableStateOf<Playlist?>(null) }
-    var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
-    var total by remember { mutableStateOf(0) }
-    var page by remember { mutableStateOf(1) }
-    var hasMore by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf<String?>(null) }
+    // 歌单内容挂在页面缓存上：从播放器 / 歌手 / 专辑等返回时秒开，不再转圈重拉
+    val cache = rememberPageCache()
+    val hadSongs = remember { cache.has("songs") }
+    var detail by cache.state<Playlist?>("detail") { null }
+    var songs by cache.state("songs") { emptyList<Song>() }
+    var total by cache.state("total") { 0 }
+    var page by cache.state("page") { 1 }
+    var hasMore by cache.state("hasMore") { false }
+    // 有缓存时直接停在非 loading 态，否则刷新按钮 / 下拉会被一直禁掉
+    var loading by remember { mutableStateOf(!hadSongs) }
+    var error by cache.state<String?>("error") { null }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val displayedSongs = remember(songs, query) {
@@ -196,12 +202,14 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
         loading = false
     }
 
-    LaunchedEffect(id, source) {
+    val refresh = rememberPageRefresh(id, source) {
+        error = null
         if (id.isBlank()) {
             error = context.getString(R.string.pld_missing_id)
             loading = false
-            return@LaunchedEffect
+            return@rememberPageRefresh
         }
+        loading = true
         loadDetail()
         loadPage(1)
     }
@@ -322,7 +330,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                 val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
                 lastVisible to info.totalItemsCount
             }.collect { (lastVisible, totalItemsCount) ->
-                if (hasMore && !loading && totalItemsCount > 0 &&
+                if (hasMore && !loading && !refresh.refreshing && totalItemsCount > 0 &&
                     lastVisible >= totalItemsCount - 6
                 ) {
                     loadPage(page + 1)
@@ -330,8 +338,10 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
             }
         }
 
-        LazyColumn(
-            Modifier.fillMaxSize(),
+        RefreshList(
+            refresh = refresh,
+            enabled = !selecting && !loading,
+            modifier = Modifier.fillMaxSize(),
             state = listState,
             contentPadding = PaddingValues(bottom = 90.dp),
         ) {
@@ -403,7 +413,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                                 Text(stringResource(R.string.pld_play_all))
                             }
                             Spacer(Modifier.width(8.dp))
-                            FilledTonalButton(onClick = { scope.launch { loadPage(1) } }) {
+                            FilledTonalButton(onClick = refresh::refresh, enabled = !loading) {
                                 Text(stringResource(R.string.pld_refresh))
                             }
                         }
@@ -464,7 +474,8 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
             itemsIndexed(displayedSongs, key = { i, s -> "$i:${s.key}" }) { index, song ->
                 SongRow(
                     song = song,
-                    index = index + 1,
+                    position = index,
+                    count = displayedSongs.size,
                     onClick = {
                         if (selecting) toggleSelect(song) else play(index, displayedSongs)
                     },
@@ -494,7 +505,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                 )
             }
 
-            if (loading && page > 1) {
+            if (loading && !refresh.refreshing && page > 1) {
                 item {
                     Row(
                         Modifier
@@ -502,7 +513,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                             .padding(16.dp),
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                        InlineLoader(Modifier.size(22.dp))
                     }
                 }
             }

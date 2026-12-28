@@ -1,5 +1,21 @@
 package top.aryun.cloudmusic.ui
 
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.annotation.StringRes
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,7 +46,6 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -70,14 +85,19 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.cache.PageCacheHost
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.NetworkStatus
 import top.aryun.cloudmusic.listentogether.ListenTogetherInviteBus
 import top.aryun.cloudmusic.player.PlaybackGate
 import top.aryun.cloudmusic.player.PlayerController
+import top.aryun.cloudmusic.ui.components.GlassTab
 import top.aryun.cloudmusic.ui.components.LaunchSplashScreen
+import top.aryun.cloudmusic.ui.components.LiquidGlassBottomBar
 import top.aryun.cloudmusic.ui.components.MiniPlayer
 import top.aryun.cloudmusic.ui.components.UpdatePromptHost
 import top.aryun.cloudmusic.ui.components.formatDuration
@@ -107,7 +127,6 @@ import top.aryun.cloudmusic.ui.screen.LibraryScreen
 import top.aryun.cloudmusic.ui.screen.KugouCloudScreen
 import top.aryun.cloudmusic.ui.screen.MvCollectionScreen
 import top.aryun.cloudmusic.ui.screen.PlayerScreen
-import top.aryun.cloudmusic.ui.screen.SearchScreen
 import top.aryun.cloudmusic.ui.screen.SettingsScreen
 import top.aryun.cloudmusic.ui.screen.SourceLoginScreen
 import top.aryun.cloudmusic.ui.screen.joinListenTogetherFromInvite
@@ -116,7 +135,6 @@ import kotlin.math.roundToInt
 
 object Routes {
     const val HOME = "home"
-    const val SEARCH = "search"
     const val ANIME = "anime"
     const val SCHEDULE = "schedule"
     const val BANGUMI = "bangumi/{id}"
@@ -191,7 +209,7 @@ object Routes {
     fun comments(mixsongid: String, name: String) = "comments/$mixsongid/${name.encodeURLPath()}"
 }
 
-private val topLevel = setOf(Routes.HOME, Routes.ANIME, Routes.SEARCH, Routes.DYNAMICS, Routes.LIBRARY, Routes.SETTINGS)
+private val topLevel = setOf(Routes.HOME, Routes.ANIME, Routes.DYNAMICS, Routes.LIBRARY)
 
 /**
  * 顶层 tab（标准 Material 3 NavigationBar）。
@@ -209,10 +227,8 @@ private data class TopTab(
 private val topLevelTabs = listOf(
     TopTab(Routes.HOME, R.string.app_tab_home, Icons.Rounded.Home),
     TopTab(Routes.ANIME, R.string.app_tab_anime, Icons.Rounded.Tv),
-    TopTab(Routes.SEARCH, R.string.app_tab_search, Icons.Rounded.Search),
     TopTab(Routes.DYNAMICS, R.string.app_tab_dynamics, Icons.Rounded.DynamicFeed),
     TopTab(Routes.LIBRARY, R.string.app_tab_library, Icons.Rounded.History),
-    TopTab(Routes.SETTINGS, R.string.app_tab_settings, Icons.Rounded.Settings),
 )
 
 /** 宽屏阈值（Material medium 窗口下限）：达到即换侧边导航并给内容限宽。 */
@@ -229,7 +245,7 @@ private fun String.encodeURLPath(): String =
 
 /**
  * 应用根：
- *  - 顶层 tab 用标准 Material 3 NavigationBar（贴底、纯色，非玻璃非悬浮）；
+ *  - 手机默认使用液态玻璃底栏，可切换回标准 NavigationBar；
  *  - 迷你播放条停靠在底栏正上方。
  */
 @Composable
@@ -392,12 +408,13 @@ fun App() {
         }
     }
 
-    // 底栏净化：隐藏首页 / 番剧 / 搜索 / 动态；设置变化时底部导航立即重排。
+    // 底栏净化：隐藏首页 / 番剧 / 动态；设置变化时底部导航立即重排。
     val navRevision by AppGraph.store.navSettingsRevision.collectAsStateWithLifecycle()
+    // 液态玻璃底栏开关（设置 → 主题 → 底栏样式）：改设置会自增 navRevision，这里跟着重排
+    val glassNavBar = remember(navRevision) { AppGraph.store.liquidGlassBottomBar }
     fun isTopTabHidden(tabRoute: String): Boolean = when (tabRoute) {
         Routes.HOME -> AppGraph.store.hideNavHome
         Routes.ANIME -> AppGraph.store.hideNavAnime
-        Routes.SEARCH -> AppGraph.store.hideNavSearch
         Routes.DYNAMICS -> AppGraph.store.hideNavDynamic
         Routes.LIBRARY -> AppGraph.store.hideNavLibrary
         else -> false
@@ -418,6 +435,11 @@ fun App() {
     val screenWidthDp = (rememberWindowWidthDp() / AppTheme.uiScale).roundToInt()
     val isWide = screenWidthDp >= WIDE_SCREEN_MIN_DP
     val railVisible = isWide && showBar
+    val useGlass = glassNavBar && showBar && !isWide
+    // 保持采样层身份稳定，换肤时只重绘层内的底色，避免丢失已有的布局坐标。
+    val glassBackdrop = if (useGlass && android.os.Build.VERSION.SDK_INT >= 31) {
+        rememberLayerBackdrop()
+    } else null
     // 宽屏内容列的可用宽度（扣掉侧边导航栏），据此算左右留白；
     // 手机上 maxWidth < 640 → 留白恒为 0，布局与原先完全一致。
     // 全屏页（B 站投稿播放 / 直播间）不吃这套限宽，否则平板上画面两侧会露出底色。
@@ -444,267 +466,211 @@ fun App() {
     val customBackgroundUri = AppGraph.store.themeBackgroundUri
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = if (customBackgroundUri.isNotBlank()) Color.Transparent else MaterialTheme.colorScheme.background,
+        color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
-        Box(Modifier.fillMaxSize()) {
-            if (customBackgroundUri.isNotBlank()) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                AsyncImage(
-                    model = customBackgroundUri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.62f)),
-                )
-            }
-        NavHost(
-            navController = nav,
-            startDestination = startDestination,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = navStartPadDp.dp, end = navEndPadDp.dp),
-            enterTransition = {
-                if (initialState.destination.route in topLevel && targetState.destination.route in topLevel) {
-                    fadeIn(tween(180))
-                } else {
-                    fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 12 }
-                }
-            },
-            exitTransition = {
-                if (initialState.destination.route in topLevel && targetState.destination.route in topLevel) {
-                    fadeOut(tween(160))
-                } else {
-                    fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { -it / 16 }
-                }
-            },
-            popEnterTransition = {
-                fadeIn(tween(220)) + slideInHorizontally(tween(260)) { -it / 12 }
-            },
-            popExitTransition = {
-                fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 16 }
-            },
-        ) {
-            composable(Routes.HOME) { HomeScreen(nav) }
-            composable(Routes.SEARCH) { SearchScreen(nav) }
-            composable(Routes.ANIME) { AnimeHomeScreen(nav) }
-            composable(Routes.SCHEDULE) { AnimeScheduleScreen(nav) }
-            composable(Routes.DYNAMICS) { DynamicsScreen(nav) }
-            composable(Routes.LIBRARY) { LibraryScreen(nav) }
-            composable(Routes.KUGOU_CLOUD) { KugouCloudScreen(nav) }
-            composable(Routes.MV_COLLECTION) { MvCollectionScreen(nav) }
-            composable(Routes.AUDIO_EFFECTS) { AudioEffectsScreen(nav) }
-            composable(Routes.ACCOUNT_CENTER) { AccountCenterScreen(nav) }
-
-            composable(Routes.DAILY) { DailyScreen(nav) }
-            composable(Routes.PLAYLIST) { entry ->
-                PlaylistDetailScreen(
-                    nav,
-                    id = entry.arguments?.getString("id").orEmpty(),
-                    source = Source.fromId(entry.arguments?.getString("source").orEmpty()),
-                )
-            }
-            composable(Routes.ARTIST) { entry ->
-                ArtistScreen(nav, entry.arguments?.getString("id").orEmpty())
-            }
-            composable(Routes.ALBUM) { entry ->
-                AlbumScreen(nav, entry.arguments?.getString("id").orEmpty())
-            }
-            composable(Routes.COMMENTS) { entry ->
-                CommentScreen(
-                    nav,
-                    mixsongid = entry.arguments?.getString("mixsongid").orEmpty(),
-                    name = entry.arguments?.getString("name").orEmpty(),
-                )
-            }
-            composable(Routes.PLAYER) { PlayerScreen(nav) }
-            composable(
-                route = Routes.LIVE_ROOM,
-                arguments = listOf(navArgument("roomId") { type = NavType.LongType }),
-            ) { entry ->
-                LiveRoomScreen(
-                    roomId = entry.arguments?.getLong("roomId") ?: 0L,
-                    onBack = { nav.popBackStack() },
-                )
-            }
-            composable(
-                route = Routes.BILI_VIDEO,
-                arguments = listOf(
-                    navArgument("bvid") { type = NavType.StringType },
-                    navArgument("cid") {
-                        type = NavType.StringType
-                        defaultValue = ""
-                    },
-                    navArgument("name") {
-                        type = NavType.StringType
-                        defaultValue = ""
-                    },
-                ),
-            ) { entry ->
-                BiliVideoScreen(
-                    bvid = entry.arguments?.getString("bvid").orEmpty(),
-                    cid = entry.arguments?.getString("cid").orEmpty(),
-                    name = entry.arguments?.getString("name").orEmpty(),
-                    nav = nav,
-                    onBack = { nav.popBackStack() },
-                )
-            }
-            composable(
-                route = Routes.BILI_COMMENTS,
-                arguments = listOf(
-                    navArgument("bvid") { type = NavType.StringType },
-                    navArgument("name") {
-                        type = NavType.StringType
-                        defaultValue = ""
-                    },
-                ),
-            ) { entry ->
-                BiliCommentScreen(
-                    nav = nav,
-                    bvid = entry.arguments?.getString("bvid").orEmpty(),
-                    name = entry.arguments?.getString("name").orEmpty(),
-                )
-            }
-            composable(
-                route = Routes.BILI_UP,
-                arguments = listOf(navArgument("mid") { type = NavType.StringType }),
-            ) { entry ->
-                BiliUpScreen(
-                    nav = nav,
-                    mid = entry.arguments?.getString("mid").orEmpty(),
-                )
-            }
-            composable(
-                route = Routes.BILI_RELATION,
-                arguments = listOf(
-                    navArgument("mid") { type = NavType.LongType },
-                    navArgument("type") { type = NavType.StringType },
-                ),
-            ) { entry ->
-                BiliRelationScreen(
-                    nav = nav,
-                    mid = entry.arguments?.getLong("mid") ?: 0L,
-                    followers = entry.arguments?.getString("type") == "followers",
-                )
-            }
-            composable(
-                route = Routes.LOGIN,
-                arguments = listOf(navArgument("method") { defaultValue = Routes.LOGIN_NETEASE_WEB }),
-            ) { entry ->
-                LoginScreen(
-                    nav,
-                    method = entry.arguments?.getString("method") ?: Routes.LOGIN_NETEASE_WEB,
-                )
-            }
-            composable(
-                route = Routes.LOGIN_SOURCE,
-                arguments = listOf(navArgument("source") { type = NavType.StringType }),
-            ) { entry ->
-                SourceLoginScreen(
-                    nav,
-                    source = Source.fromId(entry.arguments?.getString("source").orEmpty()),
-                )
-            }
-            composable(
-                route = Routes.BANGUMI,
-                arguments = listOf(navArgument("id") { type = NavType.IntType }),
-            ) { entry ->
-                BangumiDetailScreen(
-                    nav = nav,
-                    id = entry.arguments?.getInt("id") ?: 0,
-                )
-            }
-            composable(
-                route = Routes.ANIME_PLAY,
-                arguments = listOf(navArgument("id") { type = NavType.IntType }),
-            ) { entry ->
-                AnimePlayerScreen(
-                    nav = nav,
-                    subjectId = entry.arguments?.getInt("id") ?: 0,
-                )
-            }
-            composable(Routes.SETTINGS) { SettingsScreen(nav) }
-            composable(Routes.SETTINGS_SECTION) { entry ->
-                SettingsScreen(nav, initialSection = entry.arguments?.getString("section"))
-            }
-            composable(Routes.LISTEN_TOGETHER) { ListenTogetherScreen(nav) }
-            composable(Routes.LISTEN_TOGETHER_DEBUG) {
-                ListenTogetherDebugScreen(onBack = { nav.popBackStack() })
-            }
-        }
-
-        // 宽屏：侧边导航栏盖在左侧（NavHost 已按 railVisible 让出左边距）
-        if (railVisible) {
-            NavigationRail(Modifier.align(Alignment.CenterStart).fillMaxHeight()) {
-                Spacer(Modifier.height(8.dp))
-                visibleTopTabs.forEach { tab ->
-                    NavigationRailItem(
-                        selected = route == tab.route,
-                        onClick = {
-                            nav.navigate(tab.route) {
-                                popUpTo(nav.graph.startDestinationId) { inclusive = false }
-                                launchSingleTop = true
-                            }
-                        },
-                        icon = { Icon(tab.icon, contentDescription = stringResource(tab.label)) },
-                        label = { Text(stringResource(tab.label)) },
+        MainDrawer(nav, route, visibleTopTabs, isWide) {
+            // 内容层：液态玻璃底栏开启时录进 glassBackdrop 供 drawBackdrop 采样；
+            // 关闭时不挂 layerBackdrop，免得白白多一层离屏录制
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(if (glassBackdrop != null) Modifier.layerBackdrop(glassBackdrop) else Modifier)
+                    .background(MaterialTheme.colorScheme.background),
+            ) {
+                if (customBackgroundUri.isNotBlank()) {
+                    AsyncImage(
+                        model = customBackgroundUri,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.62f)),
                     )
                 }
-            }
-        }
+                NavHost(
+                    navController = nav,
+                    startDestination = startDestination,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = navStartPadDp.dp, end = navEndPadDp.dp),
+                    enterTransition = {
+                        if (initialState.destination.route in topLevel && targetState.destination.route in topLevel) {
+                            fadeIn(tween(180))
+                        } else {
+                            fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 12 }
+                        }
+                    },
+                    exitTransition = {
+                        if (initialState.destination.route in topLevel && targetState.destination.route in topLevel) {
+                            fadeOut(tween(160))
+                        } else {
+                            fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { -it / 16 }
+                        }
+                    },
+                    popEnterTransition = {
+                        fadeIn(tween(220)) + slideInHorizontally(tween(260)) { -it / 12 }
+                    },
+                    popExitTransition = {
+                        fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 16 }
+                    },
+                ) {
+                    composable(Routes.HOME) { PageCacheHost("home") { HomeScreen(nav) } }
+                    composable(Routes.ANIME) { PageCacheHost("anime") { AnimeHomeScreen(nav) } }
+                    composable(Routes.SCHEDULE) { PageCacheHost("schedule") { AnimeScheduleScreen(nav) } }
+                    composable(Routes.DYNAMICS) { PageCacheHost("dynamics") { DynamicsScreen(nav) } }
+                    composable(Routes.LIBRARY) { PageCacheHost("library") { LibraryScreen(nav) } }
+                    composable(Routes.KUGOU_CLOUD) { PageCacheHost("kugouCloud") { KugouCloudScreen(nav) } }
+                    composable(Routes.MV_COLLECTION) { PageCacheHost("mvCollection") { MvCollectionScreen(nav) } }
+                    composable(Routes.AUDIO_EFFECTS) { AudioEffectsScreen(nav) }
+                    composable(Routes.ACCOUNT_CENTER) { AccountCenterScreen(nav) }
 
-        // 停靠式迷你播放条 + 标准底栏
-        val showMini = route != null &&
-            route != Routes.PLAYER &&
-            route != Routes.LOGIN &&
-            route != Routes.BILI_VIDEO &&
-            route != Routes.ANIME_PLAY &&
-            route != Routes.LIVE_ROOM &&
-            route != Routes.LISTEN_TOGETHER &&
-            route != Routes.LISTEN_TOGETHER_DEBUG &&
-            !route.startsWith("comments") &&
-            !route.startsWith("biliComments")
-        if (showBar || showMini) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    // 宽屏时让开侧边导航栏，迷你播放条不被导航栏压住
-                    .padding(start = if (railVisible) RAIL_WIDTH_DP.dp else 0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (showMini) {
-                    // 无网络时在播放卡片正上方提示
-                    if (NetworkStatus.offline) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                stringResource(R.string.app_offline),
-                                Modifier.padding(vertical = 6.dp),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                textAlign = TextAlign.Center,
-                            )
+                    composable(Routes.DAILY) { PageCacheHost("daily") { DailyScreen(nav) } }
+                    composable(Routes.PLAYLIST) { entry ->
+                        val id = entry.arguments?.getString("id").orEmpty()
+                        val source = Source.fromId(entry.arguments?.getString("source").orEmpty())
+                        PageCacheHost("playlist/${source.id}/$id") {
+                            PlaylistDetailScreen(nav, id = id, source = source)
                         }
                     }
-                    MiniPlayer(
-                        nav = nav,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(if (showBar) Modifier else Modifier.navigationBarsPadding()),
-                    )
+                    composable(Routes.ARTIST) { entry ->
+                        val id = entry.arguments?.getString("id").orEmpty()
+                        PageCacheHost("artist/$id") { ArtistScreen(nav, id) }
+                    }
+                    composable(Routes.ALBUM) { entry ->
+                        val id = entry.arguments?.getString("id").orEmpty()
+                        PageCacheHost("album/$id") { AlbumScreen(nav, id) }
+                    }
+                    composable(Routes.COMMENTS) { entry ->
+                        val mixsongid = entry.arguments?.getString("mixsongid").orEmpty()
+                        val name = entry.arguments?.getString("name").orEmpty()
+                        PageCacheHost("comments/$mixsongid") {
+                            CommentScreen(nav, mixsongid = mixsongid, name = name)
+                        }
+                    }
+                    composable(Routes.PLAYER) { PlayerScreen(nav) }
+                    composable(
+                        route = Routes.LIVE_ROOM,
+                        arguments = listOf(navArgument("roomId") { type = NavType.LongType }),
+                    ) { entry ->
+                        LiveRoomScreen(
+                            roomId = entry.arguments?.getLong("roomId") ?: 0L,
+                            onBack = { nav.popBackStack() },
+                        )
+                    }
+                    composable(
+                        route = Routes.BILI_VIDEO,
+                        arguments = listOf(
+                            navArgument("bvid") { type = NavType.StringType },
+                            navArgument("cid") {
+                                type = NavType.StringType
+                                defaultValue = ""
+                            },
+                            navArgument("name") {
+                                type = NavType.StringType
+                                defaultValue = ""
+                            },
+                        ),
+                    ) { entry ->
+                        BiliVideoScreen(
+                            bvid = entry.arguments?.getString("bvid").orEmpty(),
+                            cid = entry.arguments?.getString("cid").orEmpty(),
+                            name = entry.arguments?.getString("name").orEmpty(),
+                            nav = nav,
+                            onBack = { nav.popBackStack() },
+                        )
+                    }
+                    composable(
+                        route = Routes.BILI_COMMENTS,
+                        arguments = listOf(
+                            navArgument("bvid") { type = NavType.StringType },
+                            navArgument("name") {
+                                type = NavType.StringType
+                                defaultValue = ""
+                            },
+                        ),
+                    ) { entry ->
+                        val bvid = entry.arguments?.getString("bvid").orEmpty()
+                        val name = entry.arguments?.getString("name").orEmpty()
+                        PageCacheHost("biliComments/$bvid") {
+                            BiliCommentScreen(nav = nav, bvid = bvid, name = name)
+                        }
+                    }
+                    composable(
+                        route = Routes.BILI_UP,
+                        arguments = listOf(navArgument("mid") { type = NavType.StringType }),
+                    ) { entry ->
+                        BiliUpScreen(
+                            nav = nav,
+                            mid = entry.arguments?.getString("mid").orEmpty(),
+                        )
+                    }
+                    composable(
+                        route = Routes.BILI_RELATION,
+                        arguments = listOf(
+                            navArgument("mid") { type = NavType.LongType },
+                            navArgument("type") { type = NavType.StringType },
+                        ),
+                    ) { entry ->
+                        val mid = entry.arguments?.getLong("mid") ?: 0L
+                        val followers = entry.arguments?.getString("type") == "followers"
+                        PageCacheHost("biliRelation/$mid/$followers") {
+                            BiliRelationScreen(nav = nav, mid = mid, followers = followers)
+                        }
+                    }
+                    composable(
+                        route = Routes.LOGIN,
+                        arguments = listOf(navArgument("method") { defaultValue = Routes.LOGIN_NETEASE_WEB }),
+                    ) { entry ->
+                        LoginScreen(
+                            nav,
+                            method = entry.arguments?.getString("method") ?: Routes.LOGIN_NETEASE_WEB,
+                        )
+                    }
+                    composable(
+                        route = Routes.LOGIN_SOURCE,
+                        arguments = listOf(navArgument("source") { type = NavType.StringType }),
+                    ) { entry ->
+                        SourceLoginScreen(
+                            nav,
+                            source = Source.fromId(entry.arguments?.getString("source").orEmpty()),
+                        )
+                    }
+                    composable(
+                        route = Routes.BANGUMI,
+                        arguments = listOf(navArgument("id") { type = NavType.IntType }),
+                    ) { entry ->
+                        val id = entry.arguments?.getInt("id") ?: 0
+                        PageCacheHost("bangumi/$id") { BangumiDetailScreen(nav = nav, id = id) }
+                    }
+                    composable(
+                        route = Routes.ANIME_PLAY,
+                        arguments = listOf(navArgument("id") { type = NavType.IntType }),
+                    ) { entry ->
+                        AnimePlayerScreen(
+                            nav = nav,
+                            subjectId = entry.arguments?.getInt("id") ?: 0,
+                        )
+                    }
+                    composable(Routes.SETTINGS) { SettingsScreen(nav) }
+                    composable(Routes.SETTINGS_SECTION) { entry ->
+                        SettingsScreen(nav, initialSection = entry.arguments?.getString("section"))
+                    }
+                    composable(Routes.LISTEN_TOGETHER) { ListenTogetherScreen(nav) }
+                    composable(Routes.LISTEN_TOGETHER_DEBUG) {
+                        ListenTogetherDebugScreen(onBack = { nav.popBackStack() })
+                    }
                 }
-                // 宽屏由左侧导航栏负责顶层切换，底栏只在手机形态下出现
-                if (showBar && !isWide) {
-                    NavigationBar(Modifier.fillMaxWidth()) {
+
+                // 宽屏：侧边导航栏盖在左侧（NavHost 已按 railVisible 让出左边距）
+                if (railVisible) {
+                    NavigationRail(Modifier.align(Alignment.CenterStart).fillMaxHeight()) {
+                        Spacer(Modifier.height(8.dp))
                         visibleTopTabs.forEach { tab ->
-                            NavigationBarItem(
+                            NavigationRailItem(
                                 selected = route == tab.route,
                                 onClick = {
                                     nav.navigate(tab.route) {
@@ -719,12 +685,160 @@ fun App() {
                     }
                 }
             }
-        }
 
-        UpdatePromptHost()
-        if (showLaunch) {
-            LaunchSplashScreen(onFinished = { showLaunch = false })
+            // 迷你播放条和导航都放在采样层之外。
+            val showMini = route != null &&
+                route != Routes.PLAYER &&
+                route != Routes.LOGIN &&
+                route != Routes.BILI_VIDEO &&
+                route != Routes.ANIME_PLAY &&
+                route != Routes.LIVE_ROOM &&
+                route != Routes.LISTEN_TOGETHER &&
+                route != Routes.LISTEN_TOGETHER_DEBUG &&
+                !route.startsWith("comments") &&
+                !route.startsWith("biliComments")
+            if (showBar || showMini) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        // 宽屏时让开侧边导航栏，迷你播放条不被导航栏压住
+                        .padding(start = if (railVisible) RAIL_WIDTH_DP.dp else 0.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (showMini) {
+                        // 无网络时在播放卡片正上方提示
+                        if (NetworkStatus.offline) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    stringResource(R.string.app_offline),
+                                    Modifier.padding(vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                        MiniPlayer(
+                            nav = nav,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(if (showBar && !isWide) Modifier else Modifier.navigationBarsPadding()),
+                        )
+                    }
+                    // 宽屏由左侧导航栏负责顶层切换，底栏只在手机形态下出现
+                    if (showBar && !isWide) {
+                        if (useGlass) {
+                            // 液态玻璃底栏：悬浮胶囊，采样 glassBackdrop 里的页面内容
+                            LiquidGlassBottomBar(
+                                backdrop = glassBackdrop,
+                                tabs = visibleTopTabs.map { GlassTab(it.icon, stringResource(it.label)) },
+                                selectedIndex = visibleTopTabs.indexOfFirst { it.route == route }.coerceAtLeast(0),
+                                onSelect = { index ->
+                                    visibleTopTabs.getOrNull(index)?.let { tab ->
+                                        nav.navigate(tab.route) {
+                                            popUpTo(nav.graph.startDestinationId) { inclusive = false }
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                },
+                            )
+                        } else {
+                            NavigationBar(Modifier.fillMaxWidth()) {
+                                visibleTopTabs.forEach { tab ->
+                                    NavigationBarItem(
+                                        selected = route == tab.route,
+                                        onClick = {
+                                            nav.navigate(tab.route) {
+                                                popUpTo(nav.graph.startDestinationId) { inclusive = false }
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        icon = { Icon(tab.icon, contentDescription = stringResource(tab.label)) },
+                                        label = { Text(stringResource(tab.label)) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            UpdatePromptHost()
+            if (showLaunch) {
+                LaunchSplashScreen(onFinished = { showLaunch = false })
+            }
         }
+    }
+}
+
+internal val LocalOpenDrawer = staticCompositionLocalOf<() -> Unit> { error("Missing main drawer") }
+internal val LocalWideLayout = staticCompositionLocalOf { false }
+
+private val shortcuts = listOf(
+    TopTab(Routes.ACCOUNT_CENTER, R.string.set_sec_accounts_title, Icons.Rounded.AccountCircle),
+    TopTab(Routes.SCHEDULE, R.string.bangumi_schedule_title, Icons.Rounded.CalendarMonth),
+    TopTab(Routes.MV_COLLECTION, R.string.my_mv_title, Icons.Rounded.VideoLibrary),
+    TopTab(Routes.LISTEN_TOGETHER, R.string.pl_listen_together, Icons.Rounded.Groups),
+    TopTab(Routes.AUDIO_EFFECTS, R.string.set_audio_effects_title, Icons.Rounded.Equalizer),
+    TopTab(Routes.SETTINGS, R.string.app_tab_settings, Icons.Rounded.Settings),
+)
+
+@Composable
+private fun MainDrawer(
+    nav: NavHostController,
+    route: String?,
+    tabs: List<TopTab>,
+    wide: Boolean,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val open: () -> Unit = remember(drawer, scope) { { scope.launch { drawer.open() } } }
+    ModalNavigationDrawer(
+        drawerState = drawer,
+        gesturesEnabled = route in topLevel || drawer.isOpen,
+        drawerContent = {
+            ModalDrawerSheet(drawerState = drawer) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 12.dp)) {
+                    Text(
+                        stringResource(R.string.app_name),
+                        Modifier.padding(horizontal = 28.dp, vertical = 20.dp),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    (tabs + shortcuts).forEach { item ->
+                        if (item == shortcuts.first() || item.route == Routes.SETTINGS) {
+                            HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+                        }
+                        NavigationDrawerItem(
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                            icon = { Icon(item.icon, contentDescription = null) },
+                            label = { Text(stringResource(item.label)) },
+                            selected = route == item.route ||
+                                (item.route == Routes.SETTINGS && route == Routes.SETTINGS_SECTION),
+                            onClick = {
+                                scope.launch {
+                                    drawer.close()
+                                    if (route != item.route) {
+                                        nav.navigate(item.route) {
+                                            if (item in tabs) popUpTo(nav.graph.startDestinationId)
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    ) {
+        CompositionLocalProvider(LocalOpenDrawer provides open, LocalWideLayout provides wide) {
+            Box(Modifier.fillMaxSize(), content = content)
         }
     }
 }

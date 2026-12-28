@@ -1,5 +1,25 @@
 package top.aryun.cloudmusic.ui.screen
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material3.AppBarWithSearch
+import androidx.compose.material3.ExpandedDockedSearchBarWithGap
+import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarState
+import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.rememberContainedSearchBarState
+import androidx.compose.ui.platform.LocalFocusManager
+import top.aryun.cloudmusic.core.cache.PageCacheHost
+import top.aryun.cloudmusic.ui.LocalOpenDrawer
+import top.aryun.cloudmusic.ui.LocalWideLayout
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
@@ -18,32 +38,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,9 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,8 +99,14 @@ import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.ChoiceStrip
+import top.aryun.cloudmusic.ui.components.InlineLoader
+import top.aryun.cloudmusic.ui.components.RefreshList
+import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.SongRow
 import top.aryun.cloudmusic.ui.components.labelText
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 /** 结果分类页签：label 存资源 id，使用处再 stringResource（同 ui/App.kt 的 TopTab）。 */
 private data class CatalogTab(@StringRes val label: Int)
@@ -116,17 +133,66 @@ private const val GROUP_PREVIEW = 6
  */
 private const val SOURCE_SEARCH_TIMEOUT_MS = 20_000L
 
-/**
- * 跨页面带入的搜索关键词（首页热搜词点一下就进来），
- * 进入搜索页时消费一次即清空。
- */
-object SearchQueryBus {
-    var pending: String = ""
+/** 固定在各主页面的列表之外。热搜和输入框共用同一份搜索状态。 */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun MainSearchBar(
+    nav: NavController,
+    hotWord: String? = null,
+    onWordConsumed: () -> Unit = {},
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val state = rememberContainedSearchBarState()
+    val field = rememberTextFieldState()
+    val scope = rememberCoroutineScope()
+    val openDrawer = LocalOpenDrawer.current
+    val expanded = state.currentValue == SearchBarValue.Expanded
+    LaunchedEffect(hotWord) {
+        if (hotWord != null) {
+            field.setTextAndPlaceCursorAtEnd(hotWord)
+            try {
+                state.animateToExpanded()
+            } finally {
+                onWordConsumed()
+            }
+        }
+    }
+    LaunchedEffect(expanded) {
+        if (!expanded && hotWord == null) field.setTextAndPlaceCursorAtEnd("")
+    }
+    AppBarWithSearch(
+        state = state,
+        inputField = {
+            SearchBarDefaults.InputField(
+                textFieldState = field,
+                searchBarState = state,
+                onSearch = { scope.launch { state.animateToExpanded() } },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    Text(stringResource(R.string.app_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+                leadingIcon = {
+                    IconButton(onClick = openDrawer) {
+                        Icon(Icons.Rounded.Menu, stringResource(R.string.app_open_drawer))
+                    }
+                },
+                trailingIcon = {
+                    IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
+                        Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
+                    }
+                },
+            )
+        },
+        actions = actions,
+    )
+    if (expanded) {
+        PageCacheHost("search") { SearchOverlay(nav, state, field, hotWord) }
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
-fun SearchScreen(nav: NavController, initialTab: Int = 0) {
+private fun SearchOverlay(nav: NavController, state: SearchBarState, field: TextFieldState, hotWord: String?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val playState by PlayerController.state.collectAsStateWithLifecycle()
@@ -135,40 +201,41 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
     // （那些页面都是 popBackStack 回来、本页 composable 重建），关键词、已提交词、
     // 选中的源与页签都还在，结果列表由下方 LaunchedEffect 自动重新拉取——
     // 否则一回来就掉回热搜初始页，用户要重新输一遍词。
-    var query by rememberSaveable { mutableStateOf("") }
-    var submitted by rememberSaveable { mutableStateOf("") }
+    val query = field.text.toString()
+    var submitted by rememberSaveable { mutableStateOf(hotWord.orEmpty()) }
     var allSources by rememberSaveable { mutableStateOf(true) }
     var bangumiMode by rememberSaveable { mutableStateOf(false) }
     var source by rememberSaveable { mutableStateOf(Source.NETEASE) }
-    var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, catalogTabs.size - 1)) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
 
-    // 搜索结果不落保存（返回后随 submitted 自动重拉），只用普通 remember
-    var songsBySource by remember { mutableStateOf<Map<Source, List<Song>>>(emptyMap()) }
-    var sourceErrors by remember { mutableStateOf<Map<Source, String>>(emptyMap()) }
-    var sourcesLoading by remember { mutableStateOf(false) }
-    var playlists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var artists by remember { mutableStateOf<List<Artist>>(emptyList()) }
-    var albums by remember { mutableStateOf<List<Album>>(emptyList()) }
+    // 搜索结果挂在页面缓存上，按搜索词 / 页签 / 数据源分开存：
+    // 刷新键（submitted / tab / source / allSources / bangumiMode）与 rememberPageRefresh 的键一一对应，
+    // 命中缓存时直接展示上次结果，换了词或筛选条件则各用各的缓存，不会串数据。
+    val cache = rememberPageCache()
+    var songsBySource by cache.state("songsBySource", submitted, bangumiMode) { emptyMap<Source, List<Song>>() }
+    var sourceErrors by cache.state("sourceErrors", submitted, bangumiMode) { emptyMap<Source, String>() }
+    var playlists by cache.state("playlists", submitted, tab, bangumiMode, source, allSources) { emptyList<Playlist>() }
+    var artists by cache.state("artists", submitted, tab, bangumiMode, source, allSources) { emptyList<Artist>() }
+    var albums by cache.state("albums", submitted, tab, bangumiMode, source, allSources) { emptyList<Album>() }
     var suggests by remember { mutableStateOf<List<String>>(emptyList()) }
-    var hotWords by remember { mutableStateOf<List<String>>(emptyList()) }
-    var bangumiResults by remember { mutableStateOf<List<BangumiSubject>>(emptyList()) }
-    var bangumiLoading by remember { mutableStateOf(false) }
-    var bangumiError by remember { mutableStateOf<String?>(null) }
+    var hotWords by cache.state("hotWords") { emptyList<String>() }
+    var bangumiResults by cache.state("bangumiResults", submitted, bangumiMode) { emptyList<BangumiSubject>() }
+    var bangumiError by cache.state<String?>("bangumiError", submitted, bangumiMode) { null }
     // 搜索历史：进页面读一次，之后每次提交 / 删除都重读（存 SessionStore，跨启动保留）
     var history by remember { mutableStateOf(AppGraph.store.searchHistory()) }
-    var searching by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val keyboard = LocalSoftwareKeyboardController.current
+    var error by cache.state<String?>("catalogError", submitted, tab, bangumiMode, source, allSources) { null }
+    var submitCount by remember { mutableIntStateOf(0) }
     val tabs = if (!allSources && source == Source.MIGU) catalogTabs.take(2) else catalogTabs
 
     LaunchedEffect(Unit) {
-        val pending = SearchQueryBus.pending
-        SearchQueryBus.pending = ""
-        hotWords = NeteaseApi.hotSearch()
-        if (pending.isNotBlank()) {
-            query = pending
-            submitted = pending
+        if (hotWord != null) {
+            AppGraph.store.addSearchHistory(hotWord)
+            history = AppGraph.store.searchHistory()
         }
+    }
+
+    val hotRefresh = rememberPageRefresh {
+        NeteaseApi.hotSearch().takeIf { it.isNotEmpty() }?.let { hotWords = it }
     }
 
     LaunchedEffect(query, allSources, source, bangumiMode) {
@@ -190,78 +257,74 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
     //     协程会一直等它，而界面上网易云/酷狗/B 站明明早就搜完了。
     //  2. 到达即渲染。原本要等所有源全部回来才整体刷新，等于让快的等慢的；
     //     现在每个源一回来就并进 songsBySource，快的先显示。
-    LaunchedEffect(submitted, bangumiMode) {
-        if (bangumiMode) return@LaunchedEffect
-        songsBySource = emptyMap()
-        sourceErrors = emptyMap()
-        if (submitted.isBlank()) return@LaunchedEffect
-        sourcesLoading = true
+    val songRefresh = rememberPageRefresh("songs", submitted, bangumiMode) { manual ->
+        if (!manual) {
+            songsBySource = emptyMap()
+            sourceErrors = emptyMap()
+        }
+        if (bangumiMode || submitted.isBlank()) return@rememberPageRefresh
         val term = submitted
-        try {
-            coroutineScope {
-                Source.online.forEach { s ->
-                    async {
-                        val result = runCatching {
-                            val items = withTimeoutOrNull(SOURCE_SEARCH_TIMEOUT_MS) {
-                                when (s) {
-                                    Source.NETEASE -> NeteaseApi.searchSongs(term).items
-                                    Source.QQ -> QQApi.searchSongs(term).items
-                                    Source.KUWO -> KuwoApi.searchSongs(term).items
-                                    Source.KUGOU -> KugouApi.searchSongs(term).items
-                                    Source.BILIBILI -> BiliApi.searchSongs(term).items
-                                    Source.YOUTUBE -> YouTubeApi.searchSongs(term).items
-                                    Source.MIGU -> MiguApi.searchSongs(term).items
-                                    // 本机音乐不参与网络搜索，这里只是让 when 覆盖到它
-                                    Source.LOCAL -> emptyList<Song>()
-                                }
+        coroutineScope {
+            Source.online.forEach { s ->
+                async {
+                    val result = runCatching {
+                        val items = withTimeoutOrNull(SOURCE_SEARCH_TIMEOUT_MS) {
+                            when (s) {
+                                Source.NETEASE -> NeteaseApi.searchSongs(term).items
+                                Source.QQ -> QQApi.searchSongs(term).items
+                                Source.KUWO -> KuwoApi.searchSongs(term).items
+                                Source.KUGOU -> KugouApi.searchSongs(term).items
+                                Source.BILIBILI -> BiliApi.searchSongs(term).items
+                                Source.YOUTUBE -> YouTubeApi.searchSongs(term).items
+                                Source.MIGU -> MiguApi.searchSongs(term).items
+                                // 本机音乐不参与网络搜索，这里只是让 when 覆盖到它
+                                Source.LOCAL -> emptyList<Song>()
                             }
-                            // 超时要能落到该源自己的分组标题上，不能静默当成「没结果」——
-                            // 否则用户会以为是搜不到。这里刻意不用 error()：
-                            // 本作用域里有个叫 error 的局部状态变量，会撞名
-                            if (items == null) {
-                                throw IllegalStateException(context.getString(R.string.srch_source_timeout))
-                            }
-                            items
                         }
-                        val ok = result.getOrNull()
-                        if (ok != null) {
-                            songsBySource = songsBySource + (s to ok)
-                        } else {
-                            val reason = result.exceptionOrNull()?.message
-                                ?: context.getString(R.string.srch_fail)
-                            sourceErrors = sourceErrors + (s to reason)
+                        // 超时要能落到该源自己的分组标题上，不能静默当成「没结果」——
+                        // 否则用户会以为是搜不到。这里刻意不用 error()：
+                        // 本作用域里有个叫 error 的局部状态变量，会撞名
+                        if (items == null) {
+                            throw IllegalStateException(context.getString(R.string.srch_source_timeout))
                         }
+                        items
+                    }
+                    val ok = result.getOrNull()
+                    if (ok != null) {
+                        songsBySource = songsBySource + (s to ok)
+                        sourceErrors = sourceErrors - s
+                    } else {
+                        val reason = result.exceptionOrNull()?.message
+                            ?: context.getString(R.string.srch_fail)
+                        sourceErrors = sourceErrors + (s to reason)
                     }
                 }
             }
-        } finally {
-            // 置 false 放 finally：中途被取消（改关键词重搜）也不会把转圈留在屏幕上
-            sourcesLoading = false
         }
     }
 
-    LaunchedEffect(submitted, bangumiMode) {
-        bangumiResults = emptyList()
-        bangumiError = null
-        if (!bangumiMode || submitted.isBlank()) {
-            bangumiLoading = false
-            return@LaunchedEffect
-        }
-        bangumiLoading = true
+    val animeRefresh = rememberPageRefresh("anime", submitted, bangumiMode) { manual ->
+        if (!manual) bangumiResults = emptyList()
+        if (!bangumiMode || submitted.isBlank()) return@rememberPageRefresh
         runCatching { BangumiApi.search(keyword = submitted, limit = 40) }
-            .onSuccess { bangumiResults = it }
+            .onSuccess {
+                bangumiResults = it
+                bangumiError = null
+            }
             .onFailure { bangumiError = it.message ?: context.getString(R.string.srch_fail) }
-        bangumiLoading = false
     }
 
     // 网易云的歌单/歌手/专辑分类结果：切到对应页签才拉
-    LaunchedEffect(submitted, tab, bangumiMode) {
-        playlists = emptyList(); artists = emptyList(); albums = emptyList()
+    val catalogRefresh = rememberPageRefresh(submitted, tab, bangumiMode, source, allSources) { manual ->
+        if (!manual) {
+            playlists = emptyList()
+            artists = emptyList()
+            albums = emptyList()
+        }
         error = null
         if (bangumiMode || submitted.isBlank() || tab == 0 || allSources ||
             (source != Source.NETEASE && source != Source.MIGU)
-        ) return@LaunchedEffect
-        searching = true
+        ) return@rememberPageRefresh
         runCatching {
             when (tab) {
                 1 -> playlists = if (source == Source.MIGU) {
@@ -273,18 +336,24 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                 else -> albums = NeteaseApi.searchAlbums(submitted).items
             }
         }.onFailure { error = it.message ?: context.getString(R.string.srch_fail) }
-        searching = false
+    }
+
+    val resultsRefresh = when {
+        bangumiMode -> animeRefresh
+        tab > 0 -> catalogRefresh
+        else -> songRefresh
     }
 
     fun submit(term: String) {
         if (term.isBlank()) return
-        query = term
+        if (term == submitted && term == query) resultsRefresh.refresh()
+        field.setTextAndPlaceCursorAtEnd(term)
         submitted = term
         // 记进历史：热搜词、猜你想搜、历史条目点出来的搜索一样算数，
         // 下次进来就能直接点，不用再输一遍
         AppGraph.store.addSearchHistory(term)
         history = AppGraph.store.searchHistory()
-        keyboard?.hide()
+        submitCount++
     }
 
     /** 进入单源视图：只看某个源的完整结果。 */
@@ -295,94 +364,90 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
         tab = 0
     }
 
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = {
-                        Text(
-                            stringResource(
-                                if (bangumiMode) R.string.bangumi_search_hint else R.string.srch_hint,
-                            ),
-                        )
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { submit(query) }),
-                    trailingIcon = {
-                        Row {
-                            if (query.isNotEmpty()) {
-                                IconButton(onClick = { query = "" }) {
-                                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.srch_clear))
-                                }
-                            }
-                            // 搜索框右侧的搜索按钮：不想按键盘「搜索」键时点它提交
-                            IconButton(onClick = { submit(query) }) {
-                                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.srch_action))
-                            }
-                        }
-                    },
+    val inputField = @Composable {
+        SearchBarDefaults.InputField(
+            textFieldState = field,
+            searchBarState = state,
+            onSearch = ::submit,
+            modifier = Modifier.fillMaxWidth(),
+            colors = SearchBarDefaults.containedColors(state).inputFieldColors,
+            placeholder = {
+                Text(
+                    stringResource(if (bangumiMode) R.string.bangumi_search_hint else R.string.srch_hint),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             },
-            navigationIcon = {
-                IconButton(onClick = { nav.popBackStack() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.srch_back))
+            leadingIcon = {
+                IconButton(onClick = { scope.launch { state.animateToCollapsed() } }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.srch_back))
+                }
+            },
+            trailingIcon = {
+                Row {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = {
+                            field.setTextAndPlaceCursorAtEnd("")
+                            submitted = ""
+                        }) {
+                            Icon(Icons.Filled.Close, stringResource(R.string.srch_clear))
+                        }
+                    }
+                    FilledTonalIconButton(onClick = { submit(query) }, enabled = query.isNotBlank()) {
+                        Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
+                    }
                 }
             },
         )
-
-        // 数据源切换：「全部」聚合所有在线源的结果；选中单个源则只看该源
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 2.dp)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilterChip(
-                selected = allSources && !bangumiMode,
-                onClick = {
-                    bangumiMode = false
-                    allSources = true
-                    tab = 0
-                },
-                label = { Text(stringResource(R.string.srch_all_sources)) },
-            )
-            FilterChip(
-                selected = bangumiMode,
-                onClick = {
-                    bangumiMode = true
-                    allSources = false
-                    tab = 0
-                },
-                label = { Text(stringResource(R.string.bangumi_search_source)) },
-            )
-            Source.online.forEach { s ->
-                FilterChip(
-                    selected = !bangumiMode && !allSources && source == s,
-                    onClick = { focus(s) },
-                    label = { Text(s.labelText()) },
-                )
+    }
+    val results = @Composable {
+        // 焦点属于搜索对话框窗口，在该窗口内提交后收起键盘。
+        val focus = LocalFocusManager.current
+        val keyboard = LocalSoftwareKeyboardController.current
+        LaunchedEffect(submitCount) {
+            if (submitted.isNotBlank() && submitted == query) {
+                // 搜索组件在打开窗口的首帧自动聚焦。返回已有结果时，等它完成再清除焦点。
+                withFrameNanos { }
+                focus.clearFocus()
+                keyboard?.hide()
             }
         }
+        val sources = Source.online
+        ChoiceStrip(
+            labels = listOf(
+                stringResource(R.string.srch_all_sources),
+                stringResource(R.string.bangumi_search_source),
+            ) + sources.map { it.labelText() },
+            selectedIndex = when {
+                bangumiMode -> 1
+                allSources -> 0
+                else -> sources.indexOf(source) + 2
+            },
+            onSelect = { index ->
+                if (index < 2) {
+                    bangumiMode = index == 1
+                    allSources = index == 0
+                    tab = 0
+                } else {
+                    focus(sources[index - 2])
+                }
+            },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
 
         if (bangumiMode) {
-            BangumiSearchContent(
-                nav = nav,
-                submitted = submitted,
-                results = bangumiResults,
-                loading = bangumiLoading,
-                error = bangumiError,
-            )
-        } else {
-        // 已提交且未改动关键词 → 展示结果；否则展示热搜/猜你想搜
-        val browsing = submitted.isEmpty() || query != submitted
-        if (browsing) {
-            LazyColumn(
-                Modifier.fillMaxSize(),
+            RefreshPage(animeRefresh, enabled = submitted.isNotBlank() && submitted == query) {
+                BangumiSearchContent(
+                    nav = nav,
+                    submitted = submitted.takeIf { it == query }.orEmpty(),
+                    results = bangumiResults,
+                    error = bangumiError,
+                )
+            }
+        } else if (submitted.isEmpty() || query != submitted) {
+            RefreshList(
+                refresh = hotRefresh,
+                enabled = query.isBlank() && (allSources || source == Source.NETEASE),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
@@ -454,7 +519,7 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             hotWords.forEach { w ->
-                                SuggestionChip(onClick = { submit(w) }, label = { Text(w) })
+                                FilledTonalButton(onClick = { submit(w) }) { Text(w) }
                             }
                         }
                     }
@@ -486,16 +551,16 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                 }
             }
 
-            // 只有「一个源都还没回来」时才转圈；任何一源到位就先渲染，
-            // 其余分组随后逐个补齐——不再让快的等慢的
-            val nothingArrived = songsBySource.isEmpty() && sourceErrors.isEmpty()
-            if (tab == 0 && sourcesLoading && nothingArrived) {
-                Column(
-                    Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) { CircularProgressIndicator() }
+            // 同一关键词下刷新保留旧结果。首次聚合搜索仍按来源逐个展示。
+            val waiting = if (allSources) {
+                songsBySource.isEmpty() && sourceErrors.isEmpty()
             } else {
+                source !in songsBySource && source !in sourceErrors
+            }
+            RefreshPage(
+                refresh = resultsRefresh,
+                showInitialLoader = resultsRefresh.initialLoading && (tab > 0 || waiting),
+            ) {
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
@@ -531,7 +596,7 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                                     source = s,
                                     count = list.size,
                                     error = sourceErrors[s],
-                                    loading = sourcesLoading &&
+                                    loading = songRefresh.initialLoading &&
                                         songsBySource[s] == null &&
                                         sourceErrors[s] == null,
                                     onClick = { focus(s) },
@@ -540,6 +605,9 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                             itemsIndexed(list.take(GROUP_PREVIEW), key = { i, song -> "$i:${song.key}" }) { i, song ->
                                 SongRow(
                                     song = song,
+                                    position = i,
+                                    showCover = true,
+                                    count = minOf(list.size, GROUP_PREVIEW),
                                     onClick = {
                                         scope.launch {
                                             PlayerController.playQueue(context, list, i)
@@ -575,6 +643,9 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                             itemsIndexed(songs, key = { i, s -> "$i:${s.key}" }) { i, song ->
                                 SongRow(
                                     song = song,
+                                    position = i,
+                                    showCover = true,
+                                    count = songs.size,
                                     onClick = {
                                         scope.launch {
                                             PlayerController.playQueue(context, songs, i)
@@ -588,6 +659,12 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                 }
             }
         }
+    }
+    if (LocalWideLayout.current) {
+        ExpandedDockedSearchBarWithGap(state, inputField) { Column { results() } }
+    } else {
+        ExpandedFullScreenContainedSearchBar(state, inputField) {
+            Column(Modifier.fillMaxSize().imePadding()) { results() }
         }
     }
 }
@@ -597,7 +674,6 @@ private fun BangumiSearchContent(
     nav: NavController,
     submitted: String,
     results: List<BangumiSubject>,
-    loading: Boolean,
     error: String?,
 ) {
     val store = AppGraph.bangumiStore
@@ -607,9 +683,6 @@ private fun BangumiSearchContent(
     when {
         submitted.isBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.bangumi_search_prompt), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        loading && results.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
         }
         error != null && results.isEmpty() -> Column(
             Modifier.fillMaxSize(),
@@ -655,9 +728,8 @@ private fun SourceGroupHeader(
         if (loading) {
             // 还没回来：给个小转圈而不是「0 首」。到达即渲染之后，
             // 慢源会先以空列表出现，显示 0 会被误读成「这个源搜不到」
-            CircularProgressIndicator(
+            InlineLoader(
                 modifier = Modifier.size(14.dp),
-                strokeWidth = 2.dp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {

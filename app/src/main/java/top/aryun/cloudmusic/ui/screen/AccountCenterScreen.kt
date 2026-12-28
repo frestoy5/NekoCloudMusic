@@ -3,13 +3,11 @@ package top.aryun.cloudmusic.ui.screen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,12 +31,10 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -80,11 +76,15 @@ import top.aryun.cloudmusic.core.net.KugouLoginDevice
 import top.aryun.cloudmusic.core.net.KugouPreference
 import top.aryun.cloudmusic.core.net.KugouVipProduct
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.InlineLoader
+import top.aryun.cloudmusic.ui.components.RefreshPage
+import top.aryun.cloudmusic.ui.components.WaveProgress
 import top.aryun.cloudmusic.ui.components.formatDuration
 import top.aryun.cloudmusic.ui.components.labelText
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 /** 酷狗「我的」：等级、累计时长、会员、账号管理、设备、黑名单、听歌偏好与本地年度总结。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,7 +99,6 @@ fun AccountCenterScreen(nav: NavController) {
     var avatar by remember { mutableStateOf(store.avatar(Source.KUGOU)) }
     var grade by remember { mutableStateOf<KugouGradeInfo?>(null) }
     var vips by remember { mutableStateOf<List<KugouVipProduct>>(emptyList()) }
-    var loading by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var showManage by remember { mutableStateOf(false) }
     var showDevices by remember { mutableStateOf(false) }
@@ -116,17 +115,15 @@ fun AccountCenterScreen(nav: NavController) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(refreshKey) {
+    val refresh = rememberPageRefresh(refreshKey) {
         loggedIn = KugouApi.isLoggedIn
         name = store.displayName(Source.KUGOU)
         avatar = store.avatar(Source.KUGOU)
         if (!loggedIn) {
             grade = null
             vips = emptyList()
-            loading = false
-            return@LaunchedEffect
+            return@rememberPageRefresh
         }
-        loading = true
         val profile = async { runCatching { KugouApi.refreshProfile() } }
         val gradeJob = async { KugouApi.gradeInfo() }
         val vipJob = async { KugouApi.vipProducts() }
@@ -135,7 +132,6 @@ fun AccountCenterScreen(nav: NavController) {
         vips = vipJob.await()
         name = store.displayName(Source.KUGOU)
         avatar = store.avatar(Source.KUGOU)
-        loading = false
     }
 
     Scaffold(
@@ -149,7 +145,7 @@ fun AccountCenterScreen(nav: NavController) {
                 },
                 actions = {
                     if (loggedIn) {
-                        IconButton(onClick = { refreshKey++ }) {
+                        IconButton(onClick = refresh::refresh) {
                             Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.lgn_refresh))
                         }
                     }
@@ -157,43 +153,44 @@ fun AccountCenterScreen(nav: NavController) {
             )
         },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            if (!loggedIn) {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+        RefreshPage(refresh, Modifier.padding(padding), enabled = loggedIn) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                if (!loggedIn) {
+                    Card(
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(stringResource(R.string.acc_login_required))
-                        OutlinedButton(
-                            onClick = {
-                                nav.navigate(Routes.loginSource(Source.KUGOU)) { launchSingleTop = true }
-                            },
-                        ) { Text(stringResource(R.string.min_login)) }
+                        Column(
+                            Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Text(stringResource(R.string.acc_login_required))
+                            OutlinedButton(
+                                onClick = {
+                                    nav.navigate(Routes.loginSource(Source.KUGOU)) { launchSingleTop = true }
+                                },
+                            ) { Text(stringResource(R.string.min_login)) }
+                        }
                     }
+                } else {
+                    ProfileCard(name = name, avatar = avatar)
+                    GradeCard(grade = grade)
+                    VipCard(vips = vips)
+                    AccountServicesCard(
+                        onManage = { showManage = true },
+                        onYear = { showYear = true },
+                        onDevices = { showDevices = true },
+                        onBlacklist = { showBlacklist = true },
+                        onPreference = { showPreference = true },
+                    )
                 }
-            } else {
-                ProfileCard(name = name, avatar = avatar)
-                GradeCard(grade = grade, loading = loading)
-                VipCard(vips = vips)
-                AccountServicesCard(
-                    onManage = { showManage = true },
-                    onYear = { showYear = true },
-                    onDevices = { showDevices = true },
-                    onBlacklist = { showBlacklist = true },
-                    onPreference = { showPreference = true },
-                )
             }
         }
     }
@@ -266,7 +263,7 @@ private fun ProfileCard(name: String, avatar: String) {
 }
 
 @Composable
-private fun GradeCard(grade: KugouGradeInfo?, loading: Boolean) {
+private fun GradeCard(grade: KugouGradeInfo?) {
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -275,10 +272,6 @@ private fun GradeCard(grade: KugouGradeInfo?, loading: Boolean) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.acc_level_title), style = MaterialTheme.typography.titleMedium)
             when {
-                loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text(stringResource(R.string.home_loading))
-                }
                 grade == null || (grade.level <= 0 && grade.nextGradePoint <= 0) -> {
                     Text(
                         stringResource(R.string.acc_no_grade),
@@ -294,7 +287,7 @@ private fun GradeCard(grade: KugouGradeInfo?, loading: Boolean) {
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                    LinearProgressIndicator(
+                    WaveProgress(
                         progress = { progress },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -452,7 +445,7 @@ private fun DevicesDialog(onDismiss: () -> Unit) {
             val list = devices
             when {
                 list == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    InlineLoader(Modifier.size(18.dp))
                     Text(stringResource(R.string.home_loading))
                 }
                 list.isEmpty() -> Text(stringResource(R.string.acc_devices_empty))
@@ -522,7 +515,7 @@ private fun BlacklistDialog(onDismiss: () -> Unit) {
                 val data = snapshot
                 when {
                     data == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        InlineLoader(Modifier.size(18.dp))
                         Text(stringResource(R.string.home_loading))
                     }
                     data.entries.isEmpty() -> Text(stringResource(R.string.acc_blacklist_empty))
@@ -562,7 +555,7 @@ private fun PreferenceDialog(onDismiss: () -> Unit) {
             val p = pref
             if (p == null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    InlineLoader(Modifier.size(18.dp))
                     Text(stringResource(R.string.home_loading))
                 }
             } else {

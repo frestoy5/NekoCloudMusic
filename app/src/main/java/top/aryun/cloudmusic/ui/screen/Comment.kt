@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -31,9 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,7 +43,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -60,7 +56,10 @@ import top.aryun.cloudmusic.core.model.Paged
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.formatCount
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,14 +68,16 @@ fun CommentScreen(nav: NavController, mixsongid: String, name: String = "") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var loggedIn by remember { mutableStateOf(store.isNeteaseLoggedIn) }
-    var page by remember { mutableIntStateOf(1) }
-    var data by remember { mutableStateOf<Paged<Comment>?>(null) }
+    val cache = rememberPageCache()
+    val hadData = remember { cache.has("data") }
+    var loggedIn by cache.state("loggedIn") { store.isNeteaseLoggedIn }
+    var page by cache.state("page") { 1 }
+    var data by cache.state<Paged<Comment>?>("data") { null }
     var draft by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var tip by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var loading by remember { mutableStateOf(true) }
+    var error by cache.state<String?>("error") { null }
+    var loading by remember { mutableStateOf(!hadData) }
     var replyTarget by remember { mutableStateOf<Comment?>(null) }
     var likingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
@@ -132,7 +133,8 @@ fun CommentScreen(nav: NavController, mixsongid: String, name: String = "") {
         }
     }
 
-    LaunchedEffect(mixsongid) {
+    val refresh = rememberPageRefresh(mixsongid) {
+        error = null
         loggedIn = store.isNeteaseLoggedIn
         if (mixsongid.isBlank()) {
             error = context.getString(R.string.cmt_missing_id)
@@ -165,8 +167,10 @@ fun CommentScreen(nav: NavController, mixsongid: String, name: String = "") {
             },
         )
 
-        LazyColumn(
-            Modifier.weight(1f),
+        RefreshList(
+            refresh = refresh,
+            enabled = !loading,
+            modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -188,7 +192,7 @@ fun CommentScreen(nav: NavController, mixsongid: String, name: String = "") {
                     },
                 )
             }
-            if (loading) {
+            if (loading && !refresh.refreshing) {
                 item {
                     Text(stringResource(R.string.cmt_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -207,7 +211,7 @@ fun CommentScreen(nav: NavController, mixsongid: String, name: String = "") {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (page > 1) {
-                                Button(onClick = { scope.launch { load(page - 1) } }) { Text(stringResource(R.string.cmt_prev)) }
+                                Button(enabled = !loading, onClick = { scope.launch { load(page - 1) } }) { Text(stringResource(R.string.cmt_prev)) }
                                 Spacer(Modifier.width(12.dp))
                             }
                             Text(
@@ -216,7 +220,7 @@ fun CommentScreen(nav: NavController, mixsongid: String, name: String = "") {
                             )
                             if (d.hasMore) {
                                 Spacer(Modifier.width(12.dp))
-                                Button(onClick = { scope.launch { load(page + 1) } }) { Text(stringResource(R.string.cmt_next)) }
+                                Button(enabled = !loading, onClick = { scope.launch { load(page + 1) } }) { Text(stringResource(R.string.cmt_next)) }
                             }
                         }
                     }

@@ -1,5 +1,15 @@
 package top.aryun.cloudmusic.ui.screen
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.runtime.LaunchedEffect
+import top.aryun.cloudmusic.ui.components.SwipeAction
+import top.aryun.cloudmusic.ui.components.SwipeActionRow
 import android.content.Intent
 import android.net.Uri
 import android.text.format.Formatter
@@ -10,7 +20,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,12 +30,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -41,17 +48,13 @@ import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -95,10 +98,16 @@ import top.aryun.cloudmusic.player.LocalScan
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.player.downloadSong
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.ChoiceStrip
+import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.LoginPromptCard
+import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.SectionHeader
 import top.aryun.cloudmusic.ui.components.SongRow
 import java.io.File
+import top.aryun.cloudmusic.ui.components.WaveProgress
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 /**
  * 曲库：把各数据源的歌单/收藏夹、最近播放与本地音频聚到一页，
@@ -111,37 +120,37 @@ fun LibraryScreen(nav: NavController) {
     val context = LocalContext.current
     val playState by PlayerController.state.collectAsStateWithLifecycle()
 
-    var tab by remember { mutableStateOf(LibraryTab.RECENT) }
-    var refreshKey by remember { mutableStateOf(0) }
+    // 曲库各标签的数据挂在页面缓存上：切走再回来（以及标签来回切）都不必重新拉
+    val cache = rememberPageCache()
+    var tab by cache.state("tab") { LibraryTab.RECENT }
 
     // 最近播放 / 本地音频：只读本地存储，进页即取
-    var recent by remember { mutableStateOf(store.readRecentSongs()) }
-    var local by remember { mutableStateOf<List<Song>>(emptyList()) }
+    var recent by cache.state("recent") { store.readRecentSongs() }
+    var local by cache.state("local") { emptyList<Song>() }
     //「已缓存 N 首」只数真归我们管的缓存；扫描进来的本机音乐不占字节，另算
-    var localCachedCount by remember { mutableStateOf(0) }
-    var localBytes by remember { mutableStateOf(0L) }
-    var localDropped by remember { mutableStateOf(0) }
+    var localCachedCount by cache.state("localCachedCount") { 0 }
+    var localBytes by cache.state("localBytes") { 0L }
+    var localDropped by cache.state("localDropped") { 0 }
 
     // 各源歌单 / 收藏夹 / 我喜欢。只切到对应标签时拉取，互不清空。
-    var neteasePlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var neteaseTip by remember { mutableStateOf<String?>(null) }
-    var kugouLikes by remember { mutableStateOf<Playlist?>(null) }
-    var kugouPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var biliLikes by remember { mutableStateOf<Playlist?>(null) }
-    var biliCreated by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var biliCollected by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var qqPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var qqTip by remember { mutableStateOf<String?>(null) }
-    var kuwoLikes by remember { mutableStateOf<Playlist?>(null) }
-    var kuwoPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var kuwoRecommended by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var kuwoTip by remember { mutableStateOf<String?>(null) }
-    var miguPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var youtubePlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
-    var bangumiCollections by remember { mutableStateOf<List<BangumiCollectionEntry>>(emptyList()) }
-    var bangumiFilter by remember { mutableStateOf(0) }
-    var bangumiQuery by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
+    var neteasePlaylists by cache.state("neteasePlaylists") { emptyList<Playlist>() }
+    var neteaseTip by cache.state<String?>("neteaseTip") { null }
+    var kugouLikes by cache.state<Playlist?>("kugouLikes") { null }
+    var kugouPlaylists by cache.state("kugouPlaylists") { emptyList<Playlist>() }
+    var biliLikes by cache.state<Playlist?>("biliLikes") { null }
+    var biliCreated by cache.state("biliCreated") { emptyList<Playlist>() }
+    var biliCollected by cache.state("biliCollected") { emptyList<Playlist>() }
+    var qqPlaylists by cache.state("qqPlaylists") { emptyList<Playlist>() }
+    var qqTip by cache.state<String?>("qqTip") { null }
+    var kuwoLikes by cache.state<Playlist?>("kuwoLikes") { null }
+    var kuwoPlaylists by cache.state("kuwoPlaylists") { emptyList<Playlist>() }
+    var kuwoRecommended by cache.state("kuwoRecommended") { emptyList<Playlist>() }
+    var kuwoTip by cache.state<String?>("kuwoTip") { null }
+    var miguPlaylists by cache.state("miguPlaylists") { emptyList<Playlist>() }
+    var youtubePlaylists by cache.state("youtubePlaylists") { emptyList<Playlist>() }
+    var bangumiCollections by cache.state("bangumiCollections") { emptyList<BangumiCollectionEntry>() }
+    var bangumiFilter by cache.state("bangumiFilter") { 0 }
+    var bangumiQuery by cache.state("bangumiQuery") { "" }
     val bangumiRev by AppGraph.bangumiStore.revision.collectAsStateWithLifecycle()
     val downloadRecords by AnimeDownloadManager.records.collectAsStateWithLifecycle()
 
@@ -222,6 +231,8 @@ fun LibraryScreen(nav: NavController) {
         selectedKeys = emptySet()
     }
 
+    BackHandler(enabled = selecting, onBack = ::exitSelection)
+
     fun toggleSelect(song: Song) {
         selectedKeys = if (song.key in selectedKeys) {
             selectedKeys - song.key
@@ -273,7 +284,6 @@ fun LibraryScreen(nav: NavController) {
     suspend fun loadSource() {
         when (tab) {
             LibraryTab.NETEASE -> {
-                loading = true
                 if (store.isNeteaseLoggedIn) {
                     val mine = runCatching { NeteaseApi.allUserPlaylists() }.getOrDefault(emptyList())
                     if (mine.isNotEmpty()) {
@@ -293,11 +303,9 @@ fun LibraryScreen(nav: NavController) {
                     neteasePlaylists = runCatching { NeteaseApi.recommendedPlaylists(12) }
                         .getOrDefault(emptyList())
                 }
-                loading = false
             }
 
             LibraryTab.KUGOU -> {
-                loading = true
                 if (store.isLoggedIn(Source.KUGOU)) {
                     KugouApi.refreshProfile()
                     kugouLikes = KugouApi.likesPlaylist()
@@ -307,11 +315,9 @@ fun LibraryScreen(nav: NavController) {
                     kugouLikes = null
                     kugouPlaylists = emptyList()
                 }
-                loading = false
             }
 
             LibraryTab.BILIBILI -> {
-                loading = true
                 if (store.isLoggedIn(Source.BILIBILI)) {
                     BiliApi.refreshProfile()
                     biliLikes = BiliApi.likesPlaylist()
@@ -322,11 +328,9 @@ fun LibraryScreen(nav: NavController) {
                     biliCreated = emptyList()
                     biliCollected = emptyList()
                 }
-                loading = false
             }
 
             LibraryTab.QQ -> {
-                loading = true
                 if (store.isLoggedIn(Source.QQ)) {
                     val mine = runCatching { QQApi.userPlaylists() }.getOrDefault(emptyList())
                     if (mine.isNotEmpty()) {
@@ -346,11 +350,9 @@ fun LibraryScreen(nav: NavController) {
                     qqPlaylists = runCatching { QQApi.recommendedPlaylists(12) }
                         .getOrDefault(emptyList())
                 }
-                loading = false
             }
 
             LibraryTab.KUWO -> {
-                loading = true
                 if (store.isLoggedIn(Source.KUWO)) {
                     val result = runCatching { KuwoApi.userPlaylists() }.getOrNull()
                     kuwoLikes = result?.likes
@@ -375,31 +377,26 @@ fun LibraryScreen(nav: NavController) {
                         .getOrDefault(emptyList())
                     kuwoTip = null
                 }
-                loading = false
             }
 
             LibraryTab.MIGU -> {
-                loading = true
                 miguPlaylists = runCatching { MiguApi.recommendedPlaylists(12) }
                     .getOrDefault(emptyList())
-                loading = false
             }
 
             LibraryTab.YOUTUBE -> {
-                loading = true
                 youtubePlaylists = if (YouTubeApi.isLoggedIn()) {
                     runCatching { YouTubeApi.userPlaylists() }.getOrDefault(emptyList())
                 } else {
                     emptyList()
                 }
-                loading = false
             }
 
             else -> Unit
         }
     }
 
-    LaunchedEffect(tab, refreshKey, bangumiRev) {
+    val refresh = rememberPageRefresh(tab, if (tab == LibraryTab.BANGUMI) bangumiRev else null) {
         when (tab) {
             LibraryTab.RECENT -> recent = store.readRecentSongs()
             LibraryTab.LOCAL -> refreshLocal()
@@ -414,335 +411,324 @@ fun LibraryScreen(nav: NavController) {
         scope.launch { PlayerController.playQueue(context, list, index) }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.lib_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { refreshKey++ }) {
+    Column(Modifier.fillMaxSize()) {
+        MainSearchBar(nav) {
+            IconButton(onClick = refresh::refresh) {
                 Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.lib_refresh))
             }
         }
 
-        LibraryTabBar(
-            selected = tab,
-            onSelect = { tab = it },
-            modifier = Modifier.padding(horizontal = 16.dp),
+        ChoiceStrip(
+            labels = LibraryTab.entries.map { stringResource(it.label) },
+            selectedIndex = tab.ordinal,
+            onSelect = {
+                exitSelection()
+                tab = LibraryTab.entries[it]
+            },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
 
-        when (tab) {
-            LibraryTab.RECENT -> SongPane(
-                songs = recent,
-                emptyText = stringResource(R.string.lib_recent_empty),
-                playState = playState,
-                onPlayAll = { play(recent, 0) },
-                onPlayAt = { play(recent, it) },
-                // 长按进多选（不再一长按就直接下载）：勾好之后点「下载」一次下多首
-                selecting = selecting,
-                selectedKeys = selectedKeys,
-                onToggleSelect = ::toggleSelect,
-                onSongLongClick = { song ->
-                    // 未在多选时长按 = 进多选并选中这一首；已在多选时长按 = 勾 / 取消勾
-                    if (!selecting) selecting = true
-                    toggleSelect(song)
-                },
-                selectionBar = {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 2.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                stringResource(R.string.lib_selected_count, selectedKeys.size),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Spacer(Modifier.weight(1f))
-                            TextButton(
-                                onClick = {
-                                    selectedKeys = if (allSelected) emptySet() else recent.mapTo(mutableSetOf()) { it.key }
-                                },
-                                enabled = recent.isNotEmpty(),
+        RefreshPage(refresh, enabled = !selecting) {
+            when (tab) {
+                LibraryTab.RECENT -> SongPane(
+                    songs = recent,
+                    emptyText = stringResource(R.string.lib_recent_empty),
+                    playState = playState,
+                    onPlayAll = { play(recent, 0) },
+                    onPlayAt = { play(recent, it) },
+                    onRecentEdited = { recent = store.readRecentSongs() },
+                    // 长按进多选（不再一长按就直接下载）：勾好之后点「下载」一次下多首
+                    selecting = selecting,
+                    selectedKeys = selectedKeys,
+                    onToggleSelect = ::toggleSelect,
+                    onSongLongClick = { song ->
+                        // 未在多选时长按 = 进多选并选中这一首；已在多选时长按 = 勾 / 取消勾
+                        if (!selecting) selecting = true
+                        toggleSelect(song)
+                    },
+                    selectionBar = {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 2.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(R.string.lib_selected_count, selectedKeys.size),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Spacer(Modifier.weight(1f))
+                                TextButton(
+                                    onClick = {
+                                        selectedKeys = if (allSelected) emptySet() else recent.mapTo(mutableSetOf()) { it.key }
+                                    },
+                                    enabled = recent.isNotEmpty(),
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (allSelected) R.string.lib_select_clear else R.string.lib_select_all,
+                                        ),
+                                    )
+                                }
+                                IconButton(onClick = { exitSelection() }) {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = stringResource(R.string.lib_exit_selection),
+                                    )
+                                }
+                            }
+                            FilledTonalButton(
+                                onClick = { downloadSelected() },
+                                enabled = selectedKeys.isNotEmpty() && !downloading,
+                                modifier = Modifier.padding(bottom = 6.dp),
                             ) {
                                 Text(
                                     stringResource(
-                                        if (allSelected) R.string.lib_select_clear else R.string.lib_select_all,
+                                        if (downloading) R.string.lib_downloading
+                                        else R.string.lib_dl_button_count,
+                                        if (downloading) 0 else selectedKeys.size,
                                     ),
                                 )
                             }
-                            IconButton(onClick = { exitSelection() }) {
-                                Icon(
-                                    Icons.Filled.Close,
-                                    contentDescription = stringResource(R.string.lib_exit_selection),
-                                )
-                            }
                         }
-                        FilledTonalButton(
-                            onClick = { downloadSelected() },
-                            enabled = selectedKeys.isNotEmpty() && !downloading,
-                            modifier = Modifier.padding(bottom = 6.dp),
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (downloading) R.string.lib_downloading
-                                    else R.string.lib_dl_button_count,
-                                    if (downloading) 0 else selectedKeys.size,
-                                ),
+                    },
+                )
+
+                LibraryTab.LOCAL -> LocalPane(
+                    songs = local,
+                    cachedCount = localCachedCount,
+                    bytes = localBytes,
+                    dropped = localDropped,
+                    emptyText = stringResource(R.string.lib_local_empty),
+                    playState = playState,
+                    onPlayAll = { play(local, 0) },
+                    onPlayAt = { play(local, it) },
+                    scanning = scanning,
+                    onScan = {
+                        if (LocalScan.hasPermission(context)) runScan()
+                        else scanPermission.launch(LocalScan.requiredPermission())
+                    },
+                    onClear = {
+                        local.forEach {
+                            // 扫描进来的音乐只是记在清单里，清空本地只清缓存，不动用户自己的文件
+                            if (it.source != Source.LOCAL) AudioCache.remove(it.key)
+                        }
+                        store.readDownloadedSongs().forEach { store.removeDownloadedSong(it.key) }
+                        store.writeScannedSongs(emptyList())
+                        refreshLocal()
+                    },
+                    onRemove = { song ->
+                        if (song.source == Source.LOCAL) {
+                            store.writeScannedSongs(
+                                store.readScannedSongs().filterNot { it.key == song.key },
                             )
+                        } else {
+                            AudioCache.remove(song.key)
+                            store.removeDownloadedSong(song.key)
                         }
-                    }
-                },
-            )
-
-            LibraryTab.LOCAL -> LocalPane(
-                songs = local,
-                cachedCount = localCachedCount,
-                bytes = localBytes,
-                dropped = localDropped,
-                emptyText = stringResource(R.string.lib_local_empty),
-                playState = playState,
-                onPlayAll = { play(local, 0) },
-                onPlayAt = { play(local, it) },
-                scanning = scanning,
-                onScan = {
-                    if (LocalScan.hasPermission(context)) runScan()
-                    else scanPermission.launch(LocalScan.requiredPermission())
-                },
-                onClear = {
-                    local.forEach {
-                        // 扫描进来的音乐只是记在清单里，清空本地只清缓存，不动用户自己的文件
-                        if (it.source != Source.LOCAL) AudioCache.remove(it.key)
-                    }
-                    store.readDownloadedSongs().forEach { store.removeDownloadedSong(it.key) }
-                    store.writeScannedSongs(emptyList())
-                    refreshLocal()
-                },
-                onRemove = { song ->
-                    if (song.source == Source.LOCAL) {
-                        store.writeScannedSongs(
-                            store.readScannedSongs().filterNot { it.key == song.key },
-                        )
-                    } else {
-                        AudioCache.remove(song.key)
-                        store.removeDownloadedSong(song.key)
-                    }
-                    refreshLocal()
-                },
-            )
-
-            LibraryTab.BANGUMI -> BangumiCollectionPane(
-                entries = bangumiCollections,
-                filter = bangumiFilter,
-                query = bangumiQuery,
-                onFilter = { bangumiFilter = it },
-                onQuery = { bangumiQuery = it },
-                onClick = { nav.navigate(Routes.bangumi(it.subject.id)) },
-            )
-
-            LibraryTab.ANIME_DOWNLOAD -> AnimeDownloadsPane(downloadRecords)
-
-            LibraryTab.NETEASE -> SourcePane(
-                loading = loading,
-                tip = neteaseTip,
-                loggedIn = store.isNeteaseLoggedIn,
-                loginRoute = Routes.loginSource(Source.NETEASE),
-                nav = nav,
-                empty = neteasePlaylists.isEmpty(),
-                loginText = stringResource(R.string.lib_netease_empty_out),
-                emptyText = stringResource(R.string.lib_netease_empty_in),
-                loginIcon = Icons.Filled.MusicNote,
-                headerTitle = stringResource(
-                    if (store.isNeteaseLoggedIn && neteaseTip == null) {
-                        R.string.lib_my_playlists
-                    } else {
-                        R.string.lib_recommended
+                        refreshLocal()
                     },
-                ),
-                content = {
-                    items(neteasePlaylists.chunked(2), key = { it.first().key }) { pair ->
-                        PlaylistGrid(pair, nav)
-                    }
-                },
-            )
+                )
 
-            LibraryTab.KUGOU -> SourcePane(
-                loading = loading,
-                tip = null,
-                loggedIn = store.isLoggedIn(Source.KUGOU),
-                loginRoute = Routes.loginSource(Source.KUGOU),
-                nav = nav,
-                empty = kugouLikes == null && kugouPlaylists.isEmpty(),
-                loginText = stringResource(R.string.lib_kugou_empty),
-                emptyText = stringResource(R.string.lib_kugou_empty_in),
-                loginIcon = Icons.Filled.Cloud,
-                headerTitle = "",
-                topContent = {
-                    item {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            MyShortcut(
-                                label = stringResource(R.string.my_shortcut_cloud),
-                                icon = Icons.Filled.Cloud,
-                                modifier = Modifier.weight(1f),
+                LibraryTab.BANGUMI -> BangumiCollectionPane(
+                    entries = bangumiCollections,
+                    filter = bangumiFilter,
+                    query = bangumiQuery,
+                    onFilter = { bangumiFilter = it },
+                    onQuery = { bangumiQuery = it },
+                    onClick = { nav.navigate(Routes.bangumi(it.subject.id)) },
+                )
+
+                LibraryTab.ANIME_DOWNLOAD -> AnimeDownloadsPane(downloadRecords)
+
+                LibraryTab.NETEASE -> SourcePane(
+                    tip = neteaseTip,
+                    loggedIn = store.isNeteaseLoggedIn,
+                    loginRoute = Routes.loginSource(Source.NETEASE),
+                    nav = nav,
+                    empty = neteasePlaylists.isEmpty(),
+                    loginText = stringResource(R.string.lib_netease_empty_out),
+                    emptyText = stringResource(R.string.lib_netease_empty_in),
+                    loginIcon = Icons.Filled.MusicNote,
+                    headerTitle = stringResource(
+                        if (store.isNeteaseLoggedIn && neteaseTip == null) {
+                            R.string.lib_my_playlists
+                        } else {
+                            R.string.lib_recommended
+                        },
+                    ),
+                    content = {
+                        items(neteasePlaylists.chunked(2), key = { it.first().key }) { pair ->
+                            PlaylistGrid(pair, nav)
+                        }
+                    },
+                )
+
+                LibraryTab.KUGOU -> SourcePane(
+                    tip = null,
+                    loggedIn = store.isLoggedIn(Source.KUGOU),
+                    loginRoute = Routes.loginSource(Source.KUGOU),
+                    nav = nav,
+                    empty = kugouLikes == null && kugouPlaylists.isEmpty(),
+                    loginText = stringResource(R.string.lib_kugou_empty),
+                    emptyText = stringResource(R.string.lib_kugou_empty_in),
+                    loginIcon = Icons.Filled.Cloud,
+                    headerTitle = "",
+                    topContent = {
+                        item {
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                if (store.isLoggedIn(Source.KUGOU)) {
-                                    nav.navigate(Routes.KUGOU_CLOUD)
-                                } else {
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.my_cloud_login_needed),
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                    nav.navigate(Routes.loginSource(Source.KUGOU)) { launchSingleTop = true }
+                                MyShortcut(
+                                    label = stringResource(R.string.my_shortcut_cloud),
+                                    icon = Icons.Filled.Cloud,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    if (store.isLoggedIn(Source.KUGOU)) {
+                                        nav.navigate(Routes.KUGOU_CLOUD)
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.my_cloud_login_needed),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                        nav.navigate(Routes.loginSource(Source.KUGOU)) { launchSingleTop = true }
+                                    }
                                 }
+                                MyShortcut(
+                                    label = stringResource(R.string.my_shortcut_mv),
+                                    icon = Icons.Filled.VideoLibrary,
+                                    modifier = Modifier.weight(1f),
+                                ) { nav.navigate(Routes.MV_COLLECTION) }
                             }
-                            MyShortcut(
-                                label = stringResource(R.string.my_shortcut_mv),
-                                icon = Icons.Filled.VideoLibrary,
-                                modifier = Modifier.weight(1f),
-                            ) { nav.navigate(Routes.MV_COLLECTION) }
                         }
-                    }
-                },
-                content = {
-                    if (kugouLikes != null) likesEntry(kugouLikes, Source.KUGOU, nav)
-                    if (kugouPlaylists.isNotEmpty()) {
-                        item { SectionHeader(title = stringResource(R.string.lib_my_playlists)) }
-                        items(kugouPlaylists.chunked(2), key = { it.first().key }) { pair ->
-                            PlaylistGrid(pair, nav)
-                        }
-                    }
-                },
-            )
-
-            LibraryTab.BILIBILI -> SourcePane(
-                loading = loading,
-                tip = null,
-                loggedIn = store.isLoggedIn(Source.BILIBILI),
-                loginRoute = Routes.loginSource(Source.BILIBILI),
-                nav = nav,
-                empty = biliLikes == null && biliCreated.isEmpty() && biliCollected.isEmpty(),
-                loginText = stringResource(R.string.lib_bili_empty),
-                emptyText = stringResource(R.string.lib_bili_empty_in),
-                loginIcon = Icons.Filled.SmartDisplay,
-                headerTitle = "",
-                content = {
-                    if (biliLikes != null) likesEntry(biliLikes, Source.BILIBILI, nav)
-                    if (biliCreated.isNotEmpty()) {
-                        item { SectionHeader(title = stringResource(R.string.lib_bili_created)) }
-                        items(biliCreated.chunked(2), key = { it.first().key }) { pair ->
-                            PlaylistGrid(pair, nav)
-                        }
-                    }
-                    if (biliCollected.isNotEmpty()) {
-                        item { SectionHeader(title = stringResource(R.string.lib_bili_subscribed)) }
-                        items(biliCollected.chunked(2), key = { it.first().key }) { pair ->
-                            PlaylistGrid(pair, nav)
-                        }
-                    }
-                },
-            )
-
-            LibraryTab.QQ -> SourcePane(
-                loading = loading,
-                tip = qqTip,
-                loggedIn = store.isLoggedIn(Source.QQ),
-                loginRoute = Routes.loginSource(Source.QQ),
-                nav = nav,
-                empty = qqPlaylists.isEmpty(),
-                loginText = stringResource(R.string.lib_qq_empty),
-                emptyText = stringResource(R.string.lib_qq_empty_in),
-                loginIcon = Icons.Filled.MusicNote,
-                headerTitle = stringResource(
-                    if (store.isLoggedIn(Source.QQ) && qqTip == null) {
-                        R.string.lib_my_playlists
-                    } else {
-                        R.string.lib_recommended
                     },
-                ),
-                content = {
-                    items(qqPlaylists.chunked(2), key = { it.first().key }) { pair ->
-                        PlaylistGrid(pair, nav)
-                    }
-                },
-            )
+                    content = {
+                        if (kugouLikes != null) likesEntry(kugouLikes, Source.KUGOU, nav)
+                        if (kugouPlaylists.isNotEmpty()) {
+                            item { SectionHeader(title = stringResource(R.string.lib_my_playlists)) }
+                            items(kugouPlaylists.chunked(2), key = { it.first().key }) { pair ->
+                                PlaylistGrid(pair, nav)
+                            }
+                        }
+                    },
+                )
 
-            LibraryTab.KUWO -> SourcePane(
-                loading = loading,
-                tip = kuwoTip,
-                loggedIn = store.isLoggedIn(Source.KUWO),
-                loginRoute = Routes.loginSource(Source.KUWO),
-                nav = nav,
-                empty = kuwoLikes == null && kuwoPlaylists.isEmpty() && kuwoRecommended.isEmpty(),
-                loginText = stringResource(R.string.lib_kuwo_empty),
-                emptyText = stringResource(R.string.lib_kuwo_empty_in),
-                loginIcon = Icons.Filled.MusicNote,
-                headerTitle = "",
-                content = {
-                    if (kuwoLikes != null) likesEntry(kuwoLikes, Source.KUWO, nav)
-                    if (kuwoPlaylists.isNotEmpty()) {
-                        item { SectionHeader(title = stringResource(R.string.lib_my_playlists)) }
-                        items(kuwoPlaylists.chunked(2), key = { it.first().key }) { pair ->
+                LibraryTab.BILIBILI -> SourcePane(
+                    tip = null,
+                    loggedIn = store.isLoggedIn(Source.BILIBILI),
+                    loginRoute = Routes.loginSource(Source.BILIBILI),
+                    nav = nav,
+                    empty = biliLikes == null && biliCreated.isEmpty() && biliCollected.isEmpty(),
+                    loginText = stringResource(R.string.lib_bili_empty),
+                    emptyText = stringResource(R.string.lib_bili_empty_in),
+                    loginIcon = Icons.Filled.SmartDisplay,
+                    headerTitle = "",
+                    content = {
+                        if (biliLikes != null) likesEntry(biliLikes, Source.BILIBILI, nav)
+                        if (biliCreated.isNotEmpty()) {
+                            item { SectionHeader(title = stringResource(R.string.lib_bili_created)) }
+                            items(biliCreated.chunked(2), key = { it.first().key }) { pair ->
+                                PlaylistGrid(pair, nav)
+                            }
+                        }
+                        if (biliCollected.isNotEmpty()) {
+                            item { SectionHeader(title = stringResource(R.string.lib_bili_subscribed)) }
+                            items(biliCollected.chunked(2), key = { it.first().key }) { pair ->
+                                PlaylistGrid(pair, nav)
+                            }
+                        }
+                    },
+                )
+
+                LibraryTab.QQ -> SourcePane(
+                    tip = qqTip,
+                    loggedIn = store.isLoggedIn(Source.QQ),
+                    loginRoute = Routes.loginSource(Source.QQ),
+                    nav = nav,
+                    empty = qqPlaylists.isEmpty(),
+                    loginText = stringResource(R.string.lib_qq_empty),
+                    emptyText = stringResource(R.string.lib_qq_empty_in),
+                    loginIcon = Icons.Filled.MusicNote,
+                    headerTitle = stringResource(
+                        if (store.isLoggedIn(Source.QQ) && qqTip == null) {
+                            R.string.lib_my_playlists
+                        } else {
+                            R.string.lib_recommended
+                        },
+                    ),
+                    content = {
+                        items(qqPlaylists.chunked(2), key = { it.first().key }) { pair ->
                             PlaylistGrid(pair, nav)
                         }
-                    }
-                    if (kuwoRecommended.isNotEmpty()) {
-                        item { SectionHeader(title = stringResource(R.string.lib_recommended)) }
-                        items(kuwoRecommended.chunked(2), key = { it.first().key }) { pair ->
+                    },
+                )
+
+                LibraryTab.KUWO -> SourcePane(
+                    tip = kuwoTip,
+                    loggedIn = store.isLoggedIn(Source.KUWO),
+                    loginRoute = Routes.loginSource(Source.KUWO),
+                    nav = nav,
+                    empty = kuwoLikes == null && kuwoPlaylists.isEmpty() && kuwoRecommended.isEmpty(),
+                    loginText = stringResource(R.string.lib_kuwo_empty),
+                    emptyText = stringResource(R.string.lib_kuwo_empty_in),
+                    loginIcon = Icons.Filled.MusicNote,
+                    headerTitle = "",
+                    content = {
+                        if (kuwoLikes != null) likesEntry(kuwoLikes, Source.KUWO, nav)
+                        if (kuwoPlaylists.isNotEmpty()) {
+                            item { SectionHeader(title = stringResource(R.string.lib_my_playlists)) }
+                            items(kuwoPlaylists.chunked(2), key = { it.first().key }) { pair ->
+                                PlaylistGrid(pair, nav)
+                            }
+                        }
+                        if (kuwoRecommended.isNotEmpty()) {
+                            item { SectionHeader(title = stringResource(R.string.lib_recommended)) }
+                            items(kuwoRecommended.chunked(2), key = { it.first().key }) { pair ->
+                                PlaylistGrid(pair, nav)
+                            }
+                        }
+                    },
+                )
+
+                LibraryTab.MIGU -> SourcePane(
+                    tip = null,
+                    loggedIn = store.isLoggedIn(Source.MIGU),
+                    loginRoute = Routes.loginSource(Source.MIGU),
+                    nav = nav,
+                    empty = miguPlaylists.isEmpty(),
+                    loginText = stringResource(R.string.lib_migu_empty),
+                    emptyText = stringResource(R.string.lib_migu_empty_in),
+                    loginIcon = Icons.Filled.MusicNote,
+                    headerTitle = stringResource(R.string.lib_recommended),
+                    content = {
+                        items(miguPlaylists.chunked(2), key = { it.first().key }) { pair ->
                             PlaylistGrid(pair, nav)
                         }
-                    }
-                },
-            )
+                    },
+                )
 
-            LibraryTab.MIGU -> SourcePane(
-                loading = loading,
-                tip = null,
-                loggedIn = store.isLoggedIn(Source.MIGU),
-                loginRoute = Routes.loginSource(Source.MIGU),
-                nav = nav,
-                empty = miguPlaylists.isEmpty(),
-                loginText = stringResource(R.string.lib_migu_empty),
-                emptyText = stringResource(R.string.lib_migu_empty_in),
-                loginIcon = Icons.Filled.MusicNote,
-                headerTitle = stringResource(R.string.lib_recommended),
-                content = {
-                    items(miguPlaylists.chunked(2), key = { it.first().key }) { pair ->
-                        PlaylistGrid(pair, nav)
-                    }
-                },
-            )
-
-            LibraryTab.YOUTUBE -> SourcePane(
-                loading = loading,
-                tip = null,
-                loggedIn = YouTubeApi.isLoggedIn(),
-                loginRoute = Routes.loginSource(Source.YOUTUBE),
-                nav = nav,
-                empty = youtubePlaylists.isEmpty(),
-                loginText = stringResource(R.string.lib_youtube_empty),
-                emptyText = stringResource(R.string.lib_youtube_empty_in),
-                loginIcon = Icons.Filled.PlayCircle,
-                headerTitle = stringResource(R.string.lib_my_playlists),
-                content = {
-                    items(youtubePlaylists.chunked(2), key = { it.first().key }) { pair ->
-                        PlaylistGrid(pair, nav)
-                    }
-                },
-            )
+                LibraryTab.YOUTUBE -> SourcePane(
+                    tip = null,
+                    loggedIn = YouTubeApi.isLoggedIn(),
+                    loginRoute = Routes.loginSource(Source.YOUTUBE),
+                    nav = nav,
+                    empty = youtubePlaylists.isEmpty(),
+                    loginText = stringResource(R.string.lib_youtube_empty),
+                    emptyText = stringResource(R.string.lib_youtube_empty_in),
+                    loginIcon = Icons.Filled.PlayCircle,
+                    headerTitle = stringResource(R.string.lib_my_playlists),
+                    content = {
+                        items(youtubePlaylists.chunked(2), key = { it.first().key }) { pair ->
+                            PlaylistGrid(pair, nav)
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -763,46 +749,6 @@ private enum class LibraryTab(@StringRes val label: Int) {
     KUWO(R.string.lib_tab_kuwo),
     MIGU(R.string.lib_tab_migu),
     YOUTUBE(R.string.lib_tab_youtube),
-}
-
-/** 顶部一排胶囊标签（NeriPlayer 的 Library 用的也是这种 20dp 圆角分段控件）。 */
-@Composable
-private fun LibraryTabBar(
-    selected: LibraryTab,
-    onSelect: (LibraryTab) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        LibraryTab.entries.forEach { t ->
-            val isOn = t == selected
-            Text(
-                stringResource(t.label),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (isOn) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(
-                        if (isOn) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                    )
-                    .clickable { onSelect(t) }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
-    }
 }
 
 @Composable
@@ -908,7 +854,7 @@ private fun AnimeDownloadsPane(records: List<AnimeDownloadRecord>) {
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (record.status == AnimeDownloadManager.STATUS_DOWNLOADING) {
-                            LinearProgressIndicator(
+                            WaveProgress(
                                 progress = { record.progress },
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -1020,14 +966,31 @@ private fun SongPane(
     onPlayAt: (Int) -> Unit,
     headerContent: (@Composable () -> Unit)? = null,
     songTrailing: (@Composable (Song) -> Unit)? = null,
+    onRecentEdited: (() -> Unit)? = null,
     onSongLongClick: ((Song) -> Unit)? = null,
     selecting: Boolean = false,
     selectedKeys: Set<String> = emptySet(),
     onToggleSelect: (Song) -> Unit = {},
     selectionBar: (@Composable () -> Unit)? = null,
 ) {
+    val list = rememberLazyListState()
+    var openKey by remember(selecting, songs) { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<Song?>(null) }
+    var starred by remember { mutableStateOf(AppGraph.store.historyStars) }
+    val context = LocalContext.current
+    BackHandler(enabled = openKey != null) { openKey = null }
+    LaunchedEffect(list.isScrollInProgress) {
+        if (list.isScrollInProgress) openKey = null
+    }
+    editing?.let { song ->
+        EditSongInfoDialog(song = song, onDismiss = {
+            editing = null
+            onRecentEdited?.invoke()
+        })
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = list,
         contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
     ) {
         item {
@@ -1057,30 +1020,70 @@ private fun SongPane(
             item { EmptyTip(emptyText) }
         }
         itemsIndexed(songs, key = { index, song -> "$index:${song.key}" }) { index, song ->
-            // 多选态下用勾选框占住尾部，别让删除 / 其它按钮混进来点错
-            val emit: (@Composable () -> Unit)? = when {
-                selecting -> {
-                    {
-                        Checkbox(
-                            checked = song.key in selectedKeys,
-                            onCheckedChange = null,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-
-                songTrailing != null -> {{ songTrailing(song) }}
-                else -> null
-            }
             val longPress: (() -> Unit)? = onSongLongClick?.let { holder -> { holder(song) } }
-            SongRow(
-                song = song,
-                index = index + 1,
-                playing = !selecting && playState.current?.key == song.key,
-                onClick = { if (selecting) onToggleSelect(song) else onPlayAt(index) },
-                onLongClick = longPress,
-                trailing = emit,
-            )
+            if (onRecentEdited == null || selecting) {
+                SongRow(
+                    song = song,
+                    position = index,
+                    count = songs.size,
+                    playing = !selecting && playState.current?.key == song.key,
+                    onClick = { if (selecting) onToggleSelect(song) else onPlayAt(index) },
+                    onLongClick = longPress,
+                    selecting = selecting,
+                    selected = selecting && song.key in selectedKeys,
+                    trailing = if (selecting) null else songTrailing?.let { action -> { action(song) } },
+                )
+                return@itemsIndexed
+            }
+            val isStarred = song.key in starred
+            val expanded = openKey == song.key
+            val shareLabel = stringResource(R.string.history_share)
+            SwipeActionRow(
+                expanded = expanded,
+                onExpandedChange = { openKey = if (it) song.key else null },
+                actions = listOf(
+                    SwipeAction(
+                        if (isStarred) Icons.Rounded.Star else Icons.Outlined.StarOutline,
+                        stringResource(if (isStarred) R.string.history_unstar else R.string.history_star),
+                    ) {
+                        starred = if (isStarred) starred - song.key else starred + song.key
+                        AppGraph.store.historyStars = starred
+                    },
+                    SwipeAction(Icons.Rounded.Share, shareLabel) {
+                        val details = listOf(song.name, song.artist).filter { it.isNotBlank() }.joinToString(" — ")
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, details)
+                        context.startActivity(Intent.createChooser(send, shareLabel))
+                    },
+                    SwipeAction(Icons.Rounded.Edit, stringResource(R.string.pl_edit_info)) { editing = song },
+                ),
+            ) { revealed ->
+                SongRow(
+                    song = song,
+                    position = index,
+                    count = songs.size,
+                    showCover = true,
+                    showDuration = !revealed,
+                    playing = playState.current?.key == song.key,
+                    onClick = { if (openKey != null) openKey = null else onPlayAt(index) },
+                    onLongClick = longPress,
+                    trailing = {
+                        if (isStarred && !revealed) {
+                            Icon(
+                                Icons.Rounded.Star, stringResource(R.string.history_star),
+                                Modifier.padding(start = 6.dp).size(18.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        IconButton(onClick = { openKey = if (expanded) null else song.key }) {
+                            Icon(
+                                Icons.Rounded.MoreHoriz,
+                                stringResource(if (expanded) R.string.history_hide_actions else R.string.pl_more),
+                            )
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -1157,7 +1160,7 @@ private fun ScanEntry(scanning: Boolean, onScan: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (scanning) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            InlineLoader(Modifier.size(18.dp))
         } else {
             Icon(
                 Icons.Outlined.LibraryMusic,
@@ -1191,7 +1194,6 @@ private fun ScanEntry(scanning: Boolean, onScan: () -> Unit) {
 /** 各源歌单标签页：未登录给登录入口，加载中给转圈，有数据就铺歌单网格。 */
 @Composable
 private fun SourcePane(
-    loading: Boolean,
     tip: String?,
     loggedIn: Boolean,
     loginRoute: String,
@@ -1225,18 +1227,6 @@ private fun SourcePane(
                 }
             }
         }
-        if (loading) {
-            item {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                }
-            }
-        }
         tip?.let { message ->
             item {
                 Text(
@@ -1247,7 +1237,6 @@ private fun SourcePane(
                 )
             }
         }
-        if (loading) return@LazyColumn
         when {
             empty && !loggedIn -> Unit
             empty -> item { EmptyTip(if (loggedIn) emptyText else "") }

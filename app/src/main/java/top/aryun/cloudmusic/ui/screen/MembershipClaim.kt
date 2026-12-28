@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,6 +33,9 @@ import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KugouVipManager
+import top.aryun.cloudmusic.ui.components.InlineLoader
+import top.aryun.cloudmusic.ui.components.SegmentedGroup
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.theme.AppTheme
 
 /**
@@ -65,12 +67,8 @@ internal fun KugouVipClaimCard() {
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.kugou_vip_section_title),
-                stringResource(R.string.kugou_vip_section_desc),
-            )
+    SegmentedGroup(title = stringResource(R.string.kugou_vip_section_title)) {
+        item(key = "autoClaim") {
             SwitchRow(
                 title = R.string.kugou_vip_auto_claim_title,
                 desc = R.string.kugou_vip_auto_claim_desc,
@@ -82,6 +80,8 @@ internal fun KugouVipClaimCard() {
                     if (it) KugouVipManager.scheduleAutoClaim()
                 },
             )
+        }
+        item(key = "claimNow") {
             val vipLabel = when (kugouVipInfo.productType) {
                 "svip" -> stringResource(R.string.kugou_vip_label_concept)
                 "tvip" -> stringResource(R.string.kugou_vip_label_tvip)
@@ -95,43 +95,42 @@ internal fun KugouVipClaimCard() {
                 kugouVipInfo.isVip -> stringResource(R.string.kugou_vip_status_active, vipLabel, expiry)
                 else -> stringResource(R.string.kugou_vip_status_inactive)
             }
-            Text(
-                stringResource(R.string.kugou_vip_current_label, statusText),
-                Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = textColor,
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                FilledTonalButton(
-                    onClick = {
-                        if (!KugouApi.isLoggedIn) {
-                            kugouVipMessage = AppGraph.applicationContext.getString(R.string.kugou_vip_need_login)
-                            return@FilledTonalButton
-                        }
-                        if (kugouVipClaiming) return@FilledTonalButton
-                        kugouVipClaiming = true
-                        kugouVipMessage = null
-                        scope.launch {
-                            val result = KugouVipManager.claimNow()
-                            kugouVipMessage = result.message
-                            kugouVipInfo = KugouApi.cachedVipInfo()
-                            kugouVipClaiming = false
-                        }
-                    },
-                    enabled = !kugouVipClaiming,
+            SettingBlockItem(description = stringResource(R.string.kugou_vip_section_desc)) {
+                Text(
+                    stringResource(R.string.kugou_vip_current_label, statusText),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (kugouVipClaiming) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.kugou_vip_claiming))
-                    } else {
-                        Text(stringResource(R.string.kugou_vip_claim_now))
+                    FilledTonalButton(
+                        onClick = {
+                            if (!KugouApi.isLoggedIn) {
+                                kugouVipMessage = AppGraph.applicationContext.getString(R.string.kugou_vip_need_login)
+                                return@FilledTonalButton
+                            }
+                            if (kugouVipClaiming) return@FilledTonalButton
+                            kugouVipClaiming = true
+                            kugouVipMessage = null
+                            scope.launch {
+                                val result = KugouVipManager.claimNow()
+                                kugouVipMessage = result.message
+                                kugouVipInfo = KugouApi.cachedVipInfo()
+                                kugouVipClaiming = false
+                            }
+                        },
+                        enabled = !kugouVipClaiming,
+                    ) {
+                        if (kugouVipClaiming) {
+                            InlineLoader(Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.kugou_vip_claiming))
+                        } else {
+                            Text(stringResource(R.string.kugou_vip_claim_now))
+                        }
                     }
                 }
                 Text(
@@ -147,49 +146,42 @@ internal fun KugouVipClaimCard() {
 @Composable
 private fun SodaMembershipCard() {
     val context = LocalContext.current
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.membership_soda_title),
-                stringResource(R.string.membership_soda_desc),
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                FilledTonalButton(
-                    onClick = { openSodaApp(context) },
-                    modifier = Modifier.weight(1f),
+    SegmentedGroup(title = stringResource(R.string.membership_soda_title)) {
+        item(key = "soda") {
+            SettingBlockItem(description = stringResource(R.string.membership_soda_desc)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(stringResource(R.string.membership_soda_claim_1))
+                    FilledTonalButton(
+                        onClick = { openSodaApp(context) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.membership_soda_claim_1))
+                    }
+                    OutlinedButton(
+                        onClick = { openSodaApp(context) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.membership_soda_claim_2))
+                    }
                 }
-                OutlinedButton(
-                    onClick = { openSodaApp(context) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.membership_soda_claim_2))
-                }
+                Text(
+                    stringResource(R.string.membership_soda_expiry),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(R.string.membership_soda_auto_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(R.string.membership_soda_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Text(
-                stringResource(R.string.membership_soda_expiry),
-                Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.membership_soda_auto_unavailable),
-                Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.membership_soda_note),
-                Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

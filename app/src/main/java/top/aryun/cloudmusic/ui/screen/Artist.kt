@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -27,11 +26,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,7 +49,10 @@ import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.SongRow
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,16 +61,18 @@ fun ArtistScreen(nav: NavController, id: String) {
     val scope = rememberCoroutineScope()
     val playState by PlayerController.state.collectAsStateWithLifecycle()
 
-    var artist by remember { mutableStateOf<Artist?>(null) }
-    var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
-    var albums by remember { mutableStateOf<List<Album>>(emptyList()) }
-    var tab by remember { mutableIntStateOf(0) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val cache = rememberPageCache()
+    var artist by cache.state<Artist?>("artist") { null }
+    var songs by cache.state("songs") { emptyList<Song>() }
+    var albums by cache.state("albums") { emptyList<Album>() }
+    var tab by cache.state("tab") { 0 }
+    var error by cache.state<String?>("error") { null }
 
-    LaunchedEffect(id) {
+    val refresh = rememberPageRefresh(id) {
+        error = null
         if (id.isBlank()) {
             error = context.getString(R.string.art_missing_id)
-            return@LaunchedEffect
+            return@rememberPageRefresh
         }
         artist = runCatching { NeteaseApi.artistDetail(id) }.getOrNull()
         runCatching { NeteaseApi.artistSongs(id, page = 1, pageSize = 50) }
@@ -116,8 +116,9 @@ fun ArtistScreen(nav: NavController, id: String) {
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.art_tab_albums, albums.size)) })
         }
 
-        LazyColumn(
-            Modifier.fillMaxSize(),
+        RefreshList(
+            refresh = refresh,
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 90.dp),
         ) {
             if (tab == 0) {
@@ -169,7 +170,8 @@ fun ArtistScreen(nav: NavController, id: String) {
                 itemsIndexed(songs, key = { i, s -> "$i:${s.id}" }) { i, song ->
                     SongRow(
                         song = song,
-                        index = i + 1,
+                        position = i,
+                        count = songs.size,
                         onClick = { play(i) },
                         playing = playState.current?.id == song.id,
                     )

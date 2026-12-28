@@ -277,8 +277,6 @@
     <string name="set_nav_clean_desc">Hide less-used bottom tabs and keep the bar tidy. Changes apply immediately.</string>
     <string name="set_nav_hide_home">Hide Home</string>
     <string name="set_nav_hide_home_desc">Do not show Home in the bottom navigation</string>
-    <string name="set_nav_hide_search">Hide Search</string>
-    <string name="set_nav_hide_search_desc">Do not show Search in the bottom navigation</string>
     <string name="set_nav_hide_dynamic">Hide Feed</string>
     <string name="set_nav_hide_dynamic_desc">Do not show Feed in the bottom navigation</string>
 
@@ -327,4 +325,8 @@
     <string name="set_launch_media_hint">Videos loop muted and still fade out at the configured duration</string>
     <string name="set_launch_media_pick">Choose launch media</string>
     <string name="set_launch_media_remove">Use default media</string>
+    <string name="set_nav_style_title">Bottom bar style</string>
+    <string name="set_nav_style_desc">Choose how the bottom navigation looks. The Liquid Glass bar samples the content behind it for blur and refraction in real time</string>
+    <string name="set_liquid_glass_nav_title">Liquid Glass bottom bar</string>
+    <string name="set_liquid_glass_nav_desc">Replace the standard bottom navigation with a floating capsule glass bar (lens refraction requires Android 13+)</string>
 </resources>

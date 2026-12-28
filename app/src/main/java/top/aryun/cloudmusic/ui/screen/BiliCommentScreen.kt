@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -37,9 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,7 +56,10 @@ import top.aryun.cloudmusic.core.model.Comment
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.formatCount
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 /**
  * B 站评论区（应用内）：浏览、发表、回复、点赞 / 点踩。
@@ -75,12 +74,14 @@ fun BiliCommentScreen(nav: NavController, bvid: String, name: String = "") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var title by remember { mutableStateOf(name) }
-    var page by remember { mutableIntStateOf(1) }
-    var comments by remember { mutableStateOf<List<Comment>>(emptyList()) }
-    var hasMore by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val cache = rememberPageCache()
+    val hadComments = remember { cache.has("comments") }
+    var title by cache.state("title") { name }
+    var page by cache.state("page") { 1 }
+    var comments by cache.state("comments") { emptyList<Comment>() }
+    var hasMore by cache.state("hasMore") { false }
+    var loading by remember { mutableStateOf(!hadComments) }
+    var error by cache.state<String?>("error") { null }
 
     // 发表 / 回复
     var draft by remember { mutableStateOf("") }
@@ -147,24 +148,14 @@ fun BiliCommentScreen(nav: NavController, bvid: String, name: String = "") {
         }
     }
 
-    fun refresh() {
-        scope.launch {
-            runCatching { BiliApi.videoInfo(bvid) }
-                .onSuccess {
-                    if (title.isBlank()) title = it.title
-                }
-                .onFailure { }
-            load(1, append = false)
-        }
-    }
-
-    LaunchedEffect(bvid) {
+    val refresh = rememberPageRefresh(bvid) {
         if (bvid.isBlank()) {
             error = context.getString(R.string.bili_comments_missing)
             loading = false
-            return@LaunchedEffect
+            return@rememberPageRefresh
         }
-        refresh()
+        if (title.isBlank()) runCatching { BiliApi.videoInfo(bvid) }.onSuccess { title = it.title }
+        load(1, append = false)
     }
 
     Column(
@@ -193,8 +184,10 @@ fun BiliCommentScreen(nav: NavController, bvid: String, name: String = "") {
             },
         )
 
-        LazyColumn(
-            Modifier.weight(1f),
+        RefreshList(
+            refresh = refresh,
+            enabled = !loading,
+            modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -209,7 +202,7 @@ fun BiliCommentScreen(nav: NavController, bvid: String, name: String = "") {
                             Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.error,
                         )
-                        TextButton(onClick = { refresh() }) { Text(stringResource(R.string.bili_retry)) }
+                        TextButton(onClick = refresh::refresh) { Text(stringResource(R.string.bili_retry)) }
                     }
                 }
             }
@@ -235,7 +228,7 @@ fun BiliCommentScreen(nav: NavController, bvid: String, name: String = "") {
                 )
             }
 
-            if (loading) {
+            if (loading && !refresh.refreshing) {
                 item {
                     Text(
                         stringResource(R.string.bili_comments_loading),

@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -91,6 +90,8 @@ import top.aryun.cloudmusic.core.net.BiliLiveRoute
 import top.aryun.cloudmusic.core.net.BiliSuperChat
 import top.aryun.cloudmusic.player.PlaybackService
 import top.aryun.cloudmusic.player.PlayerController
+import top.aryun.cloudmusic.ui.components.ManualRefreshIndicator
+import top.aryun.cloudmusic.ui.components.PageLoader
 import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.util.PictureInPictureState
 import top.aryun.cloudmusic.util.applyScreenOrientation
@@ -944,6 +945,7 @@ fun LiveRoomScreen(roomId: Long, onBack: () -> Unit) {
             if (room == null) {
                 LiveRoomLoadingOrError(
                     error = error,
+                    retrying = retryTick > 0,
                     onBack = { onBack() },
                     onRetry = { retryTick++ },
                     onOpenBili = { openBilibiliLive(context, roomId) },
@@ -1479,23 +1481,17 @@ fun LiveRoomScreen(roomId: Long, onBack: () -> Unit) {
 @Composable
 private fun LiveRoomLoadingOrError(
     error: String?,
+    retrying: Boolean,
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpenBili: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (error == null) {
-            Column(
-                Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
-            ) {
-                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(30.dp))
-                Text(
-                    stringResource(R.string.live_reloading),
-                    color = Color(0xFF9E9E9E),
-                    style = MaterialTheme.typography.labelMedium,
-                )
+            if (retrying) {
+                ManualRefreshIndicator(true, Modifier.align(Alignment.TopCenter).statusBarsPadding())
+            } else {
+                PageLoader(Modifier.align(Alignment.Center))
             }
         } else {
             Column(

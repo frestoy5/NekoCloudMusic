@@ -4,7 +4,11 @@ import android.app.Activity
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -24,6 +28,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import top.aryun.cloudmusic.core.AppGraph
@@ -79,13 +84,13 @@ object AppTheme {
 }
 
 private val DarkColors = darkColorScheme(
-    primary = BrandBlue,
-    onPrimary = Color.White,
-    primaryContainer = BrandBlue.copy(alpha = 0.18f),
-    onPrimaryContainer = BrandBlueLight,
+    primary = Color(0xFFB2C5FF),
+    onPrimary = Color(0xFF002B73),
+    primaryContainer = Color(0xFF203F89),
+    onPrimaryContainer = Color(0xFFDBE2FF),
     secondary = BrandViolet,
     onSecondary = Color.White,
-    secondaryContainer = BrandViolet.copy(alpha = 0.18f),
+    secondaryContainer = Color(0xFF413667),
     onSecondaryContainer = Color(0xFFCFC4FF),
     tertiary = BrandAqua,
     onTertiary = Color(0xFF04231F),
@@ -95,8 +100,11 @@ private val DarkColors = darkColorScheme(
     onSurface = NightOnBackground,
     surfaceVariant = NightSurfaceHigh,
     onSurfaceVariant = NightOnSurfaceVariant,
-    surfaceContainer = NightSurface,
-    surfaceContainerHigh = NightSurfaceHigh,
+    surfaceContainerLowest = NightBackground,
+    surfaceContainerLow = NightSurface,
+    surfaceContainer = NightSurfaceHigh,
+    surfaceContainerHigh = Color(0xFF282B35),
+    surfaceContainerHighest = Color(0xFF333642),
     outline = NightOutline,
     outlineVariant = NightOutline,
     error = BrandRose,
@@ -106,11 +114,11 @@ private val DarkColors = darkColorScheme(
 private val LightColors = lightColorScheme(
     primary = BrandBlue,
     onPrimary = Color.White,
-    primaryContainer = BrandBlue.copy(alpha = 0.12f),
+    primaryContainer = Color(0xFFDFE6FF),
     onPrimaryContainer = Color(0xFF0B2B7A),
     secondary = BrandViolet,
     onSecondary = Color.White,
-    secondaryContainer = BrandViolet.copy(alpha = 0.12f),
+    secondaryContainer = Color(0xFFEAE3FF),
     onSecondaryContainer = Color(0xFF2A1B6B),
     tertiary = BrandAqua,
     background = DayBackground,
@@ -119,12 +127,23 @@ private val LightColors = lightColorScheme(
     onSurface = DayOnBackground,
     surfaceVariant = DaySurfaceHigh,
     onSurfaceVariant = DayOnSurfaceVariant,
-    surfaceContainer = DaySurface,
-    surfaceContainerHigh = DaySurfaceHigh,
+    surfaceContainerLowest = DaySurface,
+    surfaceContainerLow = DaySurface,
+    surfaceContainer = DaySurfaceHigh,
+    surfaceContainerHigh = Color(0xFFE7EAF5),
+    surfaceContainerHighest = Color(0xFFDDE2F0),
     outline = DayOutline,
     outlineVariant = DayOutline,
     error = BrandRose,
     onError = Color.White,
+)
+
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 private val AppTypography = Typography(
@@ -133,7 +152,7 @@ private val AppTypography = Typography(
     headlineSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 32.sp),
     titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 28.sp),
     titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 24.sp),
-    titleSmall = TextStyle(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
+    titleSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
     bodyLarge = TextStyle(fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
     bodyMedium = TextStyle(fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
     bodySmall = TextStyle(fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp),
@@ -142,6 +161,7 @@ private val AppTypography = Typography(
     labelSmall = TextStyle(fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp),
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun YZLiYinTheme(
     darkTheme: Boolean = AppTheme.isDark(),
@@ -185,8 +205,10 @@ fun YZLiYinTheme(
     }
 
     CompositionLocalProvider(LocalDensity provides appDensity) {
-        MaterialTheme(
+        MaterialExpressiveTheme(
             colorScheme = colorScheme,
+            motionScheme = MotionScheme.expressive(),
+            shapes = AppShapes,
             typography = AppTypography,
             content = content,
         )

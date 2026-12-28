@@ -17,7 +17,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -55,6 +54,7 @@ import top.aryun.cloudmusic.player.PlaybackService
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.BiliQuadButton
+import top.aryun.cloudmusic.ui.components.InlineLoader
 
 /**
  * 应用内观看 B 站投稿：取直链后用 ExoPlayer 播放（DASH 画面轨 + 声音轨合并成一路）。
@@ -212,7 +212,7 @@ internal fun BiliVideoContent(
 
     Box(modifier.fillMaxSize().background(Color.Black)) {
         when {
-            loading -> CircularProgressIndicator(
+            loading -> InlineLoader(
                 color = Color.White,
                 modifier = Modifier.align(Alignment.Center),
             )

@@ -45,7 +45,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -92,11 +91,14 @@ import top.aryun.cloudmusic.core.net.BiliUpCollection
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.BiliDynamicCard
+import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.LiveRoomEntryDialog
+import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.SongRow
 import top.aryun.cloudmusic.ui.components.copyTextToClipboard
 import top.aryun.cloudmusic.ui.components.formatCount
 import top.aryun.cloudmusic.ui.components.formatDuration
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 import top.aryun.cloudmusic.ui.theme.NetRed
 import top.aryun.cloudmusic.util.NPLogger
 
@@ -255,27 +257,30 @@ fun BiliUpScreen(nav: NavController, mid: String) {
         dynLoading = false
     }
 
-    LaunchedEffect(mid) {
+    val activeCollection = selectedCollection
+    val refresh = rememberPageRefresh(mid, tab, activeCollection) { manual ->
         if (mid.isBlank()) {
             error = context.getString(R.string.bili_up_missing_id)
-            return@LaunchedEffect
+            return@rememberPageRefresh
         }
-        // 资料卡和直播间状态都是小请求，并行拉，别让「正在直播」等在资料卡后面
+        // 切换标签时沿用已加载的数据；手动刷新只重取当前标签和资料卡。
         coroutineScope {
-            launch { loadCard() }
-            launch { loadLive() }
-            launch { loadFollowState() }
-        }
-        load("", append = false)
-    }
-
-    // 主页 / 动态 tab 共用动态流，首次切过去才拉；合集 tab 同理。
-    LaunchedEffect(tab) {
-        if ((tab == 0 || tab == 1) && dynamics.isEmpty() && !dynLoading && mid.isNotBlank()) {
-            loadDynamics("", append = false)
-        }
-        if (tab == 3 && !collectionLoaded && !collectionsLoading && mid.isNotBlank()) {
-            loadCollections()
+            if (card == null || manual) {
+                launch { loadCard() }
+                launch { loadLive() }
+                launch { loadFollowState() }
+            }
+            if (activeCollection != null) {
+                loadCollectionPage(activeCollection, 1, append = false)
+            } else {
+                if ((tab == 0 || tab == 2) && (manual || songs.isEmpty())) {
+                    launch { load("", append = false) }
+                }
+                if ((tab == 0 || tab == 1) && (manual || dynamics.isEmpty())) {
+                    launch { loadDynamics("", append = false) }
+                }
+                if (tab == 3 && (manual || !collectionLoaded)) loadCollections()
+            }
         }
     }
 
@@ -394,61 +399,58 @@ fun BiliUpScreen(nav: NavController, mid: String) {
             )
         }
 
-        val activeCollection = selectedCollection
-        if (activeCollection != null) {
-            CollectionVideosList(
-                nav = nav,
-                songs = collectionSongs,
-                loading = collectionLoading,
-                hasMore = collectionHasMore,
-                onLoadMore = {
-                    scope.launch { loadCollectionPage(activeCollection, collectionPage + 1, append = true) }
-                },
-            )
-        } else if (tab == 0) {
-            UploadHomeTab(
-                nav = nav,
-                songs = songs,
-                videosLoading = loading,
-                videosError = error,
-                dynamics = dynamics,
-                dynamicsLoading = dynLoading,
-                dynamicsError = dynError,
-                onRetryVideos = { scope.launch { load("", append = false) } },
-                onRetryDynamics = { scope.launch { loadDynamics("", append = false) } },
-            )
-        } else if (tab == 1) {
-            DynamicsList(
-                nav = nav,
-                listState = listState,
-                dynamics = dynamics,
-                loading = dynLoading,
-                error = dynError,
-                onLoadMore = { scope.launch { loadDynamics(dynOffset, append = true) } },
-            )
-        } else if (tab == 2) {
-            UploadList(
-                nav = nav,
-                listState = listState,
-                songs = songs,
-                loading = loading,
-                error = error,
-                onRetryMore = { scope.launch { load(cursor, append = true) } },
-            )
-        } else {
-            CollectionsList(
-                items = collections,
-                loading = collectionsLoading,
-                error = collectionsError,
-                onOpen = { collection ->
-                    selectedCollection = collection
-                    collectionSongs = emptyList()
-                    collectionHasMore = false
-                    collectionPage = 1
-                    scope.launch { loadCollectionPage(collection, 1, append = false) }
-                },
-                onRetry = { scope.launch { collectionLoaded = false; loadCollections() } },
-            )
+        RefreshPage(refresh, enabled = !loading && !dynLoading && !collectionsLoading && !collectionLoading) {
+            if (activeCollection != null) {
+                CollectionVideosList(
+                    nav = nav,
+                    songs = collectionSongs,
+                    loading = collectionLoading && !refresh.refreshing,
+                    hasMore = collectionHasMore,
+                    onLoadMore = {
+                        scope.launch { loadCollectionPage(activeCollection, collectionPage + 1, append = true) }
+                    },
+                )
+            } else if (tab == 0) {
+                UploadHomeTab(
+                    nav = nav,
+                    songs = songs,
+                    videosError = error,
+                    dynamics = dynamics,
+                    dynamicsError = dynError,
+                    onRetryVideos = refresh::refresh,
+                    onRetryDynamics = refresh::refresh,
+                )
+            } else if (tab == 1) {
+                DynamicsList(
+                    nav = nav,
+                    listState = listState,
+                    dynamics = dynamics,
+                    loading = dynLoading && !refresh.refreshing,
+                    error = dynError,
+                    onLoadMore = { scope.launch { loadDynamics(dynOffset, append = true) } },
+                )
+            } else if (tab == 2) {
+                UploadList(
+                    nav = nav,
+                    listState = listState,
+                    songs = songs,
+                    loading = loading && !refresh.refreshing,
+                    error = error,
+                    onRetryMore = { scope.launch { load(cursor, append = true) } },
+                )
+            } else {
+                CollectionsList(
+                    items = collections,
+                    error = collectionsError,
+                    onOpen = { collection ->
+                        selectedCollection = collection
+                        collectionSongs = emptyList()
+                        collectionHasMore = false
+                        collectionPage = 1
+                    },
+                    onRetry = refresh::refresh,
+                )
+            }
         }
     }
 
@@ -957,12 +959,9 @@ private fun UploadList(
 
         if (loading) {
             item {
-                CircularProgressIndicator(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    strokeWidth = 2.dp,
-                )
+                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    InlineLoader(Modifier.size(24.dp))
+                }
             }
         }
     }
@@ -972,10 +971,8 @@ private fun UploadList(
 private fun UploadHomeTab(
     nav: NavController,
     songs: List<Song>,
-    videosLoading: Boolean,
     videosError: String?,
     dynamics: List<BiliDynamicItem>,
-    dynamicsLoading: Boolean,
     dynamicsError: String?,
     onRetryVideos: () -> Unit,
     onRetryDynamics: () -> Unit,
@@ -993,11 +990,7 @@ private fun UploadHomeTab(
         item { HomeSectionTitle(stringResource(R.string.bili_up_home_videos)) }
         if (highlights.isEmpty()) {
             item {
-                if (videosLoading) {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                    }
-                } else if (videosError != null) {
+                if (videosError != null) {
                     HomeErrorRow(text = videosError, onRetry = onRetryVideos)
                 } else {
                     HomeEmptyText(stringResource(R.string.bili_up_no_videos))
@@ -1019,11 +1012,7 @@ private fun UploadHomeTab(
         item { HomeSectionTitle(stringResource(R.string.bili_up_home_feed)) }
         if (dynamics.isEmpty()) {
             item {
-                if (dynamicsLoading) {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                    }
-                } else if (dynamicsError != null) {
+                if (dynamicsError != null) {
                     HomeErrorRow(text = dynamicsError, onRetry = onRetryDynamics)
                 } else {
                     HomeEmptyText(stringResource(R.string.bili_up_no_dynamics))
@@ -1251,10 +1240,9 @@ private fun DynamicsList(
 
         if (loading) {
             item {
-                CircularProgressIndicator(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    strokeWidth = 2.dp,
-                )
+                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    InlineLoader(Modifier.size(24.dp))
+                }
             }
         }
     }
@@ -1264,7 +1252,6 @@ private fun DynamicsList(
 @Composable
 private fun CollectionsList(
     items: List<BiliUpCollection>,
-    loading: Boolean,
     error: String?,
     onOpen: (BiliUpCollection) -> Unit,
     onRetry: () -> Unit,
@@ -1273,15 +1260,7 @@ private fun CollectionsList(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp),
     ) {
-        if (loading && items.isEmpty()) {
-            item {
-                Row(
-                    Modifier.fillMaxWidth().padding(24.dp),
-                    horizontalArrangement = Arrangement.Center,
-                ) { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
-            }
-        }
-        if (error != null && items.isEmpty() && !loading) {
+        if (error != null && items.isEmpty()) {
             item {
                 Column(
                     Modifier.fillMaxWidth().padding(24.dp),
@@ -1361,13 +1340,14 @@ private fun CollectionVideosList(
                 Row(
                     Modifier.fillMaxWidth().padding(24.dp),
                     horizontalArrangement = Arrangement.Center,
-                ) { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
+                ) { InlineLoader(Modifier.size(24.dp)) }
             }
         }
         itemsIndexed(songs, key = { index, song -> "$index:${song.key}" }) { index, song ->
             SongRow(
                 song = song,
-                index = index + 1,
+                position = index,
+                count = songs.size,
                 onClick = {
                     nav.navigate(
                         Routes.biliVideo(song.playId.ifEmpty { song.id }, song.playSubId, song.name),
@@ -1380,7 +1360,7 @@ private fun CollectionVideosList(
                 Row(
                     Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.Center,
-                ) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
+                ) { InlineLoader(Modifier.size(22.dp)) }
             }
         }
         if (hasMore && !loading && songs.isNotEmpty()) {

@@ -1,9 +1,11 @@
 package top.aryun.cloudmusic.ui.screen
 
+import top.aryun.cloudmusic.ui.components.PinnedHeaderColumn
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import top.aryun.cloudmusic.ui.components.InlineLoader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,9 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -39,7 +39,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SettingsEthernet
 import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,7 +46,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -76,6 +74,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import top.aryun.cloudmusic.ui.components.ExpressiveSwitch
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.listentogether.invite.buildListenTogetherInviteUri
@@ -285,37 +284,37 @@ fun ListenTogetherDebugScreen(onBack: () -> Unit) {
         }
     }
 
-    Column(
+    PinnedHeaderColumn(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             // 本页不在 Scaffold 内，需自行避让状态栏与导航栏
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(stringResource(R.string.ltd_title), fontWeight = FontWeight.Bold, color = textColor)
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.ltd_back), tint = textColor)
+                    }
+                },
+                actions = {
+                    runningAction?.let { label ->
+                        InlineLoader(modifier = Modifier.size(18.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = subColor,
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                    }
+                },
+            )
+        },
     ) {
-        TopAppBar(
-            title = {
-                Text(stringResource(R.string.ltd_title), fontWeight = FontWeight.Bold, color = textColor)
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.ltd_back), tint = textColor)
-                }
-            },
-            actions = {
-                runningAction?.let { label ->
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = subColor,
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                    )
-                }
-            },
-        )
-
         if (tip.isNotBlank()) {
             Box(
                 modifier = Modifier
@@ -1336,7 +1335,7 @@ private fun DebugSwitchRow(
             Text(title, style = MaterialTheme.typography.bodyMedium, color = textColor)
             Text(desc, style = MaterialTheme.typography.bodySmall, color = subColor)
         }
-        Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
+        ExpressiveSwitch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
     }
 }
 

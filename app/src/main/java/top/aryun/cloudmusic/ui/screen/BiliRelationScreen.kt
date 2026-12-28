@@ -13,14 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,7 +31,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,8 +53,12 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.BiliRelationUser
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.LoginPromptCard
+import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.formatCount
+import top.aryun.cloudmusic.core.cache.rememberPageCache
+import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 /**
  * B 站关注 / 粉丝列表。B 站只对登录用户返回关系明细；
@@ -68,13 +69,13 @@ import top.aryun.cloudmusic.ui.components.formatCount
 fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var loggedIn by remember { mutableStateOf(BiliApi.isLoggedIn) }
-    var users by remember { mutableStateOf<List<BiliRelationUser>>(emptyList()) }
-    var page by remember { mutableIntStateOf(1) }
-    var hasMore by remember { mutableStateOf(true) }
+    val cache = rememberPageCache()
+    var loggedIn by cache.state("loggedIn") { BiliApi.isLoggedIn }
+    var users by cache.state("users") { emptyList<BiliRelationUser>() }
+    var page by cache.state("page") { 1 }
+    var hasMore by cache.state("hasMore") { true }
     var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var refreshTick by remember { mutableIntStateOf(0) }
+    var error by cache.state<String?>("error") { null }
     val listState = rememberLazyListState()
 
     suspend fun load(p: Int, append: Boolean) {
@@ -102,7 +103,6 @@ fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
                 val now = BiliApi.isLoggedIn
                 if (now != loggedIn) {
                     loggedIn = now
-                    if (now) refreshTick++
                 }
             }
         }
@@ -110,12 +110,8 @@ fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(loggedIn, refreshTick, mid, followers) {
+    val refresh = rememberPageRefresh(loggedIn, mid, followers) {
         if (loggedIn) {
-            users = emptyList()
-            page = 1
-            hasMore = true
-            error = null
             load(1, append = false)
         } else {
             users = emptyList()
@@ -155,7 +151,7 @@ fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
             },
             actions = {
                 if (loggedIn) {
-                    TextButton(onClick = { refreshTick++ }) {
+                    TextButton(onClick = refresh::refresh, enabled = !loading) {
                         Text(stringResource(R.string.bili_retry))
                     }
                 }
@@ -180,19 +176,13 @@ fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
             return@Column
         }
 
-        LazyColumn(
-            Modifier.fillMaxSize(),
+        RefreshList(
+            refresh = refresh,
+            enabled = !loading,
             state = listState,
             contentPadding = PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            if (users.isEmpty() && loading) {
-                item {
-                    Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                    }
-                }
-            }
             if (users.isEmpty() && !loading && error == null) {
                 item {
                     Text(
@@ -215,7 +205,7 @@ fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        TextButton(onClick = { refreshTick++ }) {
+                        TextButton(onClick = refresh::refresh, enabled = !loading) {
                             Text(stringResource(R.string.bili_retry))
                         }
                     }
@@ -267,10 +257,10 @@ fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
                     )
                 }
             }
-            if (users.isNotEmpty() && loading) {
+            if (users.isNotEmpty() && loading && !refresh.refreshing) {
                 item {
                     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        InlineLoader(Modifier.size(20.dp))
                     }
                 }
             }

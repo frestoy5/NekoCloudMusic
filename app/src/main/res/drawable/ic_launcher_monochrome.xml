@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Cat ears, fringe and a note cut out of the hair. Only alpha is used by the launcher. -->
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M32,46 L32,32 Q32,28 36,30 L46,35 Q54,32 62,35 L72,30 Q76,28 76,32 L76,46 C80,53 76,61 83,65 Q81,71 75,70 Q77,74 72,76 Q66,74 64,70 Q61,80 53,80 Q44,80 40,70 Q37,76 31,74 Q33,72 33,69 Q27,70 25,65 C32,61 28,53 32,46 Z
+            M36,35 L37,42 L42,38 Z M72,35 L71,42 L66,38 Z
+            M37,52 Q46,51 49,43 Q51,49 57,50 L56,44 Q61,51 71,52 C71,69 37,69 37,52 Z
+            M54,71 L54,65 Q54,63 56,64 L63,68 L63,72 L57,69 L57,74 C57,79 47,79 47,75 Q47,71 54,71 Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M43,54 a2.4,3.4 0,1 0,4.8 0 a2.4,3.4 0,1 0,-4.8 0 M60.2,54 a2.4,3.4 0,1 0,4.8 0 a2.4,3.4 0,1 0,-4.8 0" />
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="2"
+        android:pathData="M51,57 Q54,60 57,57" />
+</vector>

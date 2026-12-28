@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Download
@@ -33,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +55,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
+import top.aryun.cloudmusic.ui.components.ExpressiveSwitch
+import top.aryun.cloudmusic.ui.components.SegmentedGroup
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
+import top.aryun.cloudmusic.ui.components.SettingNavWidget
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.anime.AnimeRule
@@ -64,7 +67,7 @@ import top.aryun.cloudmusic.core.bangumi.BangumiApi
 import top.aryun.cloudmusic.core.net.NetworkSettings
 import top.aryun.cloudmusic.ui.theme.AppTheme
 
-private enum class BangumiPage(
+internal enum class BangumiPage(
     val title: Int,
     val desc: Int,
     val icon: ImageVector,
@@ -78,6 +81,12 @@ private enum class BangumiPage(
     SYNC(R.string.bangumi_settings_sync_title, R.string.bangumi_settings_sync_desc, Icons.Outlined.Cloud),
     NETWORK(R.string.bangumi_settings_network_title, R.string.bangumi_settings_network_desc, Icons.Outlined.Language),
     STORAGE(R.string.bangumi_settings_storage_title, R.string.bangumi_settings_storage_desc, Icons.Outlined.Storage),
+    ;
+
+    companion object {
+        fun fromName(name: String?): BangumiPage? =
+            name?.let { value -> entries.firstOrNull { it.name == value } }
+    }
 }
 
 private data class BangumiPageGroup(val title: Int, val pages: List<BangumiPage>)
@@ -89,109 +98,53 @@ private val bangumiPageGroups = listOf(
     BangumiPageGroup(R.string.bangumi_settings_group_other, listOf(BangumiPage.STORAGE)),
 )
 
+/**
+ * 番剧设置内容：嵌在设置页的 [SettingSection.BANGUMI] 子页里，
+ * 顶栏与返回由外层 ExpressiveSettingsScaffold 统一提供，这里只渲染分段内容。
+ */
 @Composable
-fun BangumiSettingsSection() {
-    val context = LocalContext.current
-    val store = AppGraph.bangumiStore
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
-    var pageName by rememberSaveable { mutableStateOf<String?>(null) }
-    val page = pageName?.let { name -> BangumiPage.values().firstOrNull { it.name == name } }
+internal fun BangumiSettingsSection(
+    pageName: String?,
+    onPageNameChange: (String?) -> Unit,
+) {
+    val page = BangumiPage.fromName(pageName)
+
+    BackHandler(enabled = page != null) { onPageNameChange(null) }
 
     if (page == null) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SettingsGroupCard {
-                SectionIntro(
-                    stringResource(R.string.set_sec_bangumi_title),
-                    stringResource(R.string.bangumi_settings_playback_note),
-                )
-            }
-            bangumiPageGroups.forEach { group ->
-                Text(
-                    stringResource(group.title),
-                    Modifier.padding(start = 6.dp, top = 4.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                SettingsGroupCard {
-                    group.pages.forEachIndexed { index, item ->
-                        BangumiNavRow(item, textColor) { pageName = item.name }
-                        if (index != group.pages.lastIndex) GroupDivider()
+        Text(
+            stringResource(R.string.bangumi_settings_playback_note),
+            Modifier.padding(horizontal = 32.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        bangumiPageGroups.forEach { group ->
+            SegmentedGroup(title = stringResource(group.title)) {
+                group.pages.forEach { item ->
+                    item(key = item.name) {
+                        SettingNavWidget(
+                            title = stringResource(item.title),
+                            description = stringResource(item.desc),
+                            icon = item.icon,
+                            iconPlaceholder = true,
+                            onClick = { onPageNameChange(item.name) },
+                        )
                     }
                 }
             }
         }
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { pageName = null }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.bangumi_settings_back),
-                    )
-                }
-                Column {
-                    Text(
-                        stringResource(page.title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = textColor,
-                    )
-                    Text(
-                        stringResource(page.desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            when (page) {
-                BangumiPage.PLAY -> PlaySettings()
-                BangumiPage.DANMAKU -> DanmakuSettings()
-                BangumiPage.CONTROLS -> ControlSettings()
-                BangumiPage.RULES -> RuleSettings()
-                BangumiPage.DOWNLOAD -> DownloadSettings()
-                BangumiPage.APPEARANCE -> AppearanceSettings()
-                BangumiPage.SYNC -> SyncSettings()
-                BangumiPage.NETWORK -> NetworkSettingsPage()
-                BangumiPage.STORAGE -> StorageSettings()
-            }
+        when (page) {
+            BangumiPage.PLAY -> PlaySettings()
+            BangumiPage.DANMAKU -> DanmakuSettings()
+            BangumiPage.CONTROLS -> ControlSettings()
+            BangumiPage.RULES -> RuleSettings()
+            BangumiPage.DOWNLOAD -> DownloadSettings()
+            BangumiPage.APPEARANCE -> AppearanceSettings()
+            BangumiPage.SYNC -> SyncSettings()
+            BangumiPage.NETWORK -> NetworkSettingsPage()
+            BangumiPage.STORAGE -> StorageSettings()
         }
-    }
-}
-
-@Composable
-private fun BangumiNavRow(page: BangumiPage, textColor: Color, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 76.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Box(Modifier.width(42.dp), contentAlignment = Alignment.Center) {
-            Icon(
-                page.icon,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-            )
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(stringResource(page.title), style = MaterialTheme.typography.bodyLarge, color = textColor)
-            Text(
-                stringResource(page.desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-        Icon(
-            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
-        )
     }
 }
 
@@ -201,20 +154,24 @@ private fun PlaySettings() {
     val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
     val autoPlay = remember(settingsRev) { store.autoPlay }
     val rememberProgress = remember(settingsRev) { store.rememberProgress }
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    SegmentedGroup {
+        item(key = "autoplay") {
             SwitchRow(
                 title = R.string.bangumi_settings_autoplay,
                 desc = R.string.bangumi_settings_autoplay_desc,
                 checked = autoPlay,
                 textColor = textColor,
+                icon = Icons.Outlined.PlayCircle,
             ) { store.autoPlay = it }
+        }
+        item(key = "rememberProgress") {
             SwitchRow(
                 title = R.string.bangumi_settings_remember_progress,
                 desc = R.string.bangumi_settings_remember_progress_desc,
                 checked = rememberProgress,
                 textColor = textColor,
+                icon = Icons.Outlined.Storage,
             ) { store.rememberProgress = it }
         }
     }
@@ -225,29 +182,31 @@ private fun DanmakuSettings() {
     val store = AppGraph.bangumiStore
     val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
     val showDanmaku = remember(settingsRev) { store.showDanmaku }
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    val textColor = MaterialTheme.colorScheme.onSurface
     var opacity by remember { mutableStateOf(store.danmakuOpacity) }
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
+    SegmentedGroup {
+        item(key = "showDanmaku") {
             SwitchRow(
                 title = R.string.bangumi_settings_show_danmaku,
                 desc = R.string.bangumi_settings_show_danmaku_desc,
                 checked = showDanmaku,
                 textColor = textColor,
+                icon = Icons.Outlined.Subtitles,
             ) { store.showDanmaku = it }
-            Text(
-                stringResource(R.string.bangumi_settings_danmaku_opacity) + " " + "%.0f".format(opacity * 100) + "%",
-                Modifier.padding(start = 18.dp, top = 8.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = textColor,
-            )
-            Slider(
-                value = opacity,
-                onValueChange = { opacity = it },
-                valueRange = 0.2f..1f,
-                onValueChangeFinished = { store.danmakuOpacity = opacity },
-                modifier = Modifier.padding(horizontal = 18.dp),
-            )
+        }
+        item(key = "opacity") {
+            SettingBlockItem(
+                title = stringResource(R.string.bangumi_settings_danmaku_opacity) + " " +
+                    "%.0f".format(opacity * 100) + "%",
+            ) {
+                Slider(
+                    value = opacity,
+                    onValueChange = { opacity = it },
+                    valueRange = 0.2f..1f,
+                    onValueChangeFinished = { store.danmakuOpacity = opacity },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
@@ -258,20 +217,24 @@ private fun ControlSettings() {
     val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
     val gestureSeek = remember(settingsRev) { store.gestureSeek }
     val longPressSpeed = remember(settingsRev) { store.longPressSpeed }
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    SegmentedGroup {
+        item(key = "gestureSeek") {
             SwitchRow(
                 title = R.string.bangumi_settings_gesture_seek,
                 desc = R.string.bangumi_settings_gesture_seek_desc,
                 checked = gestureSeek,
                 textColor = textColor,
+                icon = Icons.Outlined.Keyboard,
             ) { store.gestureSeek = it }
+        }
+        item(key = "longPress") {
             SwitchRow(
                 title = R.string.bangumi_settings_long_press_speed,
                 desc = R.string.bangumi_settings_long_press_speed_desc,
                 checked = longPressSpeed,
                 textColor = textColor,
+                icon = Icons.Outlined.Keyboard,
             ) { store.longPressSpeed = it }
         }
     }
@@ -303,11 +266,9 @@ private fun RuleSettings() {
     val enabledCount = rules.count { it.name !in disabled }
     val filtered = rules.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
 
-    SettingsGroupCard {
-        Column(
-            Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    SegmentedGroup {
+      item(key = "rules") {
+        SettingBlockItem(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.bangumi_settings_rules_url),
                 style = MaterialTheme.typography.bodyMedium,
@@ -408,13 +369,14 @@ private fun RuleSettings() {
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Switch(
+                    ExpressiveSwitch(
                         checked = rule.name !in disabled,
                         onCheckedChange = { store.setRuleEnabled(rule.name, it) },
                     )
                 }
             }
         }
+      }
     }
 }
 
@@ -424,31 +386,29 @@ private fun DownloadSettings() {
     val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
     val wifiOnly = remember(settingsRev) { store.wifiOnlyDownload }
     val threads = remember(settingsRev) { store.downloadThreads }
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    SegmentedGroup {
+        item(key = "wifiOnly") {
             SwitchRow(
                 title = R.string.bangumi_settings_wifi_only,
                 desc = R.string.bangumi_settings_wifi_only_desc,
                 checked = wifiOnly,
                 textColor = textColor,
+                icon = Icons.Outlined.Download,
             ) { store.wifiOnlyDownload = it }
-            Text(
-                stringResource(R.string.bangumi_settings_download_threads) + "：${threads}",
-                Modifier.padding(start = 18.dp, top = 8.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = textColor,
-            )
-            Row(
-                Modifier.padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+        }
+        item(key = "threads") {
+            SettingBlockItem(
+                title = stringResource(R.string.bangumi_settings_download_threads) + "：${threads}",
             ) {
-                for (n in 1..5) {
-                    FilterChip(
-                        selected = threads == n,
-                        onClick = { store.downloadThreads = n },
-                        label = { Text(n.toString()) },
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (n in 1..5) {
+                        FilterChip(
+                            selected = threads == n,
+                            onClick = { store.downloadThreads = n },
+                            label = { Text(n.toString()) },
+                        )
+                    }
                 }
             }
         }
@@ -461,31 +421,27 @@ private fun AppearanceSettings() {
     val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
     val showRating = remember(settingsRev) { store.showRating }
     val gridColumns = remember(settingsRev) { store.gridColumns }
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    SegmentedGroup {
+        item(key = "showRating") {
             SwitchRow(
                 title = R.string.bangumi_settings_show_rating,
                 desc = R.string.bangumi_settings_show_rating_desc,
                 checked = showRating,
                 textColor = textColor,
+                icon = Icons.Outlined.Palette,
             ) { store.showRating = it }
-            Text(
-                stringResource(R.string.bangumi_settings_columns),
-                Modifier.padding(start = 18.dp, top = 8.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = textColor,
-            )
-            Row(
-                Modifier.padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                for (n in 2..3) {
-                    FilterChip(
-                        selected = gridColumns == n,
-                        onClick = { store.gridColumns = n },
-                        label = { Text("$n") },
-                    )
+        }
+        item(key = "columns") {
+            SettingBlockItem(title = stringResource(R.string.bangumi_settings_columns)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (n in 2..3) {
+                        FilterChip(
+                            selected = gridColumns == n,
+                            onClick = { store.gridColumns = n },
+                            label = { Text("$n") },
+                        )
+                    }
                 }
             }
         }
@@ -509,9 +465,8 @@ private fun NetworkSettingsPage() {
     val imageMode = remember(rev) { NetworkSettings.imageAcceleration }
     val proxyEnabled = remember(rev) { NetworkSettings.proxyEnabled }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(stringResource(R.string.network_accel_title))
+    SegmentedGroup(title = stringResource(R.string.network_accel_title)) {
+        item(key = "accelBangumi") {
             NetworkModeRow(
                 icon = Icons.Outlined.Language,
                 title = R.string.network_bangumi_title,
@@ -519,7 +474,8 @@ private fun NetworkSettingsPage() {
                 value = modeText(bangumiModes, bangumiMode),
                 textColor = textColor,
             ) { picker = NetworkPicker.BANGUMI }
-            GroupDivider()
+        }
+        item(key = "accelRules") {
             NetworkModeRow(
                 icon = Icons.Outlined.Extension,
                 title = R.string.network_rules_title,
@@ -527,7 +483,8 @@ private fun NetworkSettingsPage() {
                 value = modeText(rulesModes, rulesMode),
                 textColor = textColor,
             ) { picker = NetworkPicker.RULES }
-            GroupDivider()
+        }
+        item(key = "accelImage") {
             NetworkModeRow(
                 icon = Icons.Outlined.Palette,
                 title = R.string.network_image_title,
@@ -538,14 +495,14 @@ private fun NetworkSettingsPage() {
         }
     }
 
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(stringResource(R.string.network_proxy_title))
+    SegmentedGroup(title = stringResource(R.string.network_proxy_title)) {
+        item(key = "proxyEnable") {
             SwitchRow(
                 title = R.string.network_proxy_enable,
                 desc = R.string.network_proxy_enable_desc,
                 checked = proxyEnabled,
                 textColor = textColor,
+                icon = Icons.Outlined.Language,
             ) { enabled ->
                 if (enabled && NetworkSettings.proxyUrl.isBlank()) {
                     Toast.makeText(
@@ -557,16 +514,12 @@ private fun NetworkSettingsPage() {
                     NetworkSettings.proxyEnabled = enabled
                 }
             }
-            GroupDivider()
-            Column(
-                Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+        }
+        item(key = "proxyConfig") {
+            SettingBlockItem(
+                title = stringResource(R.string.network_proxy_config),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    stringResource(R.string.network_proxy_config),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = textColor,
-                )
                 OutlinedTextField(
                     value = proxyUrl,
                     onValueChange = { proxyUrl = it },
@@ -706,31 +659,26 @@ private fun NetworkModeRow(
     textColor: Color,
     onClick: () -> Unit,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(title), style = MaterialTheme.typography.bodyMedium, color = textColor)
+    SettingNavWidget(
+        title = stringResource(title),
+        description = stringResource(desc),
+        icon = icon,
+        iconPlaceholder = true,
+        onClick = onClick,
+        trailing = {
+            // value 传进来的是 @StringRes 的文本或 current id；标签在调用处已转成可读值
             Text(
-                stringResource(desc),
-                style = MaterialTheme.typography.bodySmall,
+                value,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 8.dp),
             )
-        }
-        // value 传进来的是 @StringRes 的文本或 current id；标签在调用处已转成可读值
-        Text(value, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Icon(
-            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
-        )
-    }
+            Icon(
+                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+            )
+        },
+    )
 }
 
 @Composable
@@ -791,11 +739,9 @@ private fun SyncSettings() {
     var error by remember { mutableStateOf<String?>(null) }
     var showClear by remember { mutableStateOf(false) }
 
-    SettingsGroupCard {
-        Column(
-            Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+    SegmentedGroup {
+      item(key = "sync") {
+        SettingBlockItem(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 stringResource(R.string.bangumi_settings_sync_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -873,6 +819,7 @@ private fun SyncSettings() {
                 Text(stringResource(R.string.bangumi_settings_clear))
             }
         }
+      }
     }
     if (showClear) {
         AlertDialog(
@@ -904,11 +851,9 @@ private fun StorageSettings() {
     val context = LocalContext.current
     val store = AppGraph.bangumiStore
     var showClear by remember { mutableStateOf(false) }
-    SettingsGroupCard {
-        Column(
-            Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+    SegmentedGroup {
+      item(key = "storage") {
+        SettingBlockItem(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 stringResource(R.string.bangumi_settings_storage_help),
                 style = MaterialTheme.typography.bodySmall,
@@ -922,6 +867,7 @@ private fun StorageSettings() {
                 Text(stringResource(R.string.bangumi_settings_clear))
             }
         }
+      }
     }
     if (showClear) {
         AlertDialog(

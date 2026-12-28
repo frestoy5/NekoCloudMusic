@@ -280,8 +280,6 @@
     <string name="set_nav_clean_desc">隐藏不常用的底部入口，让底栏更干净；改完立即生效</string>
     <string name="set_nav_hide_home">隐藏首页</string>
     <string name="set_nav_hide_home_desc">不在底部导航显示“首页”</string>
-    <string name="set_nav_hide_search">隐藏搜索</string>
-    <string name="set_nav_hide_search_desc">不在底部导航显示“搜索”</string>
     <string name="set_nav_hide_dynamic">隐藏动态</string>
     <string name="set_nav_hide_dynamic_desc">不在底部导航显示“动态”</string>
 
@@ -330,4 +328,8 @@
     <string name="set_launch_media_hint">视频会静音循环播放；开始后仍按设定的时长淡出</string>
     <string name="set_launch_media_pick">选择启动素材</string>
     <string name="set_launch_media_remove">使用默认素材</string>
+    <string name="set_nav_style_title">底栏样式</string>
+    <string name="set_nav_style_desc">选择底部导航的外观；液态玻璃底栏会实时采样页面内容做模糊与折射</string>
+    <string name="set_liquid_glass_nav_title">液态玻璃底栏</string>
+    <string name="set_liquid_glass_nav_desc">用悬浮胶囊玻璃底栏替换标准底部导航（Android 13+ 才有透镜折射效果）</string>
 </resources>

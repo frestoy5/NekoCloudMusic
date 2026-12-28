@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@mipmap/ic_launcher_foreground" />
+    <!-- Trace the illustration in the original xxxhdpi coordinate space. -->
+    <item>
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="432"
+            android:viewportHeight="432">
+            <path
+                android:strokeColor="#914264"
+                android:strokeWidth="5.5"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M208,83 C190,80 171,87 161,101 L123,108 L145,138 C126,142 129,179 121,201 Q118,213 125,218 C110,228 90,229 91,247 Q92,263 113,263 C91,268 78,285 80,307 Q82,321 104,322 C96,337 109,347 126,339 Q110,352 140,347 L160,354 M208,83 L217,78 L233,78 L240,102 Q247,80 256,96 Q278,100 268,109 C291,126 289,157 313,173 C325,181 349,182 346,205 Q344,222 324,218 C351,227 366,262 340,278 C363,310 347,332 318,341 L291,354" />
+            <path
+                android:strokeColor="#5A86DE"
+                android:strokeWidth="5"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M205,254 L209,201 Q210,191 219,197 C236,212 249,217 245,243 Q243,251 239,244 C236,232 227,231 220,225 L217,263 C217,286 180,300 168,282 C156,262 183,245 205,254 Z M103,182 L101,168 Q101,163 106,166 Q118,171 115,180 L108,176 Q116,193 100,197 C88,198 91,184 103,182 Z" />
+        </vector>
+    </item>
+</layer-list>
