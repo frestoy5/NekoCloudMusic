@@ -305,4 +305,14 @@
     <string name="set_launch_duration">动画时长</string>
     <string name="set_launch_duration_value">%1$d 秒</string>
     <string name="set_launch_note">透明度小于 100% 时，启动动画后面的页面会透出来；点击画面可跳过。</string>
+    <string name="set_floating_lyric_title">悬浮歌词</string>
+    <string name="set_floating_lyric_desc">在播放页右上角菜单打开；长按悬浮歌词可拖动，字号与颜色在这里调整</string>
+    <string name="set_floating_lyric_enabled">在播放页显示悬浮歌词</string>
+    <string name="set_floating_lyric_enabled_desc">也可以在播放页右上角三个点菜单中切换</string>
+    <string name="set_floating_lyric_size">悬浮歌词字号</string>
+    <string name="set_floating_lyric_color">悬浮歌词颜色</string>
+    <string name="set_floating_lyric_custom_color">自定义颜色 #RRGGBB</string>
+    <string name="set_floating_lyric_apply">应用颜色</string>
+    <string name="set_floating_lyric_position_hint">在播放页长按悬浮歌词可拖动；位置会自动保存</string>
+    <string name="set_floating_lyric_reset_position">重置悬浮歌词位置</string>
 </resources>

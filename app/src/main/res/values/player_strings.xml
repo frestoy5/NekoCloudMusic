@@ -198,4 +198,5 @@
     <string name="pl_match_confidence_medium">中置信度</string>
     <string name="pl_match_confidence_low">低置信度，请核对</string>
     <string name="pl_match_has_translation">带译文</string>
+    <string name="pl_floating_lyric">悬浮歌词</string>
 </resources>

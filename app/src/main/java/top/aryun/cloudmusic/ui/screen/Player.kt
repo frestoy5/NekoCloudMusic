@@ -22,6 +22,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -57,6 +59,7 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
@@ -97,6 +100,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -107,6 +111,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Shadow
@@ -123,11 +128,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -159,6 +167,7 @@ import top.aryun.cloudmusic.ui.components.DlnaCastDialog
 import top.aryun.cloudmusic.ui.components.formatDuration
 import top.aryun.cloudmusic.ui.components.labelText
 import kotlin.math.sin
+import kotlin.math.roundToInt
 
 @Composable
 fun PlayerScreen(nav: NavController) {
@@ -320,10 +329,13 @@ fun PlayerScreen(nav: NavController) {
     // 歌词外观（字号 / 波浪 / 光亮），由三个点菜单里的「歌词样式」改
     var lyricStyle by remember { mutableStateOf(LyricStyle.load(AppGraph.store)) }
     var showLyricStyle by remember { mutableStateOf(false) }
+    var lyricLoading by remember { mutableStateOf(false) }
+    var floatingLyric by remember { mutableStateOf(AppGraph.store.floatingLyricEnabled) }
 
     LaunchedEffect(song?.key, lyricsRevision) {
         lyrics = emptyList()
         lyricTip = null
+        lyricLoading = false
         val s = song ?: return@LaunchedEffect
         // 用户改过歌词就用改过的：内容为空也算（等于把这首歌的歌词清空），不再回落源站
         LyricEdits.read(s.key)?.let { edited ->
@@ -334,6 +346,7 @@ fun PlayerScreen(nav: NavController) {
             }
             return@LaunchedEffect
         }
+        lyricLoading = true
         lyricTip = context.getString(R.string.pl_lyric_loading)
         runCatching { CrossSourceMatch.lyrics(s) }
             .onSuccess {
@@ -343,6 +356,7 @@ fun PlayerScreen(nav: NavController) {
                 }
             }
             .onFailure { lyricTip = context.getString(R.string.pl_lyric_load_failed) }
+        lyricLoading = false
     }
 
     val listState = rememberLazyListState()
@@ -367,6 +381,17 @@ fun PlayerScreen(nav: NavController) {
         // 歌词区还没量到（面板刚显示）或量不到时不滚，免得按错的偏移跳
         if (lyricPaneHeightPx <= 0) return@LaunchedEffect
         // 手机上仍是 -220px；歌词区比它矮时（手表）收到半区高，当前行永远留在画面里
+        val offset = (lyricPaneHeightPx / 2).coerceAtMost(220)
+        runCatching { listState.animateScrollToItem(activeIndex, -offset) }
+    }
+
+    // 手动滑动歌词松手后，如果当前行已经离开可见区，就追回去。
+    // 没有这一条时，只有等下一句 activeIndex 变化才会再滚，用户会觉得“滑走后不再追歌词”。
+    LaunchedEffect(activeIndex, lyricPaneVisible, lyricPaneHeightPx, listState.isScrollInProgress) {
+        if (activeIndex < 0 || !lyricPaneVisible || !AppGraph.store.lyricAutoScroll) return@LaunchedEffect
+        if (listState.isScrollInProgress || lyricPaneHeightPx <= 0) return@LaunchedEffect
+        val visible = listState.layoutInfo.visibleItemsInfo.any { it.index == activeIndex }
+        if (visible) return@LaunchedEffect
         val offset = (lyricPaneHeightPx / 2).coerceAtMost(220)
         runCatching { listState.animateScrollToItem(activeIndex, -offset) }
     }
@@ -586,6 +611,11 @@ fun PlayerScreen(nav: NavController) {
                         onOpenLyricStyle = { showLyricStyle = true },
                         onOpenLyrics = { scope.launch { pagerState.animateScrollToPage(1) } },
                         onArtistClick = { onArtistClick(song) },
+                        floatingLyricEnabled = floatingLyric,
+                        onToggleFloatingLyric = {
+                            floatingLyric = !floatingLyric
+                            AppGraph.store.floatingLyricEnabled = floatingLyric
+                        },
                     )
                 }
             }
@@ -653,6 +683,7 @@ fun PlayerScreen(nav: NavController) {
                         activeIndex = activeIndex,
                         listState = listState,
                         style = lyricStyle,
+                        loading = lyricLoading,
                         onLineClick = { PlayerController.seekTo(it) },
                         verticalPadding = lyricPanePadding,
                         modifier = Modifier
@@ -723,6 +754,7 @@ fun PlayerScreen(nav: NavController) {
                                     activeIndex = activeIndex,
                                     listState = listState,
                                     style = lyricStyle,
+                                    loading = lyricLoading,
                                     onLineClick = { PlayerController.seekTo(it) },
                                     verticalPadding = lyricPanePadding,
                                     modifier = Modifier
@@ -740,6 +772,13 @@ fun PlayerScreen(nav: NavController) {
                     }
                 }
             }
+        }
+        if (floatingLyric) {
+            FloatingLyricOverlay(
+                songName = song.name,
+                current = lyrics.getOrNull(activeIndex)?.text.orEmpty(),
+                next = lyrics.getOrNull(activeIndex + 1)?.text.orEmpty(),
+            )
         }
     }
 }
@@ -976,6 +1015,102 @@ private fun PlayerCover(song: Song, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * 播放页悬浮歌词：当前行 + 下一行，长按后可拖动；位置/字号/颜色都持久化。
+ * 它是应用内叠层，不是系统级悬浮窗（不申请 SYSTEM_ALERT_WINDOW）。
+ */
+@Composable
+private fun FloatingLyricOverlay(
+    songName: String,
+    current: String,
+    next: String,
+) {
+    val store = AppGraph.store
+    val textColor = runCatching {
+        Color(android.graphics.Color.parseColor(store.floatingLyricColor))
+    }.getOrDefault(Color.White)
+    val fontSize = store.floatingLyricSize
+    var x by remember { mutableStateOf(store.floatingLyricX) }
+    var y by remember { mutableStateOf(store.floatingLyricY) }
+    var boxSize by remember { mutableStateOf(IntSize.Zero) }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val maxX = (constraints.maxWidth - boxSize.width).coerceAtLeast(1).toFloat()
+        val maxY = (constraints.maxHeight - boxSize.height).coerceAtLeast(1).toFloat()
+        Column(
+            Modifier
+                .offset { IntOffset((x * maxX).roundToInt(), (y * maxY).roundToInt()) }
+                .onSizeChanged { boxSize = it }
+                .pointerInput(maxX, maxY, boxSize) {
+                    detectDragGesturesAfterLongPress(
+                        onDragEnd = {
+                            store.floatingLyricX = x
+                            store.floatingLyricY = y
+                        },
+                        onDragCancel = {
+                            store.floatingLyricX = x
+                            store.floatingLyricY = y
+                        },
+                    ) { change, dragAmount ->
+                        change.consume()
+                        x = (x + dragAmount.x / maxX).coerceIn(0f, 1f)
+                        y = (y + dragAmount.y / maxY).coerceIn(0f, 1f)
+                    }
+                }
+                .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Text(
+                current.ifBlank { songName },
+                color = textColor,
+                fontSize = fontSize.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (next.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    next,
+                    color = textColor.copy(alpha = 0.65f),
+                    fontSize = (fontSize * 0.72f).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** 三个点等待动画：歌词还在取/正在切歌时先让用户看到“在动”。 */
+@Composable
+private fun ThreeDotLoading() {
+    var active by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(320)
+            active = (active + 1) % 3
+        }
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(3) { index ->
+            Box(
+                Modifier
+                    .size(if (index == active) 9.dp else 6.dp)
+                    .clip(CircleShape)
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(
+                            alpha = if (index == active) 1f else 0.3f,
+                        ),
+                    ),
+            )
+        }
+    }
+}
+
 /** 歌词面板：有歌词时是可滚动列表，没有就显示提示。 */
 @Composable
 private fun LyricsPane(
@@ -984,6 +1119,7 @@ private fun LyricsPane(
     activeIndex: Int,
     listState: LazyListState,
     style: LyricStyle,
+    loading: Boolean = false,
     onLineClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     /** 上下留白：够首尾歌词滚到画面中间就行，小屏（手表）按区高收，免得占掉大半高度。 */
@@ -991,11 +1127,15 @@ private fun LyricsPane(
 ) {
     if (lyrics.isEmpty()) {
         Box(modifier, contentAlignment = Alignment.Center) {
-            Text(
-                tip ?: stringResource(R.string.pl_lyric_none),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            if (loading) {
+                ThreeDotLoading()
+            } else {
+                Text(
+                    tip ?: stringResource(R.string.pl_lyric_none),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
         return
     }
@@ -1203,6 +1343,8 @@ private fun PlayerMoreMenu(
     onOpenLyricStyle: () -> Unit,
     onOpenLyrics: () -> Unit,
     onArtistClick: () -> Unit,
+    floatingLyricEnabled: Boolean,
+    onToggleFloatingLyric: () -> Unit,
 ) {
     val songSource = PlayerController.state.collectAsStateWithLifecycle().value.current?.source
         ?: Source.NETEASE
@@ -1354,11 +1496,16 @@ private fun PlayerMoreMenu(
                 },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_interface_settings)) },
-                leadingIcon = { Icon(Icons.Filled.Tune, contentDescription = null) },
+                text = { Text(stringResource(R.string.pl_floating_lyric)) },
+                leadingIcon = { Icon(Icons.Filled.Subtitles, contentDescription = null) },
+                trailingIcon = {
+                    if (floatingLyricEnabled) {
+                        Icon(Icons.Filled.Check, contentDescription = null)
+                    }
+                },
                 onClick = {
                     expanded = false
-                    nav.navigate(Routes.settings("THEME"))
+                    onToggleFloatingLyric()
                 },
             )
             DropdownMenuItem(

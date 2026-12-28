@@ -302,4 +302,14 @@
     <string name="set_launch_duration">アニメーション時間</string>
     <string name="set_launch_duration_value">%1$d 秒</string>
     <string name="set_launch_note">不透明度が 100% 未満のとき、背面ページが透けて見えます。タップでスキップできます。</string>
+    <string name="set_floating_lyric_title">フローティング歌詞</string>
+    <string name="set_floating_lyric_desc">再生ページ右上のメニューから表示。長押しで移動、サイズと色はここで調整</string>
+    <string name="set_floating_lyric_enabled">再生ページにフローティング歌詞を表示</string>
+    <string name="set_floating_lyric_enabled_desc">再生ページ右上のメニューからも切り替え可能</string>
+    <string name="set_floating_lyric_size">フローティング歌詞の文字サイズ</string>
+    <string name="set_floating_lyric_color">フローティング歌詞の色</string>
+    <string name="set_floating_lyric_custom_color">カスタム色 #RRGGBB</string>
+    <string name="set_floating_lyric_apply">色を適用</string>
+    <string name="set_floating_lyric_position_hint">再生ページでフローティング歌詞を長押しすると移動できます。位置は自動保存されます</string>
+    <string name="set_floating_lyric_reset_position">フローティング歌詞の位置をリセット</string>
 </resources>

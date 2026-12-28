@@ -820,6 +820,33 @@ class SessionStore(context: Context) {
         get() = prefs.getBoolean(KEY_LYRIC_ANIMATE, true)
         set(value) = prefs.edit { putBoolean(KEY_LYRIC_ANIMATE, value) }
 
+    /** 悬浮歌词开关（播放页三点菜单里切换）。 */
+    var floatingLyricEnabled: Boolean
+        get() = prefs.getBoolean(KEY_FLOATING_LYRIC_ENABLED, false)
+        set(value) = prefs.edit { putBoolean(KEY_FLOATING_LYRIC_ENABLED, value) }
+
+    /** 悬浮歌词字号（sp）。 */
+    var floatingLyricSize: Float
+        get() = prefs.getFloat(KEY_FLOATING_LYRIC_SIZE, 18f).coerceIn(12f, 36f)
+        set(value) = prefs.edit { putFloat(KEY_FLOATING_LYRIC_SIZE, value.coerceIn(12f, 36f)) }
+
+    /** 悬浮歌词颜色 #RRGGBB。 */
+    var floatingLyricColor: String
+        get() = prefs.getString(KEY_FLOATING_LYRIC_COLOR, "#FFFFFF") ?: "#FFFFFF"
+        set(value) = prefs.edit {
+            val v = value.trim().takeIf { Regex("#[0-9a-fA-F]{6}").matches(it) } ?: "#FFFFFF"
+            putString(KEY_FLOATING_LYRIC_COLOR, v)
+        }
+
+    /** 悬浮歌词在播放页的归一化位置（0..1）。 */
+    var floatingLyricX: Float
+        get() = prefs.getFloat(KEY_FLOATING_LYRIC_X, 0.12f).coerceIn(0f, 1f)
+        set(value) = prefs.edit { putFloat(KEY_FLOATING_LYRIC_X, value.coerceIn(0f, 1f)) }
+
+    var floatingLyricY: Float
+        get() = prefs.getFloat(KEY_FLOATING_LYRIC_Y, 0.68f).coerceIn(0f, 1f)
+        set(value) = prefs.edit { putFloat(KEY_FLOATING_LYRIC_Y, value.coerceIn(0f, 1f)) }
+
     /** 非当前行透明度（0.2..1）。 */
     var lyricNonActiveAlpha: Float
         get() = prefs.getFloat(KEY_LYRIC_NONACTIVE_ALPHA, 0.68f).coerceIn(0.2f, 1f)
@@ -1149,6 +1176,11 @@ class SessionStore(context: Context) {
         private const val KEY_LYRIC_ANIMATE = "lyric_animate"
         private const val KEY_LYRIC_NONACTIVE_ALPHA = "lyric_nonactive_alpha"
         private const val KEY_LYRIC_ACTIVE_SCALE = "lyric_active_scale"
+        private const val KEY_FLOATING_LYRIC_ENABLED = "floating_lyric_enabled"
+        private const val KEY_FLOATING_LYRIC_SIZE = "floating_lyric_size"
+        private const val KEY_FLOATING_LYRIC_COLOR = "floating_lyric_color"
+        private const val KEY_FLOATING_LYRIC_X = "floating_lyric_x"
+        private const val KEY_FLOATING_LYRIC_Y = "floating_lyric_y"
         private const val KEY_MV_FAVORITES = "mv_favorites"
         private val LYRIC_ALIGNMENTS = setOf("left", "center", "right")
         private val PLAYER_STYLES = setOf("classic", "immersive", "apple")

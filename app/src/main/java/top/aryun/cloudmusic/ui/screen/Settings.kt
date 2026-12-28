@@ -1151,6 +1151,10 @@ private fun LyricsSection() {
     var style by remember { mutableStateOf(LyricStyle.load(store)) }
     var autoScroll by remember { mutableStateOf(store.lyricAutoScroll) }
     var showTranslation by remember { mutableStateOf(store.lyricShowTranslation) }
+    var floatingEnabled by remember { mutableStateOf(store.floatingLyricEnabled) }
+    var floatingSize by remember { mutableStateOf(store.floatingLyricSize) }
+    var floatingColor by remember { mutableStateOf(store.floatingLyricColor) }
+    var floatingHex by remember { mutableStateOf(store.floatingLyricColor) }
 
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
@@ -1294,6 +1298,95 @@ private fun LyricsSection() {
                 style = style.copy(activeScale = it)
                 style.save(store)
             }
+        }
+    }
+
+    SettingsGroupCard {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            SectionIntro(
+                stringResource(R.string.set_floating_lyric_title),
+                stringResource(R.string.set_floating_lyric_desc),
+            )
+            SwitchRow(
+                title = R.string.set_floating_lyric_enabled,
+                desc = R.string.set_floating_lyric_enabled_desc,
+                checked = floatingEnabled,
+                textColor = textColor,
+                onCheckedChange = {
+                    floatingEnabled = it
+                    store.floatingLyricEnabled = it
+                },
+            )
+            StyleSlider(
+                label = stringResource(R.string.set_floating_lyric_size),
+                valueLabel = "%.0f".format(floatingSize),
+                value = floatingSize,
+                range = 12f..36f,
+            ) {
+                floatingSize = it
+                store.floatingLyricSize = it
+            }
+            Text(
+                stringResource(R.string.set_floating_lyric_color),
+                Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = textColor,
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf("#FFFFFF", "#FFD54F", "#FF80AB", "#80D8FF", "#B388FF", "#FF5252", "#69F0AE").forEach { hex ->
+                    FilterChip(
+                        selected = floatingColor.equals(hex, ignoreCase = true),
+                        onClick = {
+                            floatingColor = hex
+                            floatingHex = hex
+                            store.floatingLyricColor = hex
+                        },
+                        label = {
+                            Text(
+                                "●",
+                                color = Color(android.graphics.Color.parseColor(hex)),
+                            )
+                        },
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = floatingHex,
+                onValueChange = { floatingHex = it.take(7) },
+                label = { Text(stringResource(R.string.set_floating_lyric_custom_color)) },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 4.dp),
+            )
+            TextButton(
+                onClick = {
+                    if (Regex("#[0-9a-fA-F]{6}").matches(floatingHex)) {
+                        floatingColor = floatingHex
+                        store.floatingLyricColor = floatingHex
+                    }
+                },
+                modifier = Modifier.padding(horizontal = 18.dp),
+            ) { Text(stringResource(R.string.set_floating_lyric_apply), color = textColor) }
+            Text(
+                stringResource(R.string.set_floating_lyric_position_hint),
+                Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = textColor.copy(alpha = 0.75f),
+            )
+            TextButton(
+                onClick = {
+                    store.floatingLyricX = 0.12f
+                    store.floatingLyricY = 0.68f
+                },
+                modifier = Modifier.padding(horizontal = 18.dp),
+            ) { Text(stringResource(R.string.set_floating_lyric_reset_position), color = textColor) }
         }
     }
 }
