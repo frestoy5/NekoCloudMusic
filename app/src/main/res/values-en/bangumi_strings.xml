@@ -264,4 +264,6 @@
     <string name="anime_player_exit_fullscreen">Exit fullscreen</string>
     <string name="anime_player_danmaku">Danmaku</string>
     <string name="anime_player_danmaku_none">No Bilibili danmaku found</string>
+    <string name="bangumi_schedule_quarter_title">Broadcast season</string>
+    <string name="bangumi_schedule_quarter_current">Viewing %1$s</string>
 </resources>

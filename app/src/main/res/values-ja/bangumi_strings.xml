@@ -264,4 +264,6 @@
     <string name="anime_player_exit_fullscreen">全画面を終了</string>
     <string name="anime_player_danmaku">コメント</string>
     <string name="anime_player_danmaku_none">Bilibili のコメントが見つかりません</string>
+    <string name="bangumi_schedule_quarter_title">放送クォーター</string>
+    <string name="bangumi_schedule_quarter_current">表示中：%1$s</string>
 </resources>

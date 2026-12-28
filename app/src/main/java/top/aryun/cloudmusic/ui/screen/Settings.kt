@@ -815,10 +815,10 @@ private fun CleanupSection() {
     val store = AppGraph.store
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     var hideHome by remember { mutableStateOf(store.hideNavHome) }
+    var hideAnime by remember { mutableStateOf(store.hideNavAnime) }
     var hideSearch by remember { mutableStateOf(store.hideNavSearch) }
     var hideDynamic by remember { mutableStateOf(store.hideNavDynamic) }
     var hideLibrary by remember { mutableStateOf(store.hideNavLibrary) }
-    var hideSettings by remember { mutableStateOf(store.hideNavSettings) }
 
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
@@ -834,6 +834,15 @@ private fun CleanupSection() {
             ) {
                 hideHome = it
                 store.hideNavHome = it
+            }
+            SwitchRow(
+                title = R.string.set_nav_hide_anime,
+                desc = R.string.set_nav_hide_anime_desc,
+                checked = hideAnime,
+                textColor = textColor,
+            ) {
+                hideAnime = it
+                store.hideNavAnime = it
             }
             SwitchRow(
                 title = R.string.set_nav_hide_search,
@@ -861,15 +870,6 @@ private fun CleanupSection() {
             ) {
                 hideLibrary = it
                 store.hideNavLibrary = it
-            }
-            SwitchRow(
-                title = R.string.set_nav_hide_settings,
-                desc = R.string.set_nav_hide_settings_desc,
-                checked = hideSettings,
-                textColor = textColor,
-            ) {
-                hideSettings = it
-                store.hideNavSettings = it
             }
         }
     }

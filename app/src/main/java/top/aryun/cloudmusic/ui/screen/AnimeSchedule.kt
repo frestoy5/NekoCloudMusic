@@ -14,16 +14,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,7 +60,7 @@ fun AnimeScheduleScreen(nav: NavController) {
     var year by rememberSaveable { mutableIntStateOf(thisYear) }
     // 0 表示不按季度，使用当前周历
     var season by rememberSaveable { mutableIntStateOf(0) }
-    var yearMenu by remember { mutableStateOf(false) }
+    var seasonSheet by remember { mutableStateOf(false) }
 
     var items by remember { mutableStateOf<List<BangumiSubject>>(emptyList()) }
     var calendar by remember { mutableStateOf<List<List<BangumiSubject>>?>(null) }
@@ -97,6 +98,14 @@ fun AnimeScheduleScreen(nav: NavController) {
                         stringResource(R.string.bangumi_schedule_title),
                         fontWeight = FontWeight.Bold,
                     )
+                },
+                navigationIcon = {
+                    IconButton(onClick = { nav.popBackStack() }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.bangumi_detail_back),
+                        )
+                    }
                 },
                 actions = {
                     IconButton(onClick = {
@@ -143,38 +152,16 @@ fun AnimeScheduleScreen(nav: NavController) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box {
-                    TextButton(onClick = { yearMenu = true }) {
-                        Text(stringResource(R.string.bangumi_schedule_year) + " " + year)
-                    }
-                    DropdownMenu(expanded = yearMenu, onDismissRequest = { yearMenu = false }) {
-                        for (y in (thisYear - 2)..(thisYear + 4)) {
-                            DropdownMenuItem(
-                                text = { Text("$y") },
-                                onClick = {
-                                    year = y
-                                    yearMenu = false
-                                },
-                            )
-                        }
-                    }
+                val currentRange = if (season == 0) {
+                    stringResource(R.string.bangumi_schedule_season_all)
+                } else {
+                    stringResource(seasonLabel(season))
                 }
-                FilterChip(
-                    selected = season == 0,
-                    onClick = { season = 0 },
-                    label = { Text(stringResource(R.string.bangumi_schedule_season_all)) },
-                )
-                for (s in 1..4) {
-                    FilterChip(
-                        selected = season == s,
-                        onClick = { season = s },
-                        label = { Text(stringResource(seasonLabel(s))) },
-                    )
+                TextButton(onClick = { seasonSheet = true }) {
+                    Text("$year · $currentRange")
                 }
             }
 
@@ -234,6 +221,66 @@ fun AnimeScheduleScreen(nav: NavController) {
             }
         }
     }
+
+        if (seasonSheet) {
+            ModalBottomSheet(onDismissRequest = { seasonSheet = false }) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.bangumi_schedule_quarter_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    val currentRange = if (season == 0) {
+                        stringResource(R.string.bangumi_schedule_season_all)
+                    } else {
+                        stringResource(seasonLabel(season))
+                    }
+                    Text(
+                        stringResource(R.string.bangumi_schedule_quarter_current, "$year $currentRange"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FilterChip(
+                        selected = season == 0,
+                        onClick = {
+                            season = 0
+                            seasonSheet = false
+                        },
+                        label = { Text(stringResource(R.string.bangumi_schedule_season_all)) },
+                    )
+                    for (y in thisYear downTo 1990) {
+                        Text(
+                            "$y",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            for (s in 1..4) {
+                                FilterChip(
+                                    selected = year == y && season == s,
+                                    onClick = {
+                                        year = y
+                                        season = s
+                                        seasonSheet = false
+                                    },
+                                    label = { Text(stringResource(seasonLabel(s))) },
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
+        }
 }
 
 private fun weekdayLabel(day: Int): Int = when (day) {

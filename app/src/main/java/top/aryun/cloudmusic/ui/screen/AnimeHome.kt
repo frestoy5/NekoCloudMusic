@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -108,6 +109,12 @@ fun AnimeHomeScreen(nav: NavController) {
                     )
                 },
                 actions = {
+                    IconButton(onClick = { nav.navigate(Routes.SCHEDULE) }) {
+                        Icon(
+                            Icons.Filled.CalendarMonth,
+                            contentDescription = stringResource(R.string.bangumi_schedule_title),
+                        )
+                    }
                     IconButton(onClick = { refresh++ }) {
                         Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.bangumi_retry))
                     }

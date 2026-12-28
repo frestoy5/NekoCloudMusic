@@ -312,4 +312,6 @@
     <string name="set_floating_lyric_apply">Apply color</string>
     <string name="set_floating_lyric_position_hint">Long-press the floating lyric in the player to drag it; position is saved automatically</string>
     <string name="set_floating_lyric_reset_position">Reset floating lyric position</string>
+    <string name="set_nav_hide_anime">Hide anime</string>
+    <string name="set_nav_hide_anime_desc">Hide Anime from the bottom navigation</string>
 </resources>

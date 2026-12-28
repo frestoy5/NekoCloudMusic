@@ -535,6 +535,13 @@ class SessionStore(context: Context) {
             navSettingsRevision.value++
         }
 
+    var hideNavAnime: Boolean
+        get() = prefs.getBoolean(KEY_HIDE_NAV_ANIME, false)
+        set(value) {
+            prefs.edit { putBoolean(KEY_HIDE_NAV_ANIME, value) }
+            navSettingsRevision.value += 1
+        }
+
     var hideNavSearch: Boolean
         get() = prefs.getBoolean(KEY_HIDE_NAV_SEARCH, false)
         set(value) {
@@ -1107,6 +1114,7 @@ class SessionStore(context: Context) {
         private const val KEY_FONT_SCALE = "font_scale"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_HIDE_NAV_HOME = "hide_nav_home"
+        private const val KEY_HIDE_NAV_ANIME = "hide_nav_anime"
         private const val KEY_HIDE_NAV_SEARCH = "hide_nav_search"
         private const val KEY_HIDE_NAV_DYNAMIC = "hide_nav_dynamic"
         private const val KEY_HIDE_NAV_LIBRARY = "hide_nav_library"

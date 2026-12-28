@@ -182,7 +182,7 @@ object Routes {
     fun comments(mixsongid: String, name: String) = "comments/$mixsongid/${name.encodeURLPath()}"
 }
 
-private val topLevel = setOf(Routes.HOME, Routes.ANIME, Routes.SEARCH, Routes.SCHEDULE, Routes.DYNAMICS, Routes.LIBRARY, Routes.SETTINGS)
+private val topLevel = setOf(Routes.HOME, Routes.ANIME, Routes.SEARCH, Routes.DYNAMICS, Routes.LIBRARY, Routes.SETTINGS)
 
 /**
  * 顶层 tab（标准 Material 3 NavigationBar）。
@@ -201,7 +201,6 @@ private val topLevelTabs = listOf(
     TopTab(Routes.HOME, R.string.app_tab_home, Icons.Rounded.Home),
     TopTab(Routes.ANIME, R.string.app_tab_anime, Icons.Rounded.Tv),
     TopTab(Routes.SEARCH, R.string.app_tab_search, Icons.Rounded.Search),
-    TopTab(Routes.SCHEDULE, R.string.app_tab_schedule, Icons.Rounded.CalendarMonth),
     TopTab(Routes.DYNAMICS, R.string.app_tab_dynamics, Icons.Rounded.DynamicFeed),
     TopTab(Routes.LIBRARY, R.string.app_tab_library, Icons.Rounded.History),
     TopTab(Routes.SETTINGS, R.string.app_tab_settings, Icons.Rounded.Settings),
@@ -384,14 +383,14 @@ fun App() {
         }
     }
 
-    // 底栏净化：隐藏首页 / 搜索 / 动态；设置变化时底部导航立即重排。
+    // 底栏净化：隐藏首页 / 番剧 / 搜索 / 动态；设置变化时底部导航立即重排。
     val navRevision by AppGraph.store.navSettingsRevision.collectAsStateWithLifecycle()
     fun isTopTabHidden(tabRoute: String): Boolean = when (tabRoute) {
         Routes.HOME -> AppGraph.store.hideNavHome
+        Routes.ANIME -> AppGraph.store.hideNavAnime
         Routes.SEARCH -> AppGraph.store.hideNavSearch
         Routes.DYNAMICS -> AppGraph.store.hideNavDynamic
         Routes.LIBRARY -> AppGraph.store.hideNavLibrary
-        Routes.SETTINGS -> AppGraph.store.hideNavSettings
         else -> false
     }
     val visibleTopTabs = remember(navRevision) { topLevelTabs.filterNot { isTopTabHidden(it.route) } }
