@@ -7,6 +7,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -438,12 +441,27 @@ fun App() {
 
     // 根容器显式铺底色并给出 onBackground 内容色：很多页面只用默认 Text 颜色，
     // 没有 Surface 时 LocalContentColor 会一直停在黑色，深色模式下文字不会变浅。
+    val customBackgroundUri = AppGraph.store.themeBackgroundUri
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
+        color = if (customBackgroundUri.isNotBlank()) Color.Transparent else MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
         Box(Modifier.fillMaxSize()) {
+            if (customBackgroundUri.isNotBlank()) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                AsyncImage(
+                    model = customBackgroundUri,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.62f)),
+                )
+            }
         NavHost(
             navController = nav,
             startDestination = startDestination,

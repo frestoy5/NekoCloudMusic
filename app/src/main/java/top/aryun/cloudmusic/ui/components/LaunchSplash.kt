@@ -8,6 +8,14 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -27,6 +35,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import android.net.Uri
 import kotlinx.coroutines.delay
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
@@ -43,6 +52,8 @@ fun LaunchSplashScreen(onFinished: () -> Unit) {
     val background = themeBackground
     val backgroundAlpha = store.launchBackgroundAlpha
     val durationMs = store.launchDurationMs
+    val mediaUri = store.launchMediaUri
+    val mediaType = store.launchMediaType
 
     val scale = remember { Animatable(0.84f) }
     val fade = remember { Animatable(0f) }
@@ -79,20 +90,83 @@ fun LaunchSplashScreen(onFinished: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(R.drawable.launch_anime),
+        if (mediaUri.isNotBlank()) {
+            LaunchMedia(
+                uri = mediaUri,
+                mediaType = mediaType,
+                modifier = Modifier
+                    .fillMaxWidth(0.86f)
+                    .widthIn(max = 480.dp)
+                    .aspectRatio(
+                        if (mediaType == "video") 16f / 9f else 438f / 389f,
+                        matchHeightConstraintsFirst = false,
+                    )
+                    .graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                        alpha = fade.value
+                        translationY = float
+                    },
+            )
+        } else {
+            Image(
+                painter = painterResource(R.drawable.launch_anime),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth(0.82f)
+                    .widthIn(max = 440.dp)
+                    .aspectRatio(438f / 389f, matchHeightConstraintsFirst = false)
+                    .graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                        alpha = fade.value
+                        translationY = float
+                    },
+            )
+        }
+    }
+}
+
+/** 自定义启动素材：图片 / GIF 用 Coil，视频用 Media3 静音循环。 */
+@Composable
+private fun LaunchMedia(
+    uri: String,
+    mediaType: String,
+    modifier: Modifier = Modifier,
+) {
+    if (mediaType == "video") {
+        val context = LocalContext.current
+        val player = remember(uri) {
+            ExoPlayer.Builder(context).build().apply {
+                setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
+                repeatMode = ExoPlayer.REPEAT_MODE_ONE
+                volume = 0f
+                playWhenReady = true
+                prepare()
+            }
+        }
+        DisposableEffect(player) {
+            onDispose { player.release() }
+        }
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    useController = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    this.player = player
+                }
+            },
+            update = { view -> view.player = player },
+            modifier = modifier,
+        )
+    } else {
+        AsyncImage(
+            model = uri,
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxWidth(0.82f)
-                .widthIn(max = 440.dp)
-                .aspectRatio(438f / 389f, matchHeightConstraintsFirst = false)
-                .graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
-                    alpha = fade.value
-                    translationY = float
-                },
+            modifier = modifier,
         )
     }
 }

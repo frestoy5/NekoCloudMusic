@@ -578,6 +578,41 @@ private fun ThemeSection() {
     var launchEnabled by remember { mutableStateOf(store.launchAnimationEnabled) }
     var launchAlpha by remember { mutableStateOf(store.launchBackgroundAlpha) }
     var launchDuration by remember { mutableStateOf(store.launchDurationMs) }
+    var launchMediaUri by remember { mutableStateOf(store.launchMediaUri) }
+    var themeBackgroundUri by remember { mutableStateOf(store.themeBackgroundUri) }
+
+    val launchMediaPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        }
+        val mime = context.contentResolver.getType(uri).orEmpty()
+        val lower = uri.toString().lowercase()
+        val isVideo = mime.startsWith("video") ||
+            listOf(".mp4", ".webm", ".mkv", ".mov", ".3gp").any { lower.endsWith(it) }
+        store.launchMediaUri = uri.toString()
+        store.launchMediaType = if (isVideo) "video" else "image"
+        launchMediaUri = uri.toString()
+    }
+
+    val themeBackgroundPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        }
+        store.themeBackgroundUri = uri.toString()
+        themeBackgroundUri = uri.toString()
+    }
 
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
@@ -710,6 +745,40 @@ private fun ThemeSection() {
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
             SectionIntro(
+                stringResource(R.string.set_theme_background_title),
+                stringResource(R.string.set_theme_background_desc),
+            )
+            Text(
+                stringResource(R.string.set_theme_background_hint),
+                Modifier.padding(horizontal = 18.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = textColor.copy(alpha = 0.75f),
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilledTonalButton(onClick = { themeBackgroundPicker.launch(arrayOf("image/*")) }) {
+                    Text(stringResource(R.string.set_theme_background_pick))
+                }
+                if (themeBackgroundUri.isNotBlank()) {
+                    TextButton(onClick = {
+                        store.themeBackgroundUri = ""
+                        themeBackgroundUri = ""
+                    }) {
+                        Text(stringResource(R.string.set_theme_background_remove), color = textColor)
+                    }
+                }
+            }
+        }
+    }
+
+    SettingsGroupCard {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            SectionIntro(
                 stringResource(R.string.set_player_style_title),
                 stringResource(R.string.set_player_style_desc),
             )
@@ -799,6 +868,39 @@ private fun ThemeSection() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            GroupDivider()
+            SectionIntro(
+                stringResource(R.string.set_launch_media_title),
+                stringResource(R.string.set_launch_media_desc),
+            )
+            Text(
+                stringResource(R.string.set_launch_media_hint),
+                Modifier.padding(horizontal = 18.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = textColor.copy(alpha = 0.75f),
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilledTonalButton(onClick = {
+                    launchMediaPicker.launch(arrayOf("image/*", "video/*"))
+                }) {
+                    Text(stringResource(R.string.set_launch_media_pick))
+                }
+                if (launchMediaUri.isNotBlank()) {
+                    TextButton(onClick = {
+                        store.launchMediaUri = ""
+                        store.launchMediaType = "image"
+                        launchMediaUri = ""
+                    }) {
+                        Text(stringResource(R.string.set_launch_media_remove), color = textColor)
+                    }
+                }
+            }
         }
     }
 }

@@ -283,7 +283,7 @@
     <string name="set_nav_hide_dynamic_desc">Do not show Feed in the bottom navigation</string>
 
     <string name="set_launch_title">Launch animation</string>
-    <string name="set_launch_desc">Use the anime illustration at launch; customize background color and opacity</string>
+    <string name="set_launch_desc">Show a picture, GIF or video at launch, with customizable opacity, duration and media</string>
     <string name="set_launch_enable">Show launch animation</string>
     <string name="set_launch_enable_desc">Shown on cold start; tap to skip</string>
     <string name="set_launch_background">Background color</string>
@@ -317,4 +317,14 @@
     <string name="set_about_qq_group">Bug report QQ group</string>
     <string name="set_src_kuwo">Kuwo Music</string>
     <string name="set_src_youtube">YouTube</string>
+    <string name="set_theme_background_title">Theme background</string>
+    <string name="set_theme_background_desc">Use an image or GIF as the app background</string>
+    <string name="set_theme_background_hint">Some pages use opaque cards, so the background only shows through transparent areas. Pick an image with good contrast.</string>
+    <string name="set_theme_background_pick">Choose background image</string>
+    <string name="set_theme_background_remove">Remove background</string>
+    <string name="set_launch_media_title">Custom launch media</string>
+    <string name="set_launch_media_desc">Replace the default launch image with a picture, GIF or video</string>
+    <string name="set_launch_media_hint">Videos loop muted and still fade out at the configured duration</string>
+    <string name="set_launch_media_pick">Choose launch media</string>
+    <string name="set_launch_media_remove">Use default media</string>
 </resources>

@@ -283,7 +283,7 @@
     <string name="set_nav_hide_dynamic_desc">ボトムナビゲーションに動態を表示しない</string>
 
     <string name="set_launch_title">起動アニメーション</string>
-    <string name="set_launch_desc">アニメ画像を起動時に表示。背景色と透明度をカスタマイズできます</string>
+    <string name="set_launch_desc">起動時に画像・GIF・動画を表示。不透明度・時間・素材をカスタマイズできます</string>
     <string name="set_launch_enable">起動アニメーションを表示</string>
     <string name="set_launch_enable_desc">コールドスタート時に表示。タップでスキップ</string>
     <string name="set_launch_background">背景色</string>
@@ -317,4 +317,14 @@
     <string name="set_about_qq_group">バグ報告 QQ グループ</string>
     <string name="set_src_kuwo">Kuwo ミュージック</string>
     <string name="set_src_youtube">YouTube</string>
+    <string name="set_theme_background_title">テーマ背景</string>
+    <string name="set_theme_background_desc">画像または GIF をアプリの背景に設定</string>
+    <string name="set_theme_background_hint">一部のページは不透明なカードを使用するため、背景は透明部分にのみ表示されます。コントラストの適切な画像を選んでください</string>
+    <string name="set_theme_background_pick">背景画像を選ぶ</string>
+    <string name="set_theme_background_remove">背景を削除</string>
+    <string name="set_launch_media_title">起動素材をカスタマイズ</string>
+    <string name="set_launch_media_desc">デフォルトの起動画像を画像・GIF・動画に置き換えます</string>
+    <string name="set_launch_media_hint">動画はミュートでループし、設定した時間でフェードアウトします</string>
+    <string name="set_launch_media_pick">起動素材を選ぶ</string>
+    <string name="set_launch_media_remove">デフォルト素材を使う</string>
 </resources>

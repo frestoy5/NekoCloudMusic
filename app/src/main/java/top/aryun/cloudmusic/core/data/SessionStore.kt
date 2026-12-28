@@ -935,6 +935,21 @@ class SessionStore(context: Context) {
         get() = prefs.getBoolean(KEY_LAUNCH_ANIMATION, true)
         set(value) = prefs.edit { putBoolean(KEY_LAUNCH_ANIMATION, value) }
 
+    /** 自定义启动素材（图片 / GIF / 视频）的 content Uri；空串用默认动漫图。 */
+    var launchMediaUri: String
+        get() = prefs.getString(KEY_LAUNCH_MEDIA_URI, "").orEmpty()
+        set(value) = prefs.edit { putString(KEY_LAUNCH_MEDIA_URI, value.trim()) }
+
+    /** 自定义启动素材类型：image / video。 */
+    var launchMediaType: String
+        get() = prefs.getString(KEY_LAUNCH_MEDIA_TYPE, "image") ?: "image"
+        set(value) = prefs.edit { putString(KEY_LAUNCH_MEDIA_TYPE, value) }
+
+    /** 自定义主题背景图片 / GIF 的 content Uri；空串用主题纯色。 */
+    var themeBackgroundUri: String
+        get() = prefs.getString(KEY_THEME_BACKGROUND_URI, "").orEmpty()
+        set(value) = prefs.edit { putString(KEY_THEME_BACKGROUND_URI, value.trim()) }
+
     /** 启动动画背景：theme 或 #RRGGBB。 */
     var launchBackgroundColor: String
         get() = prefs.getString(KEY_LAUNCH_BACKGROUND, "theme") ?: "theme"
@@ -1216,6 +1231,9 @@ class SessionStore(context: Context) {
         private const val KEY_REVERB = "reverb"
         private const val KEY_LAUNCH_ANIMATION = "launch_animation_enabled"
         private const val KEY_LAUNCH_BACKGROUND = "launch_animation_background"
+        private const val KEY_LAUNCH_MEDIA_URI = "launch_media_uri"
+        private const val KEY_LAUNCH_MEDIA_TYPE = "launch_media_type"
+        private const val KEY_THEME_BACKGROUND_URI = "theme_background_uri"
         private const val KEY_LAUNCH_ALPHA = "launch_animation_alpha"
         private const val KEY_LAUNCH_DURATION = "launch_animation_duration_ms"
         const val LAUNCH_DURATION_MIN = 1000

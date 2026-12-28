@@ -286,7 +286,7 @@
     <string name="set_nav_hide_dynamic_desc">不在底部导航显示“动态”</string>
 
     <string name="set_launch_title">启动动画</string>
-    <string name="set_launch_desc">用动漫图做启动动画，可自定义背景颜色与透明度</string>
+    <string name="set_launch_desc">启动时展示图片 / GIF / 视频，可自定义透明度、时长与素材</string>
     <string name="set_launch_enable">显示启动动画</string>
     <string name="set_launch_enable_desc">每次冷启动显示；点击可跳过</string>
     <string name="set_launch_background">背景颜色</string>
@@ -320,4 +320,14 @@
     <string name="set_about_qq_group">反馈 bug 企鹅群</string>
     <string name="set_src_kuwo">酷我音乐</string>
     <string name="set_src_youtube">YouTube</string>
+    <string name="set_theme_background_title">主题背景</string>
+    <string name="set_theme_background_desc">选择一张图片或 GIF 作为应用背景</string>
+    <string name="set_theme_background_hint">部分页面使用不透明卡片，背景只会在透明区域显示；请选择对比度合适的图片</string>
+    <string name="set_theme_background_pick">选择背景图片</string>
+    <string name="set_theme_background_remove">移除背景</string>
+    <string name="set_launch_media_title">自定义启动素材</string>
+    <string name="set_launch_media_desc">替换默认的动漫启动图，可选择图片、GIF 或视频</string>
+    <string name="set_launch_media_hint">视频会静音循环播放；开始后仍按设定的时长淡出</string>
+    <string name="set_launch_media_pick">选择启动素材</string>
+    <string name="set_launch_media_remove">使用默认素材</string>
 </resources>
