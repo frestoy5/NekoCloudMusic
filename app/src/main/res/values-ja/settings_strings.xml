@@ -109,7 +109,7 @@
 
     <!-- 音质 -->
     <string name="set_quality_playback_title">再生音質</string>
-    <string name="set_quality_playback_desc">会員限定曲はアカウントの特典に従って配信され、非会員は利用できる音質に自動で下がります。Kugou / bilibili は選んだ音質でリンクを取得し、取得できない場合は自動的にフォールバックします</string>
+    <string name="set_quality_playback_desc">会員限定曲はアカウントの特典に従って配信され、非会員は利用できる音質に自動で下がります。Netease / Kugou / QQ / Kuwo / bilibili / YouTube は選んだ音質でリンクを取得し、取得できない場合は自動的にフォールバックします</string>
     <string name="set_quality_tip_switching">音質を%1$sに変更し、リンクを再取得しています</string>
     <string name="set_quality_tip_done">%1$s の音質を%2$sに変更しました</string>
     <string name="set_src_netease">NetEase Music</string>
@@ -315,4 +315,6 @@
     <string name="set_nav_hide_anime">アニメを隠す</string>
     <string name="set_nav_hide_anime_desc">下部ナビの「アニメ」を隠す</string>
     <string name="set_about_qq_group">バグ報告 QQ グループ</string>
+    <string name="set_src_kuwo">Kuwo ミュージック</string>
+    <string name="set_src_youtube">YouTube</string>
 </resources>

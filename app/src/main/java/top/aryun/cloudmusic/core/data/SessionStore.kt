@@ -668,6 +668,16 @@ class SessionStore(context: Context) {
         get() = prefs.getString(KEY_BILI_QUALITY, "auto") ?: "auto"
         set(value) = prefs.edit { putString(KEY_BILI_QUALITY, value) }
 
+    /** QQ 音质：auto / 128 / 320 / lossless / hires。 */
+    var qqQuality: String
+        get() = prefs.getString(KEY_QQ_QUALITY, "auto") ?: "auto"
+        set(value) = prefs.edit { putString(KEY_QQ_QUALITY, value) }
+
+    /** 酷我音质：auto / 128 / 320 / lossless。 */
+    var kuwoQuality: String
+        get() = prefs.getString(KEY_KUWO_QUALITY, "auto") ?: "auto"
+        set(value) = prefs.edit { putString(KEY_KUWO_QUALITY, value) }
+
     // ---------- YouTube ----------
     /**
      * YouTube 总开关（设置里的 YouTube 开关，默认开启）。
@@ -1152,6 +1162,8 @@ class SessionStore(context: Context) {
         private const val KEY_PLAY_QUALITY = "play_quality"
         private const val KEY_KUGOU_QUALITY = "kugou_quality"
         private const val KEY_BILI_QUALITY = "bili_quality"
+        private const val KEY_QQ_QUALITY = "qq_quality"
+        private const val KEY_KUWO_QUALITY = "kuwo_quality"
         private const val KEY_YOUTUBE_ENABLED = "youtube_enabled"
         private const val KEY_YOUTUBE_QUALITY = "youtube_quality"
         private const val KEY_YOUTUBE_PLAYBACK_SOURCE = "youtube_playback_source"

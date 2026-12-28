@@ -109,7 +109,7 @@
 
     <!-- Quality -->
     <string name="set_quality_playback_title">Playback quality</string>
-    <string name="set_quality_playback_desc">Member-only songs follow your account benefits; non-members automatically drop to an available quality. Kugou and Bilibili fetch links at the chosen quality and fall back automatically if unavailable</string>
+    <string name="set_quality_playback_desc">Member-only songs follow your account benefits; non-members automatically drop to an available quality. Netease, Kugou, QQ, Kuwo, Bilibili and YouTube fetch links at the chosen quality and fall back automatically if unavailable</string>
     <string name="set_quality_tip_switching">Quality switched to %1$s, refetching the link…</string>
     <string name="set_quality_tip_done">%1$s quality switched to %2$s</string>
     <string name="set_src_netease">NetEase Cloud Music</string>
@@ -315,4 +315,6 @@
     <string name="set_nav_hide_anime">Hide anime</string>
     <string name="set_nav_hide_anime_desc">Hide Anime from the bottom navigation</string>
     <string name="set_about_qq_group">Bug report QQ group</string>
+    <string name="set_src_kuwo">Kuwo Music</string>
+    <string name="set_src_youtube">YouTube</string>
 </resources>

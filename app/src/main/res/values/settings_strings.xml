@@ -112,7 +112,7 @@
 
     <!-- 音质 -->
     <string name="set_quality_playback_title">播放音质</string>
-    <string name="set_quality_playback_desc">会员歌曲按账号权益下发，非会员自动降到可用音质；酷狗 / 哔哩哔哩按所选音质取链，取不到自动回退</string>
+    <string name="set_quality_playback_desc">会员歌曲按账号权益下发，非会员自动降到可用音质；网易云 / 酷狗 / QQ / 酷我 / 哔哩哔哩 / YouTube 按所选音质取链，取不到自动回退</string>
     <string name="set_quality_tip_switching">音质已切换为%1$s，正在重新取链</string>
     <string name="set_quality_tip_done">%1$s 音质已切换为%2$s</string>
     <string name="set_src_netease">网易云</string>
@@ -318,4 +318,6 @@
     <string name="set_nav_hide_anime">隐藏番剧</string>
     <string name="set_nav_hide_anime_desc">不在底部导航显示“番剧”</string>
     <string name="set_about_qq_group">反馈 bug 企鹅群</string>
+    <string name="set_src_kuwo">酷我音乐</string>
+    <string name="set_src_youtube">YouTube</string>
 </resources>

@@ -217,6 +217,28 @@ private val biliQualities = listOf(
     Quality("192", R.string.set_q_192k),
 )
 
+private val qqQualities = listOf(
+    Quality("auto", R.string.set_auto),
+    Quality("128", R.string.set_q_128k),
+    Quality("320", R.string.set_q_320k),
+    Quality("lossless", R.string.set_q_lossless),
+    Quality("hires", R.string.set_q_hires),
+)
+
+private val kuwoQualities = listOf(
+    Quality("auto", R.string.set_auto),
+    Quality("128", R.string.set_q_128k),
+    Quality("320", R.string.set_q_320k),
+    Quality("lossless", R.string.set_q_lossless),
+)
+
+private val youtubeQualities = listOf(
+    Quality("low", R.string.pl_q_low),
+    Quality("medium", R.string.pl_q_medium),
+    Quality("high", R.string.pl_q_high),
+    Quality("very_high", R.string.pl_q_exhigh),
+)
+
 /**
  * 设置页的一节。主页只列入口（图标 + 标题 + 一句话说明），具体条目放在各节的子页里，
  * 组织方式参考 NeriPlayer 的设置页。
@@ -857,6 +879,9 @@ private fun QualitySection(nav: NavController) {
     var quality by remember { mutableStateOf(store.playQuality) }
     var kugouQuality by remember { mutableStateOf(store.kugouQuality) }
     var biliQuality by remember { mutableStateOf(store.biliQuality) }
+    var qqQuality by remember { mutableStateOf(store.qqQuality) }
+    var kuwoQuality by remember { mutableStateOf(store.kuwoQuality) }
+    var youtubeQuality by remember { mutableStateOf(store.youtubeQuality) }
     var effectNetease by remember { mutableStateOf(store.effectEnabled(Source.NETEASE)) }
     var effectKugou by remember { mutableStateOf(store.effectEnabled(Source.KUGOU)) }
     var effectBili by remember { mutableStateOf(store.effectEnabled(Source.BILIBILI)) }
@@ -891,10 +916,25 @@ private fun QualitySection(nav: NavController) {
                 store.kugouQuality = q.id
                 applyQualityTip(context.getString(R.string.set_src_kugou), q)
             }
+            QualityGroup(R.string.set_src_qq, qqQualities, qqQuality, textColor) { q ->
+                qqQuality = q.id
+                store.qqQuality = q.id
+                applyQualityTip(context.getString(R.string.set_src_qq), q)
+            }
+            QualityGroup(R.string.set_src_kuwo, kuwoQualities, kuwoQuality, textColor) { q ->
+                kuwoQuality = q.id
+                store.kuwoQuality = q.id
+                applyQualityTip(context.getString(R.string.set_src_kuwo), q)
+            }
             QualityGroup(R.string.set_src_bilibili, biliQualities, biliQuality, textColor) { q ->
                 biliQuality = q.id
                 store.biliQuality = q.id
                 applyQualityTip(context.getString(R.string.set_src_bilibili), q)
+            }
+            QualityGroup(R.string.set_src_youtube, youtubeQualities, youtubeQuality, textColor) { q ->
+                youtubeQuality = q.id
+                store.youtubeQuality = q.id
+                applyQualityTip(context.getString(R.string.set_src_youtube), q)
             }
             tip?.let {
                 Text(

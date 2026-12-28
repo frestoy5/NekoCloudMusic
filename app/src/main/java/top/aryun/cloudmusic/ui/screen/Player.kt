@@ -1317,6 +1317,21 @@ private val biliQualities = listOf(
     QualityOption("192", R.string.pl_q_192k),
 )
 
+private val qqQualities = listOf(
+    QualityOption("auto", R.string.pl_q_auto),
+    QualityOption("128", R.string.pl_q_128k),
+    QualityOption("320", R.string.pl_q_320k),
+    QualityOption("lossless", R.string.pl_q_lossless),
+    QualityOption("hires", R.string.pl_q_hires),
+)
+
+private val kuwoQualities = listOf(
+    QualityOption("auto", R.string.pl_q_auto),
+    QualityOption("128", R.string.pl_q_128k),
+    QualityOption("320", R.string.pl_q_320k),
+    QualityOption("lossless", R.string.pl_q_lossless),
+)
+
 /** YouTube 音质档位：id 与移植栈 buildYouTubeQualityOptions 的 qualityKey 一致。 */
 private val youtubeQualities = listOf(
     QualityOption("low", R.string.pl_q_low),
@@ -1808,7 +1823,9 @@ private fun CastOutputDialog(
 }
 
 private fun qualityOptionsFor(source: Source): List<QualityOption> = when (source) {
-    Source.QQ, Source.KUWO, Source.MIGU -> emptyList()
+    Source.QQ -> qqQualities
+    Source.KUWO -> kuwoQualities
+    Source.MIGU -> emptyList()
     Source.KUGOU -> kugouQualities
     Source.BILIBILI -> biliQualities
     Source.NETEASE -> neteaseQualities
@@ -1818,7 +1835,9 @@ private fun qualityOptionsFor(source: Source): List<QualityOption> = when (sourc
 }
 
 private fun currentQualityId(source: Source): String = when (source) {
-    Source.QQ, Source.KUWO, Source.MIGU -> ""
+    Source.QQ -> AppGraph.store.qqQuality
+    Source.KUWO -> AppGraph.store.kuwoQuality
+    Source.MIGU -> ""
     Source.KUGOU -> AppGraph.store.kugouQuality
     Source.BILIBILI -> AppGraph.store.biliQuality
     Source.NETEASE -> AppGraph.store.playQuality
@@ -1844,7 +1863,9 @@ private fun currentSpeedLabel(): String {
 private fun applyQuality(source: Source, option: QualityOption) {
     val store = AppGraph.store
     when (source) {
-        Source.QQ, Source.KUWO, Source.MIGU -> Unit
+        Source.QQ -> store.qqQuality = option.id
+        Source.KUWO -> store.kuwoQuality = option.id
+        Source.MIGU -> Unit
         Source.KUGOU -> store.kugouQuality = option.id
         Source.BILIBILI -> store.biliQuality = option.id
         Source.NETEASE -> store.playQuality = option.id

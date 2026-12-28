@@ -400,19 +400,44 @@ object KuwoApi {
             return@withContext ResolveResult("", "酷我音乐歌曲 ID 为空", source = Source.KUWO)
         }
         val cookie = cookieHeader()
-        val root = runCatching {
-            getJson(
-                "https://wapi.kuwo.cn/api/v1/www/music/playUrl" +
-                    "?type=music&httpsStatus=1&plat=web_www&mid=${enc(song.id)}",
-                cookie,
-            )
+        val quality = AppGraph.store.kuwoQuality
+        val br = when (quality) {
+            "128" -> "128kmp3"
+            "320" -> "320kmp3"
+            "lossless" -> "2000kflac"
+            else -> ""
+        }
+        val defaultUrl = "https://wapi.kuwo.cn/api/v1/www/music/playUrl" +
+            "?type=music&httpsStatus=1&plat=web_www&mid=${enc(song.id)}"
+        val qualityUrl = if (br.isBlank()) {
+            defaultUrl
+        } else {
+            "https://mobi.kuwo.cn/mobi.s?f=web&source=kwplayer_ar_1.1.9_oppo_118980_320.apk" +
+                "&type=convert_url_with_sign&rid=${enc(song.id)}&br=$br"
+        }
+        suspend fun fetchRoot(url: String): JSONObject? = runCatching {
+            getJson(url, cookie)
         }.onFailure {
-            NPLogger.w(TAG, "取链失败 id=${song.id}：${it.message}")
-        }.getOrNull() ?: return@withContext ResolveResult(
+            NPLogger.w(TAG, "取链失败 id=${song.id} quality=$quality：${it.message}")
+        }.getOrNull()
+
+        val root = fetchRoot(qualityUrl) ?: return@withContext ResolveResult(
             "", "酷我音乐请求失败", source = Source.KUWO,
         )
-        val data = root.optJSONObject("data")
-        val url = data?.optString("url").orEmpty()
+        var data = root.optJSONObject("data")
+        var url = data?.optString("url").orEmpty()
+        // 选无损但歌曲没有 FLAC 时，mobi 接口会降级成 AAC；回退到默认取链，至少拿到可用的高码率。
+        if (br.isNotBlank() && (url.isBlank() ||
+                (quality == "lossless" && !data?.optString("format").orEmpty().equals("flac", true)))
+        ) {
+            val fallback = fetchRoot(defaultUrl)
+            val fallbackData = fallback?.optJSONObject("data")
+            val fallbackUrl = fallbackData?.optString("url").orEmpty()
+            if (fallbackUrl.isNotBlank()) {
+                data = fallbackData
+                url = fallbackUrl
+            }
+        }
         if (url.isBlank()) {
             val message = root.optString("msg").ifBlank { "酷我音乐未返回可播放地址" }
             return@withContext ResolveResult("", message, source = Source.KUWO)

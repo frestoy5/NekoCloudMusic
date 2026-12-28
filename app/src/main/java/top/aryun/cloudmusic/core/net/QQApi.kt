@@ -567,19 +567,28 @@ object QQApi {
         val mid = song.id
         val mm = song.playSubId.ifBlank { mid }
         val cookie = cookieHeader()
-        val cacheKey = "$mid|${cookie.hashCode()}|${song.playSubId}"
+        val quality = AppGraph.store.qqQuality
+        val cacheKey = "$mid|${cookie.hashCode()}|${song.playSubId}|$quality"
         urlCache[cacheKey]?.let { (url, at) ->
             if (System.currentTimeMillis() - at < URL_TTL_MS) {
                 return@withContext ResolveResult(url, source = Source.QQ)
             }
         }
-        val variants = arrayOf(
+        val allVariants = listOf(
             Triple("M800", "mp3", "320"),
             Triple("M500", "mp3", "128"),
             Triple("F000", "flac", "无损"),
             Triple("C400", "m4a", "128"),
             Triple("RS01", "flac", "Hi-Res"),
         )
+        val order = when (quality) {
+            "128" -> listOf("M500", "M800", "F000", "C400", "RS01")
+            "320" -> listOf("M800", "M500", "F000", "C400", "RS01")
+            "lossless" -> listOf("F000", "RS01", "M800", "M500", "C400")
+            "hires" -> listOf("RS01", "F000", "M800", "M500", "C400")
+            else -> listOf("M800", "M500", "F000", "C400", "RS01")
+        }
+        val variants = order.mapNotNull { prefix -> allVariants.firstOrNull { it.first == prefix } }
         val uins = listOf(
             if (cookie.isBlank()) "0" else rawUin(cookie),
             if (cookie.isBlank()) "0" else uin(cookie),
