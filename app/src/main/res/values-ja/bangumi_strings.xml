@@ -260,4 +260,8 @@
     <string name="anime_dl_no_file">ファイルが存在しないか削除されています</string>
     <string name="anime_dl_open_failed">この動画を開けるアプリがありません</string>
     <string name="anime_dl_count">%1$d 件のダウンロード</string>
+    <string name="anime_player_fullscreen">全画面</string>
+    <string name="anime_player_exit_fullscreen">全画面を終了</string>
+    <string name="anime_player_danmaku">コメント</string>
+    <string name="anime_player_danmaku_none">Bilibili のコメントが見つかりません</string>
 </resources>

@@ -260,4 +260,8 @@
     <string name="anime_dl_no_file">文件不存在或已删除</string>
     <string name="anime_dl_open_failed">没有可打开此视频的应用</string>
     <string name="anime_dl_count">共 %1$d 个下载任务</string>
+    <string name="anime_player_fullscreen">横屏全屏</string>
+    <string name="anime_player_exit_fullscreen">退出横屏</string>
+    <string name="anime_player_danmaku">弹幕</string>
+    <string name="anime_player_danmaku_none">未找到 B 站弹幕</string>
 </resources>

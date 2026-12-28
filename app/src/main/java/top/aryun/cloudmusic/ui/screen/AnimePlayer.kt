@@ -1,8 +1,11 @@
 package top.aryun.cloudmusic.ui.screen
 
+import android.content.pm.ActivityInfo
 import android.webkit.CookieManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -28,7 +31,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,15 +53,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -78,6 +92,8 @@ import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.bangumi.BangumiApi
 import top.aryun.cloudmusic.core.bangumi.BangumiSubject
 import top.aryun.cloudmusic.core.anime.AnimeDownloadManager
+import top.aryun.cloudmusic.core.anime.AnimeDanmakuItem
+import top.aryun.cloudmusic.core.anime.AnimeDanmakuRepository
 import top.aryun.cloudmusic.core.anime.AnimeEpisode
 import top.aryun.cloudmusic.core.anime.AnimeRoad
 import top.aryun.cloudmusic.core.anime.AnimeRule
@@ -87,6 +103,7 @@ import top.aryun.cloudmusic.core.anime.RuleSearchItem
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.components.AnimeVideoResolver
 import top.aryun.cloudmusic.ui.components.ResolvedVideo
+import top.aryun.cloudmusic.util.applyScreenOrientation
 
 private data class VideoQualityOption(
     val label: String,
@@ -140,10 +157,12 @@ private fun titleScore(subject: BangumiSubject?, item: RuleSearchItem): Int {
 @Composable
 fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
     val store = AppGraph.bangumiStore
     val autoQualityLabel = stringResource(R.string.anime_player_quality_auto)
     val noSourceMessage = stringResource(R.string.anime_player_auto_no_sources)
     val autoSourceLabel = stringResource(R.string.anime_player_auto_source)
+    val noDanmakuText = stringResource(R.string.anime_player_danmaku_none)
     var subject by remember { mutableStateOf<BangumiSubject?>(null) }
     var rules by remember { mutableStateOf<List<AnimeRule>>(emptyList()) }
     var rulesLoading by remember { mutableStateOf(true) }
@@ -184,6 +203,37 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     var selectedEpisodeKeys by remember { mutableStateOf(setOf<String>()) }
     var downloadResolveQueue by remember { mutableStateOf<List<AnimeEpisode>>(emptyList()) }
     var downloadResolveEpisode by remember { mutableStateOf<AnimeEpisode?>(null) }
+    var fullScreen by remember { mutableStateOf(false) }
+    var danmakuItems by remember { mutableStateOf<List<AnimeDanmakuItem>>(emptyList()) }
+    var danmakuVisible by remember { mutableStateOf(store.showDanmaku) }
+    var danmakuMessage by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(fullScreen) {
+        val window = activity?.window
+        if (activity != null && window != null) {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            if (fullScreen) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else {
+                applyScreenOrientation(activity, AppGraph.store.screenOrientation)
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        onDispose {
+            if (activity != null) {
+                applyScreenOrientation(activity, AppGraph.store.screenOrientation)
+                activity.window?.let { window ->
+                    WindowCompat.getInsetsController(window, window.decorView)
+                        .show(WindowInsetsCompat.Type.systemBars())
+                }
+            }
+        }
+    }
+
+    BackHandler(enabled = fullScreen) { fullScreen = false }
 
     fun clearEpisodeSelection() {
         episodeSelecting = false
@@ -353,6 +403,26 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     LaunchedEffect(Unit) {
         PlayerController.pause()
         subject = runCatching { BangumiApi.detail(subjectId) }.getOrNull()
+    }
+
+    val currentDanmakuRoad = roads.getOrNull(roadIndex)
+    val currentDanmakuEpisodeIndex = currentDanmakuRoad?.episodes?.indexOfFirst {
+        it.url == selectedEpisode?.url
+    } ?: -1
+
+    LaunchedEffect(subject?.title, selectedEpisode?.name, currentDanmakuEpisodeIndex) {
+        val title = subject?.title.orEmpty()
+        val episode = selectedEpisode
+        if (title.isBlank() || episode == null) {
+            danmakuItems = emptyList()
+            danmakuMessage = null
+            return@LaunchedEffect
+        }
+        danmakuItems = emptyList()
+        danmakuMessage = null
+        val loaded = AnimeDanmakuRepository.load(title, episode.name)
+        danmakuItems = loaded
+        if (loaded.isEmpty()) danmakuMessage = noDanmakuText
     }
 
     LaunchedEffect(rulesNonce) {
@@ -544,10 +614,12 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            .then(
+                if (fullScreen) Modifier
+                else Modifier.statusBarsPadding().navigationBarsPadding(),
+            ),
     ) {
-        Row(
+        if (!fullScreen) Row(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp, vertical = 2.dp),
@@ -567,6 +639,12 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            IconButton(onClick = { fullScreen = true }) {
+                Icon(
+                    Icons.Filled.Fullscreen,
+                    contentDescription = stringResource(R.string.anime_player_fullscreen),
+                )
+            }
             TextButton(onClick = { ruleDialog = true }) {
                 Text(stringResource(R.string.anime_player_switch_source))
             }
@@ -574,8 +652,10 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
 
         Box(
             Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
+                .then(
+                    if (fullScreen) Modifier.fillMaxSize()
+                    else Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                )
                 .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
@@ -610,6 +690,36 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                     color = Color.White.copy(alpha = 0.8f),
                     style = MaterialTheme.typography.bodySmall,
                 )
+            }
+            if (danmakuVisible && danmakuItems.isNotEmpty()) {
+                DanmakuOverlay(
+                    player = player,
+                    items = danmakuItems,
+                    opacity = store.danmakuOpacity,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (player != null) {
+                Column(Modifier.align(Alignment.TopStart)) {
+                    IconButton(onClick = {
+                        danmakuVisible = !danmakuVisible
+                        store.showDanmaku = danmakuVisible
+                    }) {
+                        Icon(
+                            Icons.Filled.Subtitles,
+                            contentDescription = stringResource(R.string.anime_player_danmaku),
+                            tint = if (danmakuVisible) Color.White else Color.White.copy(alpha = 0.4f),
+                        )
+                    }
+                    if (danmakuVisible && danmakuMessage != null) {
+                        Text(
+                            danmakuMessage.orEmpty(),
+                            Modifier.padding(horizontal = 12.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.7f),
+                        )
+                    }
+                }
             }
             if (resolving && selectedEpisode != null) {
                 AnimeVideoResolver(
@@ -654,9 +764,21 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                     },
                 )
             }
+            if (fullScreen) {
+                IconButton(
+                    onClick = { fullScreen = false },
+                    modifier = Modifier.align(Alignment.TopEnd),
+                ) {
+                    Icon(
+                        Icons.Filled.FullscreenExit,
+                        contentDescription = stringResource(R.string.anime_player_exit_fullscreen),
+                        tint = Color.White,
+                    )
+                }
+            }
         }
 
-        if (playerError != null || resolveError != null) {
+        if (!fullScreen && (playerError != null || resolveError != null)) {
             Text(
                 playerError ?: resolveError.orEmpty(),
                 Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -665,7 +787,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
             )
         }
 
-        LazyColumn(
+        if (!fullScreen) LazyColumn(
             Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
@@ -1163,6 +1285,122 @@ private fun CombinedHitRow(hit: CombinedHit, onClick: () -> Unit) {
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+private data class ActiveDanmaku(
+    val item: AnimeDanmakuItem,
+    val startMs: Long,
+    val lane: Int,
+    val width: Float,
+)
+
+/**
+ * 弹幕画在 PlayerView 之上，用 Compose Canvas 而非 AndroidView，
+ * 这样不会截获 PlayerView 的触控/控制器点击。每帧读取 ExoPlayer 的 currentPosition，
+ * 因而暂停、拖动进度条也会自然同步。
+ */
+@Composable
+private fun DanmakuOverlay(
+    player: ExoPlayer?,
+    items: List<AnimeDanmakuItem>,
+    opacity: Float,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val textSizePx = with(density) { 16.dp.toPx() }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var tick by remember { mutableIntStateOf(0) }
+    val active = remember { ArrayList<ActiveDanmaku>() }
+    val paint = remember {
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            setShadowLayer(2f, 1f, 1f, android.graphics.Color.BLACK)
+        }
+    }
+
+    LaunchedEffect(player, items, canvasSize, textSizePx) {
+        if (player == null || items.isEmpty() ||
+            canvasSize.width <= 0 || canvasSize.height <= 0
+        ) {
+            active.clear()
+            return@LaunchedEffect
+        }
+        val speed = canvasSize.width / 7f
+        if (speed <= 0f) return@LaunchedEffect
+        val laneCount = (canvasSize.height / (textSizePx * 1.35f))
+            .toInt().coerceIn(1, 24)
+        val laneFreeAt = LongArray(laneCount)
+        active.clear()
+        var nextIndex = 0
+        var lastPos = -1L
+        paint.textSize = textSizePx
+        while (true) {
+            val pos = player.currentPosition
+            if (lastPos >= 0 && (pos < lastPos - 1000L || pos > lastPos + 3000L)) {
+                active.clear()
+                laneFreeAt.fill(0L)
+                val idx = items.indexOfFirst { it.timeMs >= pos }
+                nextIndex = if (idx < 0) items.size else idx
+            }
+            lastPos = pos
+            while (nextIndex < items.size && items[nextIndex].timeMs <= pos) {
+                val item = items[nextIndex++]
+                if (pos - item.timeMs <= 2000L) {
+                    val textWidth = paint.measureText(item.text)
+                    var lane = -1
+                    for (i in 0 until laneCount) {
+                        if (laneFreeAt[i] <= pos) {
+                            lane = i
+                            break
+                        }
+                    }
+                    if (lane < 0) {
+                        var best = Long.MAX_VALUE
+                        for (i in 0 until laneCount) {
+                            if (laneFreeAt[i] < best) {
+                                best = laneFreeAt[i]
+                                lane = i
+                            }
+                        }
+                    }
+                    if (lane < 0) lane = 0
+                    val occupyMs = ((textWidth + 80f) / speed * 1000f).toLong()
+                    laneFreeAt[lane] = pos + occupyMs
+                    active.add(
+                        ActiveDanmaku(
+                            item = item,
+                            startMs = item.timeMs,
+                            lane = lane,
+                            width = textWidth,
+                        ),
+                    )
+                }
+            }
+            active.removeAll {
+                (pos - it.startMs) / 1000f * speed > canvasSize.width + it.width + 50f
+            }
+            tick++
+            withFrameNanos { }
+        }
+    }
+
+    Canvas(modifier.onSizeChanged { canvasSize = it }) {
+        val frame = tick
+        if (frame < 0) return@Canvas
+        val pos = player?.currentPosition ?: return@Canvas
+        val laneHeight = textSizePx * 1.35f
+        val native = drawContext.canvas.nativeCanvas
+        paint.textSize = textSizePx
+        paint.alpha = (opacity.coerceIn(0f, 1f) * 255f).toInt()
+        active.forEach { d ->
+            val elapsed = (pos - d.startMs) / 1000f
+            val x = canvasSize.width - elapsed * (canvasSize.width / 7f)
+            if (x > canvasSize.width || x + d.width < 0f) return@forEach
+            val y = d.lane * laneHeight + textSizePx + 4f
+            paint.color = 0xFF000000.toInt() or (d.item.color and 0x00FFFFFF)
+            paint.alpha = (opacity.coerceIn(0f, 1f) * 255f).toInt()
+            native.drawText(d.item.text, x, y, paint)
+        }
     }
 }
 

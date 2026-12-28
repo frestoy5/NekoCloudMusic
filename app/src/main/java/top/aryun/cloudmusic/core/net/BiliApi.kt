@@ -76,6 +76,15 @@ object BiliApi {
         }
     }
 
+    /** 番剧搜索（给番剧播放页匹配弹幕）。 */
+    suspend fun searchBangumi(keyword: String) = client.searchBangumi(keyword)
+
+    /** B 站番剧单集（含弹幕池 cid）。 */
+    suspend fun bangumiEpisodes(seasonId: Long) = client.bangumiEpisodes(seasonId)
+
+    /** 单集弹幕 XML。 */
+    suspend fun danmakuXml(cid: Long): String = client.danmakuXml(cid)
+
     /** 取 B 站视频 CC 字幕作为歌词（没有字幕/未登录返回空）。 */
     suspend fun lyric(song: Song): List<LyricLine> = withContext(Dispatchers.IO) {
         runCatching {

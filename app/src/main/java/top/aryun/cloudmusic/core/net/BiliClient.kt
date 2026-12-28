@@ -12,6 +12,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.model.Comment
 import top.aryun.cloudmusic.core.model.LyricLine
@@ -19,6 +20,10 @@ import top.aryun.cloudmusic.util.AppLocale
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.util.readBytesLimited
 import java.io.IOException
+import java.net.URLEncoder
+import java.util.zip.GZIPInputStream
+import java.util.zip.Inflater
+import java.util.zip.InflaterInputStream
 import java.util.concurrent.TimeUnit
 
 /**
@@ -30,6 +35,25 @@ import java.util.concurrent.TimeUnit
 class BiliException(message: String, val isBan: Boolean = false) : IOException(message)
 
 data class BiliVideoPage(val cid: Long, val page: Int, val part: String, val durationSec: Int)
+
+/** B 站番剧搜索结果（用于给番剧播放页匹配弹幕）。 */
+data class BiliBangumiSearchItem(
+    val seasonId: Long,
+    val mediaId: Long,
+    val title: String,
+    val cover: String,
+    val startDate: String,
+    val indexShow: String,
+)
+
+/** B 站番剧单集；[cid] 是弹幕池 id。 */
+data class BiliBangumiEpisode(
+    val cid: Long,
+    val ep: Int,
+    val title: String,
+    val longTitle: String,
+    val bvid: String,
+)
 
 data class BiliVideoInfo(
     val bvid: String,
@@ -487,6 +511,8 @@ class BiliClient {
             "https://api.bilibili.com/bapis/bilibili.api.ticket.v1.Ticket/GenWebTicket"
         const val VIEW_URL = "https://api.bilibili.com/x/web-interface/wbi/view"
         const val SEARCH_TYPE_URL = "https://api.bilibili.com/x/web-interface/wbi/search/type"
+        const val PGC_SEASON_URL = "https://api.bilibili.com/pgc/view/web/season"
+        const val DANMAKU_URL = "https://api.bilibili.com/x/v1/dm/list.so"
         const val SPACE_ARCHIVE_CURSOR_URL = "https://app.bilibili.com/x/v2/space/archive/cursor"
         const val PAGELIST_URL = "https://api.bilibili.com/x/player/pagelist"
         const val PLAYER_V2_URL = "https://api.bilibili.com/x/player/v2"
@@ -1276,6 +1302,142 @@ class BiliClient {
             val numPages = data.optInt("numPages", 1)
             items to (page < numPages)
         }
+
+    /**
+     * 番剧搜索（`search_type=media_bangumi`）。返回番剧条目而不是 UP 主视频，
+     * 用于给番剧播放页匹配 B 站弹幕池；匹配不到时返回空列表。
+     */
+    suspend fun searchBangumi(keyword: String): List<BiliBangumiSearchItem> =
+        withContext(Dispatchers.IO) {
+            val api = runCatching { searchBangumiWbi(keyword) }
+                .onFailure { NPLogger.w(TAG, "B 站番剧 API 搜索失败：${it.message}") }
+                .getOrDefault(emptyList())
+            if (api.isNotEmpty()) return@withContext api
+            searchBangumiHtml(keyword)
+        }
+
+    private suspend fun searchBangumiWbi(keyword: String): List<BiliBangumiSearchItem> {
+        val data = getJsonWbi(
+            SEARCH_TYPE_URL,
+            mapOf(
+                "search_type" to "media_bangumi",
+                "keyword" to keyword,
+                "page" to "1",
+            ),
+        ).requireData("search/media_bangumi")
+        val arr = data.optJSONArray("result") ?: JSONArray()
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val seasonId = o.optLong("season_id").takeIf { it > 0L }
+                ?: o.optLong("media_id").takeIf { it > 0L }
+                ?: return@mapNotNull null
+            val title = stripHtml(o.optString("title").ifBlank { o.optString("org_title") })
+            if (title.isBlank()) return@mapNotNull null
+            BiliBangumiSearchItem(
+                seasonId = seasonId,
+                mediaId = o.optLong("media_id"),
+                title = title,
+                cover = httpsUrl(o.optString("cover")),
+                startDate = o.optString("start_date").ifBlank { o.optString("pubtime") },
+                indexShow = stripHtml(o.optString("index_show")),
+            )
+        }
+    }
+
+    private fun decodeJsonString(raw: String): String =
+        runCatching {
+            JSONTokener("\"$raw\"").nextValue() as? String ?: raw
+        }.getOrDefault(raw)
+
+    /**
+     * 番剧搜索 API 风控时会返回 `v_voucher`（没有 result），此时退回到搜索网页内嵌的
+     * media_bangumi JSON。网页在未登录、无 buvid 时仍能拿到 season_id；匹配失败返回空。
+     */
+    private suspend fun searchBangumiHtml(keyword: String): List<BiliBangumiSearchItem> {
+        val url = "https://search.bilibili.com/bangumi?keyword=" +
+            URLEncoder.encode(keyword, Charsets.UTF_8.name())
+        val builder = Request.Builder()
+            .url(url)
+            .header("User-Agent", WEB_UA)
+            .header("Referer", REFERER)
+            .header("Accept", "text/html,application/xhtml+xml")
+        cookieHeader().takeIf { it.isNotBlank() }?.let { builder.header("Cookie", it) }
+        val html = http.newCall(builder.build()).execute().use { response ->
+            if (!response.isSuccessful) return emptyList()
+            response.body?.string().orEmpty()
+        }
+        val regex = Regex(
+            """"type":"media_bangumi".*?"title":"((?:\\.|[^"\\])*)".*?"org_title":"((?:\\.|[^"\\])*)".*?"season_id":(\d+)""",
+            RegexOption.DOT_MATCHES_ALL,
+        )
+        return regex.findAll(html).mapNotNull { m ->
+            val seasonId = m.groupValues[3].toLongOrNull() ?: return@mapNotNull null
+            val title = stripHtml(decodeJsonString(m.groupValues[1]))
+                .ifBlank { stripHtml(decodeJsonString(m.groupValues[2])) }
+            if (title.isBlank()) return@mapNotNull null
+            BiliBangumiSearchItem(
+                seasonId = seasonId,
+                mediaId = 0L,
+                title = title,
+                cover = "",
+                startDate = "",
+                indexShow = "",
+            )
+        }.toList()
+    }
+
+    /** B 站番剧单集列表（`pgc/view/web/season`）；[cid] 用于拉取弹幕。 */
+    suspend fun bangumiEpisodes(seasonId: Long): List<BiliBangumiEpisode> =
+        withContext(Dispatchers.IO) {
+            val root = getJson(PGC_SEASON_URL, mapOf("season_id" to seasonId.toString()))
+            if (root.optInt("code", -1) != 0) return@withContext emptyList()
+            val arr = root.optJSONObject("result")?.optJSONArray("episodes") ?: return@withContext emptyList()
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val cid = o.optLong("cid")
+                if (cid <= 0L) return@mapNotNull null
+                BiliBangumiEpisode(
+                    cid = cid,
+                    ep = o.optInt("ep", i + 1),
+                    title = o.optString("title"),
+                    longTitle = o.optString("long_title"),
+                    bvid = o.optString("bvid"),
+                )
+            }
+        }
+
+    /**
+     * 旧版弹幕 XML（`x/v1/dm/list.so`）。接口常以 deflate 返回，这里按需手动解压。
+     * 解析交给上层；没有弹幕/接口风控时抛异常，由上层降级。
+     */
+    suspend fun danmakuXml(cid: Long): String = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url("$DANMAKU_URL?oid=$cid")
+            .header("User-Agent", WEB_UA)
+            .header("Referer", REFERER)
+            .header("Accept", "*/*")
+            .build()
+        throttle()
+        http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw BiliException("B站弹幕 HTTP ${response.code}")
+            val bytes = response.body?.bytes() ?: ByteArray(0)
+            when {
+                bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte() ->
+                    GZIPInputStream(bytes.inputStream()).readBytes().toString(Charsets.UTF_8)
+                bytes.firstOrNull() == '<'.code.toByte() ->
+                    String(bytes, Charsets.UTF_8)
+                else -> {
+                    val inflater = Inflater(true)
+                    try {
+                        InflaterInputStream(bytes.inputStream(), inflater).readBytes()
+                            .toString(Charsets.UTF_8)
+                    } finally {
+                        inflater.end()
+                    }
+                }
+            }
+        }
+    }
 
     /**
      * UP 主空间投稿（App 端 `x/v2/space/archive/cursor`）。

@@ -260,4 +260,8 @@
     <string name="anime_dl_no_file">File missing or deleted</string>
     <string name="anime_dl_open_failed">No app can open this video</string>
     <string name="anime_dl_count">%1$d download task(s)</string>
+    <string name="anime_player_fullscreen">Fullscreen</string>
+    <string name="anime_player_exit_fullscreen">Exit fullscreen</string>
+    <string name="anime_player_danmaku">Danmaku</string>
+    <string name="anime_player_danmaku_none">No Bilibili danmaku found</string>
 </resources>
