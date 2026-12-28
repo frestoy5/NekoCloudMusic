@@ -205,6 +205,33 @@ data class BiliDynamicPage(
     val offset: String,
     val hasMore: Boolean,
 )
+/** 关注列表里的用户（B 站关系列表）。 */
+data class BiliRelationUser(
+    val mid: Long,
+    val name: String,
+    val face: String,
+    val sign: String = "",
+)
+
+/** 一页关注 / 粉丝列表。 */
+data class BiliRelationPage(
+    val items: List<BiliRelationUser>,
+    val total: Int,
+    val hasMore: Boolean,
+)
+
+/** 已关注且正在直播的主播。 */
+data class BiliLiveFollow(
+    val roomId: Long,
+    val uid: Long,
+    val name: String,
+    val title: String,
+    val face: String = "",
+    val cover: String = "",
+    val area: String = "",
+    val online: Long = 0L,
+    val textSmall: String = "",
+)
 
 /**
  * 一键四连的一步结果。[name] 是步骤名，[message] 是失败原因（成功为空）。
@@ -594,6 +621,10 @@ class BiliClient {
 
         const val CARD_URL = "https://api.bilibili.com/x/web-interface/card"
         const val RELATION_STAT_URL = "https://api.bilibili.com/x/relation/stat"
+        const val RELATION_FOLLOWINGS_URL = "https://api.bilibili.com/x/relation/followings"
+        const val RELATION_FOLLOWERS_URL = "https://api.bilibili.com/x/relation/followers"
+        const val RELATION_FANS_URL = "https://api.bilibili.com/x/relation/fans"
+        const val LIVE_FOLLOWING_URL = "https://api.live.bilibili.com/xlive/web-ucenter/v1/xfetter/GetWebList"
         const val SPACE_URL = "https://app.bilibili.com/x/v2/space"
         const val UP_CONTENTS_URL =
             "https://api.bilibili.com/x/polymer/web-space/seasons_series_list"
@@ -2824,6 +2855,75 @@ class BiliClient {
      * 常见的 `xlive/web-room/v1/index/getInfoByUser` 要登录（实测回 -101 账号未登录），
      * 这个批量接口免登录也免签名，单个 mid 一样能查；该用户没有直播间时返回 null。
      */
+    /** 当前账号关注且正在直播的主播（B 站网页版关注直播列表）。 */
+    suspend fun followingLive(): List<BiliLiveFollow> = withContext(Dispatchers.IO) {
+        if (!isLoggedIn()) throw BiliException(AppLocale.string(R.string.bili_up_login_needed))
+        val root = getJson(LIVE_FOLLOWING_URL, mapOf("hit_ab" to "true"))
+        val data = root.requireData("live/following")
+        val arr = data.optJSONArray("rooms") ?: data.optJSONArray("list") ?: JSONArray()
+        buildList {
+            for (i in 0 until arr.length()) {
+                val room = arr.optJSONObject(i) ?: continue
+                val roomId = room.optLong("room_id", room.optLong("roomid", 0L))
+                if (roomId <= 0L) continue
+                if (room.has("live_status") && room.optInt("live_status") != 1) continue
+                add(
+                    BiliLiveFollow(
+                        roomId = roomId,
+                        uid = room.optLong("uid"),
+                        name = room.optString("uname").ifBlank { room.optString("name") },
+                        title = room.optString("title"),
+                        face = httpsUrl(room.optString("face").ifBlank { room.optString("user_cover") }),
+                        cover = httpsUrl(room.optString("room_cover").ifBlank { room.optString("cover") }),
+                        area = room.optString("area_name_v2").ifBlank { room.optString("area_name") },
+                        online = room.optLong("online", room.optLong("num", 0L)),
+                        textSmall = room.optString("text_small"),
+                    ),
+                )
+            }
+        }
+    }
+
+    /**
+     * 用户关系列表：关注 / 粉丝。
+     * 粉丝优先走新接口 `x/relation/fans`，旧接口 `/followers` 作为兜底。
+     */
+    suspend fun relationUsers(vmid: Long, followers: Boolean, page: Int = 1): BiliRelationPage =
+        withContext(Dispatchers.IO) {
+            if (!isLoggedIn()) throw BiliException(AppLocale.string(R.string.bili_up_login_needed))
+            val params = mapOf(
+                "vmid" to vmid.toString(),
+                "pn" to page.toString(),
+                "ps" to "50",
+            )
+            val data = if (followers) {
+                runCatching {
+                    getJson(RELATION_FANS_URL, params).requireData("relation/fans")
+                }.getOrElse {
+                    getJson(RELATION_FOLLOWERS_URL, params).requireData("relation/followers")
+                }
+            } else {
+                getJson(RELATION_FOLLOWINGS_URL, params).requireData("relation/followings")
+            }
+            val arr = data.optJSONArray("list") ?: JSONArray()
+            val items = (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val userMid = o.optLong("mid")
+                if (userMid <= 0L) null else BiliRelationUser(
+                    mid = userMid,
+                    name = o.optString("uname").ifBlank { o.optString("name") },
+                    face = httpsUrl(o.optString("face")),
+                    sign = o.optString("sign"),
+                )
+            }
+            val total = data.optInt("total", items.size)
+            BiliRelationPage(
+                items = items,
+                total = total,
+                hasMore = items.isNotEmpty() && page * 50 < total,
+            )
+        }
+
     suspend fun liveBrief(mid: Long): BiliLiveBrief? = withContext(Dispatchers.IO) {
         val data = getJson(
             LIVE_STATUS_BY_UIDS,

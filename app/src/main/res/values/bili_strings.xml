@@ -261,4 +261,12 @@
     <string name="bili_up_tab_home">主页</string>
     <string name="bili_up_home_videos">代表作</string>
     <string name="bili_up_home_feed">最新动态</string>
+    <string name="bili_dyn_tab_follow">关注</string>
+    <string name="bili_dyn_tab_live">直播</string>
+    <string name="bili_dyn_live_empty">关注的主播暂未开播</string>
+    <string name="bili_relation_login_title">登录 B 站查看关注和粉丝</string>
+    <string name="bili_relation_login_desc">B 站只对登录用户开放关系列表</string>
+    <string name="bili_relation_title_following">关注</string>
+    <string name="bili_relation_title_followers">粉丝</string>
+    <string name="bili_relation_empty">暂无用户</string>
 </resources>

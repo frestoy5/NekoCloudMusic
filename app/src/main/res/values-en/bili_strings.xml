@@ -261,4 +261,12 @@
     <string name="bili_up_tab_home">Home</string>
     <string name="bili_up_home_videos">Highlights</string>
     <string name="bili_up_home_feed">Latest posts</string>
+    <string name="bili_dyn_tab_follow">Following</string>
+    <string name="bili_dyn_tab_live">Live</string>
+    <string name="bili_dyn_live_empty">No followed streamers are live</string>
+    <string name="bili_relation_login_title">Sign in to Bilibili to see following and followers</string>
+    <string name="bili_relation_login_desc">Bilibili only exposes relationship lists to signed-in users</string>
+    <string name="bili_relation_title_following">Following</string>
+    <string name="bili_relation_title_followers">Followers</string>
+    <string name="bili_relation_empty">No users</string>
 </resources>

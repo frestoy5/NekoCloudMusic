@@ -27,6 +27,8 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Card
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -61,6 +63,7 @@ import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.BiliDynamicItem
+import top.aryun.cloudmusic.core.net.BiliLiveFollow
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.BiliDynamicCard
 import top.aryun.cloudmusic.ui.components.LoginPromptCard
@@ -81,6 +84,10 @@ fun DynamicsScreen(nav: NavController) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var refreshTick by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableIntStateOf(0) }
+    var liveRooms by remember { mutableStateOf<List<BiliLiveFollow>>(emptyList()) }
+    var liveLoading by remember { mutableStateOf(false) }
+    var liveError by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
 
     suspend fun load(nextOffset: String, append: Boolean) {
@@ -103,6 +110,19 @@ fun DynamicsScreen(nav: NavController) {
                 error = it.message ?: context.getString(R.string.bili_up_load_fail)
             }
         loading = false
+    }
+
+    suspend fun loadLive() {
+        if (liveLoading) return
+        if (!BiliApi.isLoggedIn) return
+        liveLoading = true
+        runCatching { BiliApi.followingLive() }
+            .onSuccess {
+                liveRooms = it
+                liveError = null
+            }
+            .onFailure { liveError = it.message ?: context.getString(R.string.bili_up_load_fail) }
+        liveLoading = false
     }
 
     // 从登录页回来时，页面可能还在返回栈里；重新读一次登录态并自动补拉。
@@ -133,6 +153,14 @@ fun DynamicsScreen(nav: NavController) {
         }
     }
 
+    LaunchedEffect(tab, loggedIn, refreshTick) {
+        if (tab == 1 && loggedIn) {
+            liveRooms = emptyList()
+            liveError = null
+            loadLive()
+        }
+    }
+
     val shouldLoadMore by remember {
         derivedStateOf {
             val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -140,7 +168,7 @@ fun DynamicsScreen(nav: NavController) {
         }
     }
     LaunchedEffect(shouldLoadMore, loggedIn) {
-        if (shouldLoadMore && loggedIn && hasMore && items.isNotEmpty() && !loading) {
+        if (tab == 0 && shouldLoadMore && loggedIn && hasMore && items.isNotEmpty() && !loading) {
             load(offset, append = true)
         }
     }
@@ -178,6 +206,19 @@ fun DynamicsScreen(nav: NavController) {
             }
         }
 
+        TabRow(selectedTabIndex = tab) {
+            Tab(
+                selected = tab == 0,
+                onClick = { tab = 0 },
+                text = { Text(stringResource(R.string.bili_dyn_tab_follow)) },
+            )
+            Tab(
+                selected = tab == 1,
+                onClick = { tab = 1 },
+                text = { Text(stringResource(R.string.bili_dyn_tab_live)) },
+            )
+        }
+
         if (!loggedIn) {
             Box(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 28.dp),
@@ -193,6 +234,17 @@ fun DynamicsScreen(nav: NavController) {
                     },
                 )
             }
+            return@Column
+        }
+
+        if (tab == 1) {
+            FollowLiveList(
+                rooms = liveRooms,
+                loading = liveLoading,
+                error = liveError,
+                onRetry = { refreshTick++ },
+                nav = nav,
+            )
             return@Column
         }
 
@@ -245,6 +297,128 @@ fun DynamicsScreen(nav: NavController) {
                 item {
                     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/** 动态页的「直播」页：当前关注中正在开播的主播。 */
+@Composable
+private fun FollowLiveList(
+    rooms: List<BiliLiveFollow>,
+    loading: Boolean,
+    error: String?,
+    onRetry: () -> Unit,
+    nav: NavController,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 220.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (loading && rooms.isEmpty()) {
+            item {
+                Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                }
+            }
+        }
+        if (error != null && rooms.isEmpty()) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        error,
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    TextButton(onClick = onRetry) { Text(stringResource(R.string.bili_retry)) }
+                }
+            }
+        }
+        if (!loading && error == null && rooms.isEmpty()) {
+            item {
+                Text(
+                    stringResource(R.string.bili_dyn_live_empty),
+                    Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(rooms, key = { it.roomId }) { room ->
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { nav.navigate(Routes.liveRoom(room.roomId)) },
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    AsyncImage(
+                        model = room.face.ifBlank { room.cover },
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(54.dp).clip(CircleShape),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                room.name.ifBlank { stringResource(R.string.bili_up_default_name) },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                stringResource(R.string.live_on_air),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        Text(
+                            room.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (room.area.isNotBlank()) {
+                                Text(
+                                    room.area,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            val watchers = room.textSmall.ifBlank {
+                                if (room.online > 0L) {
+                                    stringResource(R.string.live_watchers, formatCount(room.online))
+                                } else {
+                                    ""
+                                }
+                            }
+                            if (watchers.isNotBlank()) {
+                                Text(
+                                    watchers,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
             }

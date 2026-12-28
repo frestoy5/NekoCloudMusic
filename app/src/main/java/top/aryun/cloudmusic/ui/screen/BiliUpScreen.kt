@@ -351,8 +351,11 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                     }
                 },
                 onLiveClick = { brief -> liveRoomId = brief.roomId },
-                onPrivacyClick = {
-                    Toast.makeText(context, R.string.bili_up_privacy, Toast.LENGTH_SHORT).show()
+                onOpenFollowing = {
+                    uid?.let { nav.navigate(Routes.biliRelation(it, followers = false)) }
+                },
+                onOpenFollowers = {
+                    uid?.let { nav.navigate(Routes.biliRelation(it, followers = true)) }
                 },
                 onPrivateMessage = {
                     if (!BiliApi.isLoggedIn) {
@@ -464,7 +467,8 @@ private fun UpProfileCard(
     isSelf: Boolean,
     onToggleFollow: () -> Unit,
     onLiveClick: (BiliLiveBrief) -> Unit,
-    onPrivacyClick: () -> Unit,
+    onOpenFollowing: () -> Unit,
+    onOpenFollowers: () -> Unit,
     onPrivateMessage: () -> Unit,
     onOpenInBili: () -> Unit,
     onOpenCharging: () -> Unit,
@@ -595,13 +599,13 @@ private fun UpProfileCard(
                     StatItem(
                         label = stringResource(R.string.bili_stat_following),
                         value = card.following,
-                        onClick = onPrivacyClick,
+                        onClick = onOpenFollowing,
                         modifier = Modifier.weight(1f),
                     )
                     StatItem(
                         label = stringResource(R.string.bili_stat_follower),
                         value = card.follower,
-                        onClick = onPrivacyClick,
+                        onClick = onOpenFollowers,
                         modifier = Modifier.weight(1f),
                     )
                     StatItem(

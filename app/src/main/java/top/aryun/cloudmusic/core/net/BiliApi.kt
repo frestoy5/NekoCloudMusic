@@ -128,6 +128,16 @@ object BiliApi {
     suspend fun followingDynamics(offset: String = ""): BiliDynamicPage =
         client.followingDynamics(offset)
 
+    /** 当前账号关注中、正在直播的主播（网页版关注直播列表）。 */
+    suspend fun followingLive(): List<BiliLiveFollow> = client.followingLive()
+
+    /** 用户关系列表：关注 / 粉丝。B 站只对登录用户返回明细。 */
+    suspend fun relationUsers(
+        vmid: Long,
+        followers: Boolean,
+        page: Int = 1,
+    ): BiliRelationPage = client.relationUsers(vmid, followers, page)
+
     /**
      * UP 主动态流一页。[offset] 是上一页返回的游标，首页传空串。
      * 视频动态带 bvid，可在页内播放。

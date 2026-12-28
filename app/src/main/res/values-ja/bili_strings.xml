@@ -260,4 +260,12 @@
     <string name="bili_up_tab_home">ホーム</string>
     <string name="bili_up_home_videos">代表作品</string>
     <string name="bili_up_home_feed">最新の動態</string>
+    <string name="bili_dyn_tab_follow">フォロー中</string>
+    <string name="bili_dyn_tab_live">ライブ</string>
+    <string name="bili_dyn_live_empty">フォロー中の配信者は現在オフラインです</string>
+    <string name="bili_relation_login_title">bilibili にログインしてフォローとファンを表示</string>
+    <string name="bili_relation_login_desc">bilibili はログインユーザーにのみ関係リストを公開します</string>
+    <string name="bili_relation_title_following">フォロー中</string>
+    <string name="bili_relation_title_followers">ファン</string>
+    <string name="bili_relation_empty">ユーザーはいません</string>
 </resources>

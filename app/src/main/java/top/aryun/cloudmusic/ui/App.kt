@@ -88,6 +88,7 @@ import top.aryun.cloudmusic.ui.screen.AudioEffectsScreen
 import top.aryun.cloudmusic.ui.screen.ArtistScreen
 import top.aryun.cloudmusic.ui.screen.BiliCommentScreen
 import top.aryun.cloudmusic.ui.screen.BangumiDetailScreen
+import top.aryun.cloudmusic.ui.screen.BiliRelationScreen
 import top.aryun.cloudmusic.ui.screen.BiliUpScreen
 import top.aryun.cloudmusic.ui.screen.BiliVideoScreen
 import top.aryun.cloudmusic.ui.screen.CommentScreen
@@ -151,6 +152,11 @@ object Routes {
     /** B 站 UP 主主页（应用内）：biliUp/{mid}。 */
     const val BILI_UP = "biliUp/{mid}"
     fun biliUp(mid: String) = "biliUp/$mid"
+
+    /** B 站关注 / 粉丝列表：biliRelation/{mid}/{type}。 */
+    const val BILI_RELATION = "biliRelation/{mid}/{type}"
+    fun biliRelation(mid: Long, followers: Boolean) =
+        "biliRelation/$mid/${if (followers) "followers" else "following"}"
 
     /** B 站直播间（应用内）：liveRoom/{roomId}。 */
     const val LIVE_ROOM = "liveRoom/{roomId}"
@@ -552,6 +558,19 @@ fun App() {
                 BiliUpScreen(
                     nav = nav,
                     mid = entry.arguments?.getString("mid").orEmpty(),
+                )
+            }
+            composable(
+                route = Routes.BILI_RELATION,
+                arguments = listOf(
+                    navArgument("mid") { type = NavType.LongType },
+                    navArgument("type") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                BiliRelationScreen(
+                    nav = nav,
+                    mid = entry.arguments?.getLong("mid") ?: 0L,
+                    followers = entry.arguments?.getString("type") == "followers",
                 )
             }
             composable(
