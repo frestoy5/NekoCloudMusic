@@ -42,7 +42,7 @@
     <!-- Search button (right of the input) and search history -->
     <string name="srch_action">Search</string>
     <string name="srch_history">Search history</string>
-    <string name="home_qq_playlists">QQ Music playlists</string>
+    <string name="home_qq_playlists">QQ Music recommendations</string>
     <string name="srch_history_clear">Clear</string>
 
     <!-- Artist (Artist.kt) -->

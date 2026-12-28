@@ -104,17 +104,9 @@ fun HomeScreen(nav: NavController) {
             val p = async {
                 runCatching { NeteaseApi.recommendedPlaylists(limit = 10) }.getOrDefault(emptyList())
             }
-            // 已登录优先读 QQ 个人歌单；未登录或读不到时回退公开推荐
+            // 首页只展示 QQ 音乐推荐歌单；账号自己的歌单留在「历史 → QQ 音乐」
             val q = async {
-                runCatching {
-                    if (AppGraph.store.isLoggedIn(Source.QQ)) {
-                        QQApi.userPlaylists().ifEmpty {
-                            QQApi.recommendedPlaylists(limit = 10)
-                        }
-                    } else {
-                        QQApi.recommendedPlaylists(limit = 10)
-                    }
-                }.getOrDefault(emptyList())
+                runCatching { QQApi.recommendedPlaylists(limit = 10) }.getOrDefault(emptyList())
             }
             // 直播是可失败的一块：拿不到就整块不显示，不拖累其它几块
             val l = async {
