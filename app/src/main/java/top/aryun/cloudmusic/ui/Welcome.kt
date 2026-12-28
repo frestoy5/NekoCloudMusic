@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,6 +58,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
@@ -74,6 +76,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
+import top.aryun.cloudmusic.BuildConfig
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.ui.components.labelText
@@ -126,8 +129,28 @@ fun WelcomeScreen(onDone: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Image(
+                painter = painterResource(R.drawable.welcome_icon),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(32.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text(
+                    "YueFanBox",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "v${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.weight(1f))
             TextButton(onClick = finish) {
                 Text(stringResource(R.string.welcome_skip))
             }
@@ -144,46 +167,58 @@ fun WelcomeScreen(onDone: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 28.dp),
-            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            repeat(WELCOME_PAGES) { index ->
-                Box(
-                    Modifier
-                        .padding(horizontal = 4.dp)
-                        .size(if (index == pagerState.currentPage) 9.dp else 7.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (index == pagerState.currentPage) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outlineVariant,
-                        ),
-                )
-            }
+            LinearProgressIndicator(
+                progress = { (pagerState.currentPage + 1).toFloat() / WELCOME_PAGES },
+                modifier = Modifier.weight(1f),
+                strokeCap = StrokeCap.Round,
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "${pagerState.currentPage + 1} / $WELCOME_PAGES",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Spacer(Modifier.height(18.dp))
-        Button(
-            onClick = {
-                if (pagerState.currentPage == WELCOME_PAGES - 1) {
-                    finishing = true
-                } else {
-                    scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-                }
-            },
-            interactionSource = interactionSource,
-            modifier = Modifier
+        Row(
+            Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 28.dp)
-                .graphicsLayer {
-                    scaleX = buttonScale
-                    scaleY = buttonScale
-                },
+                .padding(horizontal = 28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                stringResource(
-                    if (pagerState.currentPage == WELCOME_PAGES - 1) R.string.welcome_start
-                    else R.string.welcome_next,
-                ),
-            )
+            if (pagerState.currentPage > 0) {
+                TextButton(onClick = {
+                    scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                }) {
+                    Text(stringResource(R.string.welcome_prev))
+                }
+            }
+            Button(
+                onClick = {
+                    if (pagerState.currentPage == WELCOME_PAGES - 1) {
+                        finishing = true
+                    } else {
+                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                    }
+                },
+                interactionSource = interactionSource,
+                modifier = Modifier
+                    .weight(1f)
+                    .graphicsLayer {
+                        scaleX = buttonScale
+                        scaleY = buttonScale
+                    },
+            ) {
+                Text(
+                    stringResource(
+                        if (pagerState.currentPage == WELCOME_PAGES - 1) R.string.welcome_start
+                        else R.string.welcome_next,
+                    ),
+                )
+            }
         }
         Spacer(Modifier.height(28.dp))
     }

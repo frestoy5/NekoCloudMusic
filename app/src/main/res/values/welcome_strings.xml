@@ -3,10 +3,11 @@
     <string name="welcome_skip">跳过</string>
     <string name="welcome_next">下一步</string>
     <string name="welcome_start">开始使用</string>
-    <string name="welcome_page1_title">欢迎使用 YuefanBox</string>
+    <string name="welcome_page1_title">欢迎使用 YueFanBox</string>
     <string name="welcome_page1_desc">听见，就是道理。\n一个应用，听遍你喜欢的音乐。</string>
     <string name="welcome_page2_title">多源音乐，一处畅听</string>
     <string name="welcome_page2_desc">登录常用账号，跨源搜索、播放和收藏，还能一起听。</string>
     <string name="welcome_page3_title">开始你的音乐之旅</string>
     <string name="welcome_page3_desc">每日推荐、评论互动、酷狗概念版会员和跨源畅听都已准备好。\n登录入口在「设置 → 账号」。</string>
+    <string name="welcome_prev">上一步</string>
 </resources>

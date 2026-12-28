@@ -3,10 +3,11 @@
     <string name="welcome_skip">Skip</string>
     <string name="welcome_next">Next</string>
     <string name="welcome_start">Get started</string>
-    <string name="welcome_page1_title">Welcome to YuefanBox</string>
+    <string name="welcome_page1_title">Welcome to YueFanBox</string>
     <string name="welcome_page1_desc">Your music, your way.\nOne app for everything you love to listen to.</string>
     <string name="welcome_page2_title">All your music in one place</string>
     <string name="welcome_page2_desc">Sign in to your accounts to search, play and save across sources, and listen together.</string>
     <string name="welcome_page3_title">Start your music journey</string>
     <string name="welcome_page3_desc">Daily picks, comments, Kugou Concept membership and cross-source playback are ready.\nSign in from Settings → Accounts.</string>
+    <string name="welcome_prev">Back</string>
 </resources>
