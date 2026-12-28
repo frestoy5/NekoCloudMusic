@@ -314,4 +314,5 @@
     <string name="set_floating_lyric_reset_position">Reset floating lyric position</string>
     <string name="set_nav_hide_anime">Hide anime</string>
     <string name="set_nav_hide_anime_desc">Hide Anime from the bottom navigation</string>
+    <string name="set_about_qq_group">Bug report QQ group</string>
 </resources>

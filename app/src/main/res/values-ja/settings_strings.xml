@@ -314,4 +314,5 @@
     <string name="set_floating_lyric_reset_position">フローティング歌詞の位置をリセット</string>
     <string name="set_nav_hide_anime">アニメを隠す</string>
     <string name="set_nav_hide_anime_desc">下部ナビの「アニメ」を隠す</string>
+    <string name="set_about_qq_group">バグ報告 QQ グループ</string>
 </resources>

@@ -33,14 +33,14 @@ import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.ui.theme.AppTheme
 
 /**
- * 启动动画：透明背景的动漫图 + 可自定义背景颜色/透明度。
+ * 启动动画：透明背景的动漫图 + 主题背景/可调透明度。
  * 叠在主界面之上，透明度小于 1 时能看到后面的页面；点击可跳过。
  */
 @Composable
 fun LaunchSplashScreen(onFinished: () -> Unit) {
     val store = AppGraph.store
     val themeBackground = androidx.compose.material3.MaterialTheme.colorScheme.background
-    val background = launchColor(store.launchBackgroundColor, themeBackground)
+    val background = themeBackground
     val backgroundAlpha = store.launchBackgroundAlpha
     val durationMs = store.launchDurationMs
 

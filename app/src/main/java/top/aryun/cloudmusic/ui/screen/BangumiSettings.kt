@@ -75,7 +75,6 @@ private enum class BangumiPage(
     RULES(R.string.bangumi_settings_rules_title, R.string.bangumi_settings_rules_desc, Icons.Outlined.Extension),
     DOWNLOAD(R.string.bangumi_settings_download_title, R.string.bangumi_settings_download_desc, Icons.Outlined.Download),
     APPEARANCE(R.string.bangumi_settings_appearance_title, R.string.bangumi_settings_appearance_desc, Icons.Outlined.Palette),
-    INTERFACE(R.string.bangumi_settings_interface_title, R.string.bangumi_settings_interface_desc, Icons.Outlined.Pages),
     SYNC(R.string.bangumi_settings_sync_title, R.string.bangumi_settings_sync_desc, Icons.Outlined.Cloud),
     NETWORK(R.string.bangumi_settings_network_title, R.string.bangumi_settings_network_desc, Icons.Outlined.Language),
     STORAGE(R.string.bangumi_settings_storage_title, R.string.bangumi_settings_storage_desc, Icons.Outlined.Storage),
@@ -86,7 +85,7 @@ private data class BangumiPageGroup(val title: Int, val pages: List<BangumiPage>
 private val bangumiPageGroups = listOf(
     BangumiPageGroup(R.string.bangumi_settings_group_play, listOf(BangumiPage.PLAY, BangumiPage.DANMAKU, BangumiPage.CONTROLS)),
     BangumiPageGroup(R.string.bangumi_settings_group_resource, listOf(BangumiPage.RULES, BangumiPage.DOWNLOAD)),
-    BangumiPageGroup(R.string.bangumi_settings_group_app, listOf(BangumiPage.APPEARANCE, BangumiPage.INTERFACE, BangumiPage.SYNC, BangumiPage.NETWORK)),
+    BangumiPageGroup(R.string.bangumi_settings_group_app, listOf(BangumiPage.APPEARANCE, BangumiPage.SYNC, BangumiPage.NETWORK)),
     BangumiPageGroup(R.string.bangumi_settings_group_other, listOf(BangumiPage.STORAGE)),
 )
 
@@ -151,7 +150,6 @@ fun BangumiSettingsSection() {
                 BangumiPage.RULES -> RuleSettings()
                 BangumiPage.DOWNLOAD -> DownloadSettings()
                 BangumiPage.APPEARANCE -> AppearanceSettings()
-                BangumiPage.INTERFACE -> InterfaceSettings()
                 BangumiPage.SYNC -> SyncSettings()
                 BangumiPage.NETWORK -> NetworkSettingsPage()
                 BangumiPage.STORAGE -> StorageSettings()
@@ -490,24 +488,6 @@ private fun AppearanceSettings() {
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun InterfaceSettings() {
-    val store = AppGraph.bangumiStore
-    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
-    val openOnStart = remember(settingsRev) { store.openAnimeOnStart }
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SwitchRow(
-                title = R.string.bangumi_settings_open_on_start,
-                desc = R.string.bangumi_settings_open_on_start_desc,
-                checked = openOnStart,
-                textColor = textColor,
-            ) { store.openAnimeOnStart = it }
         }
     }
 }

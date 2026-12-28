@@ -106,7 +106,7 @@ class BangumiStore(context: Context) {
         set(value) = setting { putBoolean("long_press_speed", value) }
 
     var wifiOnlyDownload: Boolean
-        get() = prefs.getBoolean("wifi_only_download", true)
+        get() = prefs.getBoolean("wifi_only_download", false)
         set(value) = setting { putBoolean("wifi_only_download", value) }
 
     var downloadThreads: Int

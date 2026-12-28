@@ -8,9 +8,17 @@ import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -41,6 +49,8 @@ import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CardGiftcard
@@ -135,17 +145,6 @@ private val appearances = listOf(
     Appearance(AppTheme.SYSTEM, R.string.lang_follow_system),
     Appearance(AppTheme.LIGHT, R.string.set_theme_light),
     Appearance(AppTheme.DARK, R.string.set_theme_dark),
-)
-
-private data class LaunchColor(val id: String, @StringRes val label: Int)
-
-private val launchColorOptions = listOf(
-    LaunchColor("theme", R.string.set_launch_color_theme),
-    LaunchColor("#000000", R.string.set_launch_color_black),
-    LaunchColor("#FFFFFF", R.string.set_launch_color_white),
-    LaunchColor("#FFB6D9", R.string.set_launch_color_pink),
-    LaunchColor("#E8D8FF", R.string.set_launch_color_lavender),
-    LaunchColor("#B7E8FF", R.string.set_launch_color_sky),
 )
 
 /** 播放页样式：id 与 SessionStore.playerStyle 一致。 */
@@ -284,31 +283,52 @@ private val settingsGroupTitles = listOf(
 @Composable
 fun SettingsScreen(nav: NavController, initialSection: String? = null) {
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    val latestUpdate by UpdateChecker.available.collectAsStateWithLifecycle()
 
     // 存 name 而不是枚举本身，rememberSaveable 对枚举的可保存性没有保证
     var sectionName by rememberSaveable { mutableStateOf<String?>(initialSection) }
     val section = sectionName?.let { name -> SettingSection.values().firstOrNull { it.name == name } }
 
-    if (section == null) {
-        SettingsScaffold(topBar = { SettingsTitleBar(textColor, stringResource(R.string.set_settings_title)) }) {
-            settingsGroups.forEachIndexed { index, group ->
-                GroupTitle(stringResource(settingsGroupTitles[index]))
-                SettingsGroupCard(Modifier.padding(horizontal = 16.dp)) {
-                    group.forEachIndexed { i, s ->
-                        SettingsNavRow(s, textColor) { sectionName = s.name }
-                        if (i != group.lastIndex) GroupDivider()
+    // 子页不是独立 nav 目的地；系统返回先回到设置总览，而不是直接退回首页。
+    BackHandler(enabled = section != null) { sectionName = null }
+
+    AnimatedContent(
+        targetState = section,
+        transitionSpec = {
+            (slideInHorizontally { it / 4 } + fadeIn(tween(180))) togetherWith
+                (slideOutHorizontally { -it / 4 } + fadeOut(tween(120)))
+        },
+        label = "settingsSection",
+    ) { targetSection ->
+        if (targetSection == null) {
+            SettingsScaffold(topBar = { SettingsTitleBar(textColor, stringResource(R.string.set_settings_title)) }) {
+                settingsGroups.forEachIndexed { index, group ->
+                    GroupTitle(stringResource(settingsGroupTitles[index]))
+                    SettingsGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                        group.forEachIndexed { i, s ->
+                            SettingsNavRow(
+                                section = s,
+                                textColor = textColor,
+                                badge = if (s == SettingSection.ABOUT && latestUpdate != null) {
+                                    stringResource(R.string.home_update_available)
+                                } else {
+                                    null
+                                },
+                            ) { sectionName = s.name }
+                            if (i != group.lastIndex) GroupDivider()
+                        }
                     }
+                    if (index != settingsGroups.lastIndex) Spacer(Modifier.height(14.dp))
                 }
-                if (index != settingsGroups.lastIndex) Spacer(Modifier.height(14.dp))
             }
+        } else {
+            SettingsDetail(
+                section = targetSection,
+                onBack = { sectionName = null },
+                nav = nav,
+                textColor = textColor,
+            )
         }
-    } else {
-        SettingsDetail(
-            section = section,
-            onBack = { sectionName = null },
-            nav = nav,
-            textColor = textColor,
-        )
     }
 }
 
@@ -400,6 +420,7 @@ internal fun GroupDivider() {
 private fun SettingsNavRow(
     section: SettingSection,
     textColor: Color,
+    badge: String? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -433,6 +454,14 @@ private fun SettingsNavRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (!badge.isNullOrBlank()) {
+            Text(
+                badge,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.error,
             )
         }
         Icon(
@@ -525,12 +554,8 @@ private fun ThemeSection() {
     var playerCoverAnimation by remember { mutableStateOf(store.playerCoverAnimation) }
     var playerBackdropBlur by remember { mutableStateOf(store.playerBackdropBlur) }
     var launchEnabled by remember { mutableStateOf(store.launchAnimationEnabled) }
-    var launchColor by remember { mutableStateOf(store.launchBackgroundColor) }
     var launchAlpha by remember { mutableStateOf(store.launchBackgroundAlpha) }
     var launchDuration by remember { mutableStateOf(store.launchDurationMs) }
-    var launchHex by remember {
-        mutableStateOf(store.launchBackgroundColor.takeIf { it != "theme" } ?: "")
-    }
 
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
@@ -723,60 +748,6 @@ private fun ThemeSection() {
                 },
             )
             GroupDivider()
-            Text(
-                stringResource(R.string.set_launch_background),
-                Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = textColor,
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                launchColorOptions.forEach { option ->
-                    FilterChip(
-                        selected = launchColor == option.id,
-                        onClick = {
-                            launchColor = option.id
-                            store.launchBackgroundColor = option.id
-                            if (option.id != "theme") launchHex = option.id
-                        },
-                        label = { Text(stringResource(option.label), color = textColor) },
-                    )
-                }
-            }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = launchHex,
-                    onValueChange = { launchHex = it.take(7) },
-                    modifier = Modifier.weight(1f),
-                    label = { Text(stringResource(R.string.set_launch_custom_color)) },
-                    placeholder = { Text(stringResource(R.string.set_launch_custom_hint)) },
-                    singleLine = true,
-                )
-                TextButton(onClick = {
-                    val value = launchHex.trim()
-                    if (Regex("#[0-9a-fA-F]{6}").matches(value)) {
-                        launchColor = value
-                        store.launchBackgroundColor = value
-                    } else {
-                        Toast.makeText(
-                            context,
-                            R.string.set_launch_invalid_color,
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                }) { Text(stringResource(R.string.set_launch_apply_color), color = textColor) }
-            }
             SectionIntro(
                 stringResource(R.string.set_launch_alpha),
                 stringResource(R.string.set_launch_alpha_desc),
@@ -2014,6 +1985,7 @@ private fun AboutSection() {
     val context = LocalContext.current
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     val scope = rememberCoroutineScope()
+    val latestUpdate by UpdateChecker.available.collectAsStateWithLifecycle()
 
     // 版本更新内容：每次进「关于」都自动弹一次，不给「不再提示」
     var showChangelog by remember { mutableStateOf(true) }
@@ -2028,6 +2000,43 @@ private fun AboutSection() {
             onNever = { manualRelease = null },
             isAuto = false,
         )
+    }
+
+    if (latestUpdate != null) {
+        SettingsGroupCard {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { manualRelease = latestUpdate }
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    Icons.Filled.NewReleases,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.home_update_available),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        "v${latestUpdate?.version.orEmpty()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 
     // 版本号末尾的 beta 之类标记单独排成斜体，正文部分保持常规字重
@@ -2159,9 +2168,17 @@ private fun AboutSection() {
             GroupDivider()
             LinkCard(
                 icon = Icons.Outlined.PlayCircle,
-                title = "UP主:猫羽圆圆",
+                title = "UP主:幻月花之音",
                 desc = "b23.tv/YU6ge0n",
                 url = VIDEO_URL,
+                context = context,
+            )
+            GroupDivider()
+            LinkCard(
+                icon = Icons.Filled.Group,
+                title = stringResource(R.string.set_about_qq_group),
+                desc = "qm.qq.com/q/RBeQ7bQ1Co",
+                url = "https://qm.qq.com/q/RBeQ7bQ1Co",
                 context = context,
             )
         }

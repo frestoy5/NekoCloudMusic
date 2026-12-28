@@ -11,6 +11,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -76,6 +79,11 @@ object UpdateChecker {
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    private val _available = MutableStateFlow<UpdateRelease?>(null)
+
+    /** 当前已检测到的新版本；首页/关于页据此显示红字提示。 */
+    val available: StateFlow<UpdateRelease?> = _available.asStateFlow()
+
     private val redirectClient = OkHttpClient.Builder()
         .followRedirects(false)
         .followSslRedirects(false)
@@ -95,8 +103,10 @@ object UpdateChecker {
         store.updateLastCheckMs = System.currentTimeMillis()
         if (release == null) return@withContext UpdateCheckOutcome.Failed
         if (isNewer(release.version, BuildConfig.VERSION_NAME)) {
+            _available.value = release
             UpdateCheckOutcome.Available(release)
         } else {
+            _available.value = null
             UpdateCheckOutcome.UpToDate
         }
     }

@@ -935,12 +935,12 @@ class SessionStore(context: Context) {
 
     /** 启动动画背景透明度：0 全透明，1 不透明。 */
     var launchBackgroundAlpha: Float
-        get() = prefs.getFloat(KEY_LAUNCH_ALPHA, 0.88f).coerceIn(0f, 1f)
+        get() = prefs.getFloat(KEY_LAUNCH_ALPHA, 1f).coerceIn(0f, 1f)
         set(value) = prefs.edit { putFloat(KEY_LAUNCH_ALPHA, value.coerceIn(0f, 1f)) }
 
     /** 启动动画时长（毫秒）。 */
     var launchDurationMs: Int
-        get() = prefs.getInt(KEY_LAUNCH_DURATION, 2200).coerceIn(LAUNCH_DURATION_MIN, LAUNCH_DURATION_MAX)
+        get() = prefs.getInt(KEY_LAUNCH_DURATION, 3000).coerceIn(LAUNCH_DURATION_MIN, LAUNCH_DURATION_MAX)
         set(value) = prefs.edit {
             putInt(KEY_LAUNCH_DURATION, value.coerceIn(LAUNCH_DURATION_MIN, LAUNCH_DURATION_MAX))
         }

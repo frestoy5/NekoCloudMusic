@@ -117,4 +117,5 @@
     <string name="pld_empty">这个歌单没有可播放的曲目</string>
     <string name="home_kuwo_playlists">酷我音乐推荐</string>
     <string name="home_migu_playlists">咪咕音乐推荐</string>
+    <string name="home_update_available">有新版本更新！</string>
 </resources>

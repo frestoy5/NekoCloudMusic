@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.async
@@ -63,6 +64,7 @@ import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NetworkStatus
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
+import top.aryun.cloudmusic.core.update.UpdateChecker
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.LiveRoomEntryDialog
@@ -77,6 +79,7 @@ private const val HOT_RANK_ID = "3778678"
 @Composable
 fun HomeScreen(nav: NavController) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val latestUpdate by UpdateChecker.available.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     var hots by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -163,10 +166,19 @@ fun HomeScreen(nav: NavController) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    stringResource(R.string.app_name),
+                    "YueFanBox",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                 )
+                if (latestUpdate != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.home_update_available),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFE53935),
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = {
                     nav.navigate(Routes.SETTINGS) { launchSingleTop = true }

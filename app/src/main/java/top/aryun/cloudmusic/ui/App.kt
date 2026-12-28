@@ -395,11 +395,7 @@ fun App() {
     }
     val visibleTopTabs = remember(navRevision) { topLevelTabs.filterNot { isTopTabHidden(it.route) } }
     val startDestination = remember {
-        if (AppGraph.bangumiStore.openAnimeOnStart && !isTopTabHidden(Routes.ANIME)) {
-            Routes.ANIME
-        } else {
-            topLevelTabs.firstOrNull { !isTopTabHidden(it.route) }?.route ?: Routes.HOME
-        }
+        topLevelTabs.firstOrNull { !isTopTabHidden(it.route) }?.route ?: Routes.HOME
     }
 
     val backStackEntry by nav.currentBackStackEntryAsState()
