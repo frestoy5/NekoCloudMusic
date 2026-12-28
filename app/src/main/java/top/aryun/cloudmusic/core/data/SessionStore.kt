@@ -100,6 +100,12 @@ class SessionStore(context: Context) {
         Source.BILIBILI -> !cookieMap(source)["SESSDATA"].isNullOrBlank()
         // YouTube 登录态在 YouTubeAuthRepository 的加密存储里，不落 SessionStore cookie。
         Source.YOUTUBE -> YouTubeApi.isLoggedIn()
+        Source.MIGU -> {
+            val c = cookieMap(source)
+            !c["pacmtoken"].isNullOrBlank() ||
+                !c["mg_auth_utoken"].isNullOrBlank() ||
+                !c["migu_music_token"].isNullOrBlank()
+        }
         // 本机音乐不需要任何登录态
         Source.LOCAL -> true
     }
@@ -843,6 +849,7 @@ class SessionStore(context: Context) {
             Source.KUGOU -> KEY_EFFECT_KUGOU
             Source.BILIBILI -> KEY_EFFECT_BILIBILI
             Source.YOUTUBE -> KEY_EFFECT_YOUTUBE
+            Source.MIGU -> KEY_EFFECT_MIGU
             Source.LOCAL -> KEY_EFFECT_LOCAL
         },
         audioEffect,
@@ -924,6 +931,7 @@ class SessionStore(context: Context) {
                     Source.KUGOU -> KEY_EFFECT_KUGOU
                     Source.BILIBILI -> KEY_EFFECT_BILIBILI
                     Source.YOUTUBE -> KEY_EFFECT_YOUTUBE
+                    Source.MIGU -> KEY_EFFECT_MIGU
                     Source.LOCAL -> KEY_EFFECT_LOCAL
                 },
                 enabled,
@@ -1168,6 +1176,7 @@ class SessionStore(context: Context) {
         private const val KEY_EFFECT_KUGOU = "effect_kugou"
         private const val KEY_EFFECT_BILIBILI = "effect_bilibili"
         private const val KEY_EFFECT_YOUTUBE = "effect_youtube"
+        private const val KEY_EFFECT_MIGU = "effect_migu"
         private const val KEY_EFFECT_LOCAL = "effect_local"
 
         private const val KEY_LAST_QUEUE = "last_queue"

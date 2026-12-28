@@ -9,6 +9,7 @@ import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KuwoApi
+import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
@@ -217,6 +218,7 @@ internal object CrossSourceMatch {
         }
 
         Source.KUWO -> emptyList()
+        Source.MIGU -> emptyList()
 
         Source.LOCAL -> emptyList()
     }
@@ -232,6 +234,7 @@ internal object CrossSourceMatch {
         Source.YOUTUBE -> YouTubeApi.searchSongs(query).items
         Source.QQ -> QQApi.searchSongs(query).items
         Source.KUWO -> KuwoApi.searchSongs(query).items
+        Source.MIGU -> MiguApi.searchSongs(query).items
         Source.LOCAL -> emptyList()
     }
 }

@@ -82,6 +82,7 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KuwoApi
+import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
@@ -158,7 +159,7 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
     var searching by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
-    val tabs = catalogTabs
+    val tabs = if (!allSources && source == Source.MIGU) catalogTabs.take(2) else catalogTabs
 
     LaunchedEffect(Unit) {
         val pending = SearchQueryBus.pending
@@ -209,6 +210,7 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                                     Source.KUGOU -> KugouApi.searchSongs(term).items
                                     Source.BILIBILI -> BiliApi.searchSongs(term).items
                                     Source.YOUTUBE -> YouTubeApi.searchSongs(term).items
+                                    Source.MIGU -> MiguApi.searchSongs(term).items
                                     // 本机音乐不参与网络搜索，这里只是让 when 覆盖到它
                                     Source.LOCAL -> emptyList<Song>()
                                 }
@@ -256,11 +258,17 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
     LaunchedEffect(submitted, tab, bangumiMode) {
         playlists = emptyList(); artists = emptyList(); albums = emptyList()
         error = null
-        if (bangumiMode || submitted.isBlank() || tab == 0 || allSources || source != Source.NETEASE) return@LaunchedEffect
+        if (bangumiMode || submitted.isBlank() || tab == 0 || allSources ||
+            (source != Source.NETEASE && source != Source.MIGU)
+        ) return@LaunchedEffect
         searching = true
         runCatching {
             when (tab) {
-                1 -> playlists = NeteaseApi.searchPlaylists(submitted).items
+                1 -> playlists = if (source == Source.MIGU) {
+                    MiguApi.searchPlaylists(submitted).items
+                } else {
+                    NeteaseApi.searchPlaylists(submitted).items
+                }
                 2 -> artists = NeteaseApi.searchArtists(submitted).items
                 else -> albums = NeteaseApi.searchAlbums(submitted).items
             }
@@ -462,10 +470,10 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                 }
             }
         } else {
-            // 页签：只有「网易云单源」才展示歌单/歌手/专辑分类，其余情况只有歌曲
-            val showNeteaseTabs = !allSources && source == Source.NETEASE
-            PrimaryTabRow(selectedTabIndex = if (showNeteaseTabs) tab else 0) {
-                if (showNeteaseTabs) {
+            // 歌曲/歌单/歌手/专辑页签：网易云保留完整分类，咪咕目前提供歌曲与歌单
+            val showCatalogTabs = !allSources && (source == Source.NETEASE || source == Source.MIGU)
+            PrimaryTabRow(selectedTabIndex = if (showCatalogTabs) tab else 0) {
+                if (showCatalogTabs) {
                     tabs.forEachIndexed { i, tabItem ->
                         Tab(
                             selected = tab == i,

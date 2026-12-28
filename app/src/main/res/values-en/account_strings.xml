@@ -201,4 +201,10 @@
     <string name="lib_qq_empty_in">No QQ Music playlists yet</string>
     <string name="lib_youtube_empty">Sign in to YouTube to view your playlists</string>
     <string name="lib_youtube_empty_in">No YouTube Music playlists yet</string>
+    <string name="lgn_title_migu">Migu Music sign in</string>
+    <string name="lgn_migu_web_hint">Finish Migu Music sign-in below; login cookies are saved automatically</string>
+    <string name="lib_tab_migu">Migu</string>
+    <string name="lib_migu_empty">Sign in to Migu Music</string>
+    <string name="lib_migu_empty_in">No Migu Music playlists yet</string>
+    <string name="min_migu_offline">Not signed in to Migu Music</string>
 </resources>

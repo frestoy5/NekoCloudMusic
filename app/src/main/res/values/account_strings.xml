@@ -206,4 +206,10 @@
     <string name="lib_qq_empty_in">还没有 QQ 音乐歌单</string>
     <string name="lib_youtube_empty">登录 YouTube 后查看歌单</string>
     <string name="lib_youtube_empty_in">还没有 YouTube Music 歌单</string>
+    <string name="lgn_title_migu">咪咕音乐登录</string>
+    <string name="lgn_migu_web_hint">请在下方页面完成咪咕音乐登录，检测到登录 Cookie 后会自动保存</string>
+    <string name="lib_tab_migu">咪咕</string>
+    <string name="lib_migu_empty">登录咪咕音乐</string>
+    <string name="lib_migu_empty_in">还没有咪咕音乐歌单</string>
+    <string name="min_migu_offline">未登录咪咕音乐</string>
 </resources>

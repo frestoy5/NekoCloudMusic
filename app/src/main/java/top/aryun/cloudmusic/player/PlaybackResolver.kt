@@ -8,6 +8,7 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KuwoApi
+import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
@@ -65,6 +66,8 @@ object PlaybackResolver {
             Source.QQ -> QQApi.songUrl(song).withSource(Source.QQ)
 
             Source.KUWO -> KuwoApi.songUrl(song).withSource(Source.KUWO)
+
+            Source.MIGU -> MiguApi.songUrl(song).withSource(Source.MIGU)
 
             // id 即 YouTube 的 videoId；登录与取流由移植过来的 Innertube 栈处理
             Source.YOUTUBE -> ResolveResult(

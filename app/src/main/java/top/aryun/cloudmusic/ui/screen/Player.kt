@@ -1661,7 +1661,7 @@ private fun CastOutputDialog(
 }
 
 private fun qualityOptionsFor(source: Source): List<QualityOption> = when (source) {
-    Source.QQ, Source.KUWO -> emptyList()
+    Source.QQ, Source.KUWO, Source.MIGU -> emptyList()
     Source.KUGOU -> kugouQualities
     Source.BILIBILI -> biliQualities
     Source.NETEASE -> neteaseQualities
@@ -1671,7 +1671,7 @@ private fun qualityOptionsFor(source: Source): List<QualityOption> = when (sourc
 }
 
 private fun currentQualityId(source: Source): String = when (source) {
-    Source.QQ, Source.KUWO -> ""
+    Source.QQ, Source.KUWO, Source.MIGU -> ""
     Source.KUGOU -> AppGraph.store.kugouQuality
     Source.BILIBILI -> AppGraph.store.biliQuality
     Source.NETEASE -> AppGraph.store.playQuality
@@ -1697,7 +1697,7 @@ private fun currentSpeedLabel(): String {
 private fun applyQuality(source: Source, option: QualityOption) {
     val store = AppGraph.store
     when (source) {
-        Source.QQ, Source.KUWO -> Unit
+        Source.QQ, Source.KUWO, Source.MIGU -> Unit
         Source.KUGOU -> store.kugouQuality = option.id
         Source.BILIBILI -> store.biliQuality = option.id
         Source.NETEASE -> store.playQuality = option.id

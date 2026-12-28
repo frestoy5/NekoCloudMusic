@@ -14,4 +14,5 @@
     <string name="src_youtube">YouTube</string>
     <string name="src_local">本机音乐</string>
     <string name="src_local_gone">本机音乐文件已经不在手机上了，请重新扫描</string>
+    <string name="src_migu">咪咕音乐</string>
 </resources>

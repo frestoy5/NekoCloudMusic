@@ -86,6 +86,7 @@ import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.bangumi.BangumiCollectionEntry
 import top.aryun.cloudmusic.core.net.KuwoApi
+import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
@@ -135,6 +136,7 @@ fun LibraryScreen(nav: NavController) {
     var kuwoPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     var kuwoRecommended by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     var kuwoTip by remember { mutableStateOf<String?>(null) }
+    var miguPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     var youtubePlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     var bangumiCollections by remember { mutableStateOf<List<BangumiCollectionEntry>>(emptyList()) }
     var bangumiFilter by remember { mutableStateOf(0) }
@@ -373,6 +375,13 @@ fun LibraryScreen(nav: NavController) {
                         .getOrDefault(emptyList())
                     kuwoTip = null
                 }
+                loading = false
+            }
+
+            LibraryTab.MIGU -> {
+                loading = true
+                miguPlaylists = runCatching { MiguApi.recommendedPlaylists(12) }
+                    .getOrDefault(emptyList())
                 loading = false
             }
 
@@ -699,6 +708,24 @@ fun LibraryScreen(nav: NavController) {
                 },
             )
 
+            LibraryTab.MIGU -> SourcePane(
+                loading = loading,
+                tip = null,
+                loggedIn = store.isLoggedIn(Source.MIGU),
+                loginRoute = Routes.loginSource(Source.MIGU),
+                nav = nav,
+                empty = miguPlaylists.isEmpty(),
+                loginText = stringResource(R.string.lib_migu_empty),
+                emptyText = stringResource(R.string.lib_migu_empty_in),
+                loginIcon = Icons.Filled.MusicNote,
+                headerTitle = stringResource(R.string.lib_recommended),
+                content = {
+                    items(miguPlaylists.chunked(2), key = { it.first().key }) { pair ->
+                        PlaylistGrid(pair, nav)
+                    }
+                },
+            )
+
             LibraryTab.YOUTUBE -> SourcePane(
                 loading = loading,
                 tip = null,
@@ -734,6 +761,7 @@ private enum class LibraryTab(@StringRes val label: Int) {
     BILIBILI(R.string.lib_tab_bili),
     QQ(R.string.lib_tab_qq),
     KUWO(R.string.lib_tab_kuwo),
+    MIGU(R.string.lib_tab_migu),
     YOUTUBE(R.string.lib_tab_youtube),
 }
 

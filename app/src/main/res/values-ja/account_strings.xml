@@ -201,4 +201,10 @@
     <string name="lib_qq_empty_in">QQ ミュージックのプレイリストはまだありません</string>
     <string name="lib_youtube_empty">YouTube にログインしてプレイリストを見る</string>
     <string name="lib_youtube_empty_in">YouTube Music のプレイリストはまだありません</string>
+    <string name="lgn_title_migu">咪咕ミュージック ログイン</string>
+    <string name="lgn_migu_web_hint">下のページで咪咕ミュージックにログインしてください。ログイン Cookie を検出したら自動保存します</string>
+    <string name="lib_tab_migu">咪咕</string>
+    <string name="lib_migu_empty">咪咕ミュージックにログイン</string>
+    <string name="lib_migu_empty_in">咪咕ミュージックのプレイリストはまだありません</string>
+    <string name="min_migu_offline">咪咕ミュージック未ログイン</string>
 </resources>

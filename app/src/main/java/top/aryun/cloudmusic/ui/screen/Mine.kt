@@ -66,6 +66,7 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KugouVipInfo
+import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.ui.Routes
@@ -86,6 +87,7 @@ internal fun AccountsPane(nav: NavController) {
     var biliLoggedIn by remember { mutableStateOf(store.isLoggedIn(Source.BILIBILI)) }
     var qqLoggedIn by remember { mutableStateOf(store.isLoggedIn(Source.QQ)) }
     var kuwoLoggedIn by remember { mutableStateOf(store.isLoggedIn(Source.KUWO)) }
+    var miguLoggedIn by remember { mutableStateOf(store.isLoggedIn(Source.MIGU)) }
     var youtubeLoggedIn by remember { mutableStateOf(store.isLoggedIn(Source.YOUTUBE)) }
 
     var kugouName by remember { mutableStateOf(store.displayName(Source.KUGOU)) }
@@ -95,6 +97,7 @@ internal fun AccountsPane(nav: NavController) {
     var biliAvatar by remember { mutableStateOf(store.avatar(Source.BILIBILI)) }
     var qqName by remember { mutableStateOf(store.displayName(Source.QQ)) }
     var kuwoName by remember { mutableStateOf(store.displayName(Source.KUWO)) }
+    var miguName by remember { mutableStateOf(store.displayName(Source.MIGU)) }
 
     var refreshKey by remember { mutableStateOf(0) }
 
@@ -105,9 +108,11 @@ internal fun AccountsPane(nav: NavController) {
         biliLoggedIn = store.isLoggedIn(Source.BILIBILI)
         qqLoggedIn = store.isLoggedIn(Source.QQ)
         kuwoLoggedIn = store.isLoggedIn(Source.KUWO)
+        miguLoggedIn = store.isLoggedIn(Source.MIGU)
         youtubeLoggedIn = store.isLoggedIn(Source.YOUTUBE)
         qqName = store.displayName(Source.QQ)
         kuwoName = store.displayName(Source.KUWO)
+        miguName = store.displayName(Source.MIGU)
 
         if (store.isNeteaseLoggedIn) runCatching { NeteaseApi.refreshAccount() }
         if (kugouLoggedIn) {
@@ -124,6 +129,10 @@ internal fun AccountsPane(nav: NavController) {
             runCatching { BiliApi.refreshProfile() }
             biliName = store.displayName(Source.BILIBILI)
             biliAvatar = store.avatar(Source.BILIBILI)
+        }
+        if (miguLoggedIn) {
+            runCatching { MiguApi.refreshProfile() }
+            miguName = store.displayName(Source.MIGU)
         }
     }
 
@@ -349,6 +358,38 @@ internal fun AccountsPane(nav: NavController) {
                 } else {
                     FilledTonalButton(onClick = {
                         nav.navigate(Routes.loginSource(Source.KUWO)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.min_login)) }
+                }
+            },
+        )
+
+        // ===== 咪咕音乐 =====
+        AccountCard(
+            title = stringResource(R.string.src_migu),
+            avatar = null,
+            name = miguName.takeIf { miguLoggedIn && it.isNotBlank() },
+            loggedIn = miguLoggedIn,
+            statusText = {
+                stringResource(
+                    if (miguLoggedIn) R.string.min_logged_in else R.string.min_migu_offline,
+                )
+            },
+            actions = {
+                if (miguLoggedIn) {
+                    TextButton(onClick = {
+                        store.clearSession(Source.MIGU)
+                        miguLoggedIn = false
+                        miguName = ""
+                        nav.navigate(Routes.loginSource(Source.MIGU)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.min_switch_account)) }
+                    TextButton(onClick = {
+                        store.clearSession(Source.MIGU)
+                        miguLoggedIn = false
+                        miguName = ""
+                    }) { Text(stringResource(R.string.min_sign_out), color = MaterialTheme.colorScheme.error) }
+                } else {
+                    FilledTonalButton(onClick = {
+                        nav.navigate(Routes.loginSource(Source.MIGU)) { launchSingleTop = true }
                     }) { Text(stringResource(R.string.min_login)) }
                 }
             },

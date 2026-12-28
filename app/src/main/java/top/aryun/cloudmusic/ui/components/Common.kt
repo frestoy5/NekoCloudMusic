@@ -139,6 +139,7 @@ fun Source.labelText(): String = stringResource(
         Source.KUGOU -> R.string.src_kugou
         Source.BILIBILI -> R.string.src_bilibili
         Source.YOUTUBE -> R.string.src_youtube
+        Source.MIGU -> R.string.src_migu
         Source.LOCAL -> R.string.src_local
     },
 )
