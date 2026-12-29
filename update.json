@@ -1,17 +1,17 @@
 {
-  "tag_name": "v3.4.2",
-  "name": "YuefanBox v3.4.2",
-  "body": "本版更新：\n1. 界面风格可切换 Material / Miuix\n2. 应用内网页浏览器\n3. 睡眠定时器支持倒计时与指定时间\n4. B 站用户主页升级：关注/粉丝/获赞、关注关系、合集排序、搜索、充电、分享等\n5. 播放全部支持打乱播放与添加到队尾\n6. 设置 → 关于新增 memz2345 的 GitHub 链接\n限制：仅完成构建与签名校验，未做真机逐项验证",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.2",
-  "published_at": "2026-12-29T20:01:50+08:00",
+  "tag_name": "v3.4.3",
+  "name": "YuefanBox v3.4.3",
+  "body": "本版更新：\n1. 卡拉 OK 人声/伴奏分离（播放页三点菜单，首次需下载模型）\n2. B 站 CC 字幕设置与播放页选择面板\n3. 设置→歌词新增「悬浮于外部歌词」全部选项\n4. 主题白天/黑夜切换圆形揭示动画\n5. 播放页新增 Neri 沉浸歌词，可与原歌词切换\n限制：卡拉 OK 仅提供 CPU 推理，模型需联网下载；未做真机逐项验证",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.3",
+  "published_at": "2026-12-29T23:42:00+08:00",
   "assets": [
     {
-      "name": "YuefanBox-v3.4.2-release.apk",
-      "size": 25983310,
+      "name": "YuefanBox-v3.4.3-release.apk",
+      "size": 26408430,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.2/YuefanBox-v3.4.2-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.2/YuefanBox-v3.4.2-release.apk",
-      "digest": "sha256:e6186b622cc016a8b42096852dd48eeb6058d6544ab457585fd5b308aa4f2b02"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.3/YuefanBox-v3.4.3-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.3/YuefanBox-v3.4.3-release.apk",
+      "digest": "sha256:978846fa6c3c0a03e5990108ea19fc92f5ee1ffe8163ebfd65a54940bc694edb"
     }
   ]
 }
