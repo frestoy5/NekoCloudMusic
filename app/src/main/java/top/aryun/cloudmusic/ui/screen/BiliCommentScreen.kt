@@ -25,15 +25,15 @@ import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbDownOffAlt
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.ThumbUpOffAlt
-import androidx.compose.material3.Button
+import top.aryun.cloudmusic.ui.widgets.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -213,12 +213,8 @@ fun BiliCommentScreen(nav: NavController, bvid: String, name: String = "") {
                             value = draft,
                             onValueChange = { draft = it },
                             modifier = Modifier.weight(1f),
-                            placeholder = {
-                                Text(
-                                    if (BiliApi.isLoggedIn) stringResource(R.string.bili_comments_hint)
-                                    else stringResource(R.string.bili_comments_hint_not_login),
-                                )
-                            },
+                            placeholder = if (BiliApi.isLoggedIn) stringResource(R.string.bili_comments_hint)
+                            else stringResource(R.string.bili_comments_hint_not_login),
                             enabled = !sending,
                             maxLines = 3,
                         )

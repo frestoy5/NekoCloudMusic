@@ -20,9 +20,9 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.material3.Card
+import top.aryun.cloudmusic.ui.widgets.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
+import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

@@ -22,13 +22,13 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -451,7 +451,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                                     value = query,
                                     onValueChange = { query = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    placeholder = { Text(stringResource(R.string.pld_search_hint)) },
+                                    placeholder = stringResource(R.string.pld_search_hint),
                                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                                     trailingIcon = {
                                         if (query.isNotEmpty()) {

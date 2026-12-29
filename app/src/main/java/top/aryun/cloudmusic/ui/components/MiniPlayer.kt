@@ -16,11 +16,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.widgets.FilledIconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import top.aryun.cloudmusic.ui.widgets.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

@@ -63,27 +63,28 @@ import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import top.aryun.cloudmusic.ui.widgets.AlertDialog
+import top.aryun.cloudmusic.ui.widgets.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import top.aryun.cloudmusic.ui.widgets.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
+import top.aryun.cloudmusic.ui.widgets.DropdownMenu
+import top.aryun.cloudmusic.ui.widgets.DropdownMenuItem
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.material3.VerticalDivider
 import top.aryun.cloudmusic.ui.components.ExpressiveRefreshBox
+import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -986,7 +987,7 @@ fun BiliUpScreen(nav: NavController, mid: String) {
     }
 
     if (previewAvatar && !space?.card?.face.isNullOrBlank()) {
-        Dialog(onDismissRequest = { previewAvatar = false }) {
+        val avatar = @Composable {
             AsyncImage(
                 model = space?.card?.face,
                 contentDescription = null,
@@ -994,6 +995,8 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { previewAvatar = false },
             )
         }
+        if (AppTheme.miuix) top.aryun.cloudmusic.ui.widgets.MiuixDialog({ previewAvatar = false }, avatar)
+        else Dialog(onDismissRequest = { previewAvatar = false }, content = avatar)
     }
 }
 
@@ -1648,7 +1651,9 @@ private fun UpPrimaryTabBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
-    TabRow(
+    if (AppTheme.miuix && tabs.isNotEmpty()) ChoiceStrip(
+        tabs.map { it.title }, selectedIndex.coerceIn(tabs.indices), onSelect, Modifier.padding(horizontal = 12.dp),
+    ) else TabRow(
         selectedTabIndex = selectedIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)),
         modifier = Modifier.height(45.dp),
         containerColor = MaterialTheme.colorScheme.surface,
@@ -2561,7 +2566,8 @@ private fun SpaceSearchView(
                 value = query,
                 onValueChange = onQueryChange,
                 modifier = Modifier.weight(1f),
-                placeholder = { Text(stringResource(R.string.mem_search_hint), fontSize = 14.sp) },
+                placeholder = stringResource(R.string.mem_search_hint),
+                placeholderFontSize = 14.sp,
                 singleLine = true,
                 trailingIcon = {
                     if (query.isNotEmpty()) {

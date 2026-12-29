@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,6 +20,10 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.R
+import androidx.compose.ui.res.stringArrayResource
+import top.yukonga.miuix.kmp.basic.PullToRefresh
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -153,6 +158,12 @@ internal fun ExpressiveRefreshBox(
     enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (AppTheme.miuix) {
+        if (enabled || isRefreshing) {
+            PullToRefresh(isRefreshing, onRefresh, modifier, refreshTexts = stringArrayResource(R.array.refresh_states).toList()) { Box(Modifier.fillMaxSize(), content = content) }
+        } else Box(modifier, content = content)
+        return
+    }
     val pull = rememberPullToRefreshState()
     PullToRefreshBox(
         modifier = modifier,
@@ -199,6 +210,10 @@ internal fun RefreshList(
 @Composable
 internal fun ManualRefreshIndicator(refreshing: Boolean, modifier: Modifier = Modifier) {
     val pull = rememberPullToRefreshState()
+    if (AppTheme.miuix) {
+        if (refreshing) InlineLoader(modifier)
+        return
+    }
     LaunchedEffect(refreshing) {
         if (refreshing) pull.animateToThreshold() else pull.animateToHidden()
     }

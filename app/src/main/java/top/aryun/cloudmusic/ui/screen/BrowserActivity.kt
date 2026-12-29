@@ -24,6 +24,10 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import top.aryun.cloudmusic.ui.widgets.Surface
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
+import top.aryun.cloudmusic.ui.widgets.IconButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -136,7 +140,22 @@ private fun BrowserScreen(initialUrl: String, close: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = close) { Icon(Icons.Rounded.Close, stringResource(R.string.acc_close)) }
-                OutlinedTextField(
+                if (top.aryun.cloudmusic.ui.theme.AppTheme.miuix) {
+                    top.yukonga.miuix.kmp.basic.TextField(
+                        value = if (editing) address else TextFieldValue(url),
+                        onValueChange = { address = it },
+                        label = stringResource(R.string.browser_address),
+                        useLabelAsPlaceholder = true,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                        keyboardActions = KeyboardActions(onGo = { navigate(address.text) }),
+                        modifier = Modifier.weight(1f).onFocusChanged {
+                            if (it.isFocused && !editing) address = TextFieldValue(url, TextRange(0, url.length))
+                            editing = it.isFocused
+                        },
+                    )
+                } else OutlinedTextField(
                     value = if (editing) address else TextFieldValue(url),
                     onValueChange = { address = it },
                     singleLine = true,

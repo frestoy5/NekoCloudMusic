@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "top.aryun.cloudmusic"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "top.aryun.cloudmusic"
@@ -100,6 +100,9 @@ dependencies {
     // （仍要求 compileSdk >= 35、AGP >= 8.6，与当前工程一致；后续升 AGP 9 / compileSdk 37 后可换 1.5.0 正式版）
     implementation("androidx.compose.material3:material3:1.5.0-alpha18")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.0")
+    implementation("top.yukonga.miuix.kmp:miuix-preference:0.9.0")
+    implementation("top.yukonga.miuix.kmp:miuix-icons:0.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     // 液态玻璃（Kyant0/AndroidLiquidGlass 的 Backdrop 库）：1.0.2 是最后一个用 Kotlin 2.2 / Compose 1.10
     // 发布的版本，和本工程 Kotlin 2.2.10 + Compose 1.11 元数据兼容；2.0.x 要求 Kotlin 2.3+ 编译器

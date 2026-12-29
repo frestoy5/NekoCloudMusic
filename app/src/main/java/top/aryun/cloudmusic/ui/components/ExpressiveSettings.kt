@@ -6,6 +6,17 @@
 package top.aryun.cloudmusic.ui.components
 
 import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.RectangleShape
+import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentColors
+import top.yukonga.miuix.kmp.basic.Card as MiCard
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold as MiScaffold
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.TopAppBar as MiTopAppBar
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -40,18 +51,18 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.RadioButton
+import top.aryun.cloudmusic.ui.widgets.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import top.aryun.cloudmusic.ui.widgets.Surface
+import top.aryun.cloudmusic.ui.widgets.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -105,6 +116,8 @@ private val SegmentConnectionRadius = 5.dp
 /** [SegmentedGroup] 为当前条目计算出的圆角形状，供组内行容器读取。 */
 val LocalSegmentedItemShape = compositionLocalOf<Shape> { RoundedCornerShape(SegmentCornerRadius) }
 
+private val LocalInMiuixCard = compositionLocalOf { false }
+
 /** 与 [SegmentedGroup] 一致的分段圆角（外侧 16dp、相邻连接处 5dp），供 LazyColumn 列表项使用。 */
 fun segmentedItemShape(position: Int, count: Int): RoundedCornerShape {
     val lastIndex = (count - 1).coerceAtLeast(0)
@@ -144,6 +157,12 @@ fun ExpressiveBackButton(
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     contentDescription: String = stringResource(R.string.set_back),
 ) {
+    if (AppTheme.miuix) {
+        top.yukonga.miuix.kmp.basic.IconButton(onClick, modifier) {
+            Icon(icon, contentDescription, tint = MiuixTheme.colorScheme.onBackground)
+        }
+        return
+    }
     IconButton(
         onClick = onClick,
         modifier = modifier,
@@ -172,6 +191,31 @@ fun ExpressivePageScaffold(
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    if (AppTheme.miuix) {
+        val scroll = MiuixScrollBehavior()
+        MiScaffold(
+            modifier = modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
+            containerColor = MiuixTheme.colorScheme.surface,
+            topBar = {
+                MiTopAppBar(
+                    title = title,
+                    scrollBehavior = scroll,
+                    navigationIcon = {
+                        if (onBack != null) ExpressiveBackButton(onBack)
+                        else if (onMenuClick != null) ExpressiveBackButton(
+                            onMenuClick,
+                            icon = Icons.Rounded.Menu,
+                            contentDescription = stringResource(R.string.app_open_drawer),
+                        )
+                    },
+                    actions = actions,
+                )
+            },
+            bottomBar = bottomBar,
+            content = content,
+        )
+        return
+    }
     val topAppBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
 
@@ -309,6 +353,31 @@ fun SegmentedGroup(
     val scope = SegmentedGroupScope().apply(content)
     val allItems = scope.items
     if (allItems.isEmpty()) return
+    if (AppTheme.miuix) {
+        Column(modifier.padding(horizontal = 12.dp)) {
+            if (title.isNotEmpty()) {
+                SmallTitle(
+                    text = title,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                )
+            } else {
+                Spacer(Modifier.height(6.dp))
+            }
+            MiCard(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                insideMargin = PaddingValues(0.dp),
+            ) {
+                CompositionLocalProvider(
+                    LocalSegmentedItemShape provides RectangleShape,
+                    LocalInMiuixCard provides true,
+                ) {
+                    allItems.forEach { item -> key(item.key) { item.content() } }
+                }
+            }
+        }
+        return
+    }
 
     Column(modifier = modifier.padding(contentPadding)) {
         if (title.isNotEmpty()) {
@@ -426,6 +495,79 @@ fun SettingBaseWidget(
         else -> baseContentColor.copy(alpha = 0.7f)
     }
 
+    val itemModifier = modifier.fillMaxWidth().heightIn(min = adaptiveMinHeight)
+
+    val resolvedLeadingContent: (@Composable () -> Unit)? = leadingContent ?: if (icon != null || iconPlaceholder) {
+            {
+                Box(
+                    modifier = Modifier.size(24.dp).alpha(alpha),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (icon != null) {
+                        Icon(imageVector = icon, contentDescription = null, tint = resolvedIconColor)
+                    }
+                }
+            }
+        } else {
+            null
+        }
+
+    if (AppTheme.miuix) {
+        val miuixColors = MiuixTheme.colorScheme
+        val summaryColors = when {
+            isError -> BasicComponentColors(miuixColors.error, miuixColors.disabledOnSurface)
+            descriptionColor != null -> BasicComponentColors(descriptionColor, descriptionColor.copy(alpha = 0.4f))
+            else -> BasicComponentColors(miuixColors.onSurfaceVariantSummary, miuixColors.disabledOnSurface)
+        }
+        val leading: (@Composable () -> Unit)? = leadingContent ?: if (icon != null || iconPlaceholder) {
+            {
+                Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                    if (icon != null) Icon(imageVector = icon, contentDescription = null, tint = miuixColors.onSurface)
+                }
+            }
+        } else {
+            null
+        }
+        val row: @Composable () -> Unit = {
+            BasicComponent(
+                modifier = Modifier.fillMaxWidth(),
+                title = title,
+                summary = description,
+                titleColor = BasicComponentColors(
+                    color = if (selected) miuixColors.primary else miuixColors.onSurface,
+                    disabledColor = miuixColors.disabledOnSurface,
+                ),
+                summaryColor = summaryColors,
+                startAction = leading,
+                endActions = {
+                    if (trailingDivider) VerticalDivider(Modifier.height(32.dp))
+                    if (handleTrailingClick != null) {
+                        Row(
+                            modifier = Modifier.clickable(enabled = enabled, onClick = handleTrailingClick).padding(start = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            content = trailingContent,
+                        )
+                    } else {
+                        trailingContent()
+                    }
+                },
+                onClick = onClick?.let { action ->
+                    {
+                        clickHaptic?.let { haptic.performHapticFeedback(it) }
+                        action()
+                    }
+                },
+                enabled = enabled,
+            )
+        }
+        if (LocalInMiuixCard.current) {
+            row()
+        } else {
+            MiCard(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) { row() }
+        }
+        return
+    }
+
     val colors = ListItemDefaults.colors(
         containerColor = backgroundColor,
         contentColor = baseContentColor,
@@ -451,23 +593,6 @@ fun SettingBaseWidget(
         focusedShape = baseShape,
         hoveredShape = baseShape,
     )
-
-    val itemModifier = modifier.fillMaxWidth().heightIn(min = adaptiveMinHeight)
-
-    val resolvedLeadingContent: (@Composable () -> Unit)? = leadingContent ?: if (icon != null || iconPlaceholder) {
-            {
-                Box(
-                    modifier = Modifier.size(24.dp).alpha(alpha),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (icon != null) {
-                        Icon(imageVector = icon, contentDescription = null, tint = resolvedIconColor)
-                    }
-                }
-            }
-        } else {
-            null
-        }
 
     val supportingContent: (@Composable () -> Unit)? =
         description?.let { text ->
@@ -696,6 +821,33 @@ fun SettingBlockItem(
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(6.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (AppTheme.miuix) {
+        val colors = MiuixTheme.colorScheme
+        val block: @Composable () -> Unit = {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(contentPadding),
+                verticalArrangement = verticalArrangement,
+            ) {
+                if (!title.isNullOrEmpty()) {
+                    Text(text = title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                }
+                if (!description.isNullOrEmpty()) {
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariantSummary,
+                    )
+                }
+                content()
+            }
+        }
+        if (LocalInMiuixCard.current) {
+            block()
+        } else {
+            MiCard(modifier = modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) { block() }
+        }
+        return
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = LocalSegmentedItemShape.current,

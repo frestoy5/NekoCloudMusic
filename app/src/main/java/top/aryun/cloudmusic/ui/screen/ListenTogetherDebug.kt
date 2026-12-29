@@ -39,16 +39,16 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SettingsEthernet
 import androidx.compose.material.icons.outlined.StopCircle
-import androidx.compose.material3.Button
+import top.aryun.cloudmusic.ui.widgets.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.OutlinedButton
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -862,7 +862,7 @@ fun ListenTogetherDebugScreen(onBack: () -> Unit) {
                 value = serverInput,
                 onValueChange = { serverInput = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.ltd_server_url_label)) },
+                label = stringResource(R.string.ltd_server_url_label),
                 singleLine = true,
             )
             Text(
@@ -874,7 +874,7 @@ fun ListenTogetherDebugScreen(onBack: () -> Unit) {
                 value = nicknameInput,
                 onValueChange = { nicknameInput = it.trim().take(24) },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.ltd_nickname)) },
+                label = stringResource(R.string.ltd_nickname),
                 singleLine = true,
                 isError = nicknameError != null,
             )
@@ -883,7 +883,7 @@ fun ListenTogetherDebugScreen(onBack: () -> Unit) {
                 value = userUuidInput,
                 onValueChange = { userUuidInput = it.trim() },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.ltd_identity_uuid)) },
+                label = stringResource(R.string.ltd_identity_uuid),
                 singleLine = true,
                 isError = userUuidError != null,
             )

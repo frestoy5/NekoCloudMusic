@@ -92,6 +92,7 @@
     <string name="set_player_cover_animation_desc">切歌时封面做纵向翻转交叉淡入</string>
     <string name="set_player_backdrop_blur">播放页背景模糊</string>
     <string name="set_player_backdrop_blur_desc">关闭后背景封面更清晰、文字对比更强</string>
+    <string name="set_ui_style">界面风格</string>
     <string name="set_appearance_title">外观模式</string>
     <string name="set_appearance_desc">白天 / 黑夜可随时切换，也可跟随手机的深色模式</string>
 
@@ -332,4 +333,10 @@
     <string name="set_nav_style_desc">选择底部导航的外观；液态玻璃底栏会实时采样页面内容做模糊与折射</string>
     <string name="set_liquid_glass_nav_title">液态玻璃底栏</string>
     <string name="set_liquid_glass_nav_desc">用悬浮胶囊玻璃底栏替换标准底部导航（Android 13+ 才有透镜折射效果）</string>
+    <string-array name="refresh_states">
+        <item>下拉刷新</item>
+        <item>松开刷新</item>
+        <item>正在刷新</item>
+        <item>刷新结束</item>
+    </string-array>
 </resources>

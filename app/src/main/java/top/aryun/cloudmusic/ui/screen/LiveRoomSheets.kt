@@ -22,19 +22,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.widgets.AlertDialog
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
+import top.aryun.cloudmusic.ui.widgets.ModalBottomSheet
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.RadioButton
+import top.aryun.cloudmusic.ui.widgets.Slider
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import top.aryun.cloudmusic.ui.widgets.TextButton
+import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,8 +74,7 @@ internal fun LiveChoiceSheet(
     onDismiss: () -> Unit,
     onSelect: (Int) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -123,8 +123,7 @@ internal fun LiveRouteSheet(
     onDismiss: () -> Unit,
     onSelect: (BiliLiveRoute) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -198,12 +197,11 @@ internal fun LiveBlockSheet(
     onRemoveUser: (BiliLiveBlockedUser) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var tab by remember { mutableStateOf(0) }
     var keyword by remember { mutableStateOf("") }
     var uidText by remember { mutableStateOf("") }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -217,7 +215,10 @@ internal fun LiveBlockSheet(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
-            TabRow(
+            if (AppTheme.miuix) ChoiceStrip(
+                listOf(stringResource(R.string.live_block_keywords), stringResource(R.string.live_block_users)),
+                tab, { tab = it },
+            ) else TabRow(
                 selectedTabIndex = tab,
                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.primary,
@@ -254,17 +255,7 @@ internal fun LiveBlockSheet(
                     singleLine = true,
                     enabled = isLoggedIn,
                     modifier = Modifier.weight(1f),
-                    placeholder = {
-                        Text(
-                            stringResource(
-                                if (tab == 0) {
-                                    R.string.live_block_keyword_hint
-                                } else {
-                                    R.string.live_block_user_hint
-                                },
-                            ),
-                        )
-                    },
+                    placeholder = stringResource(if (tab == 0) R.string.live_block_keyword_hint else R.string.live_block_user_hint),
                 )
                 IconButton(
                     onClick = {
@@ -362,8 +353,7 @@ internal fun LiveDanmakuSettingsSheet(
     onChange: (LiveDanmakuSettings) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -501,7 +491,6 @@ internal fun LiveMedalSheet(
     onMedalChanged: (BiliLiveMedalState) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var items by remember { mutableStateOf<List<BiliLiveMedalEntry>>(emptyList()) }
@@ -534,7 +523,7 @@ internal fun LiveMedalSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -686,7 +675,6 @@ internal fun LiveRankSheet(
     anchorUid: Long,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     var rankType by remember { mutableStateOf(BiliLiveRankType.ONLINE) }
     var items by remember { mutableStateOf<List<BiliLiveRankItem>>(emptyList()) }
@@ -706,7 +694,7 @@ internal fun LiveRankSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -719,7 +707,10 @@ internal fun LiveRankSheet(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
-            TabRow(
+            if (AppTheme.miuix) ChoiceStrip(
+                BiliLiveRankType.entries.map { rankTitle(context, it) },
+                rankType.ordinal, { rankType = BiliLiveRankType.entries[it] },
+            ) else TabRow(
                 selectedTabIndex = rankType.ordinal,
                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.primary,

@@ -1,6 +1,19 @@
 package top.aryun.cloudmusic.ui.screen
 
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.window.DialogProperties
+import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.yukonga.miuix.kmp.basic.SearchBar as MiSearchBar
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.InputField as MiInputField
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.imePadding
@@ -48,15 +61,15 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
+import top.aryun.cloudmusic.ui.widgets.FilledTonalIconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -146,12 +159,14 @@ internal fun MainSearchBar(
     val field = rememberTextFieldState()
     val scope = rememberCoroutineScope()
     val openDrawer = LocalOpenDrawer.current
-    val expanded = state.currentValue == SearchBarValue.Expanded
+    val miuix = AppTheme.miuix
+    var miExpanded by rememberSaveable { mutableStateOf(false) }
+    val expanded = if (miuix) miExpanded else state.currentValue == SearchBarValue.Expanded
     LaunchedEffect(hotWord) {
         if (hotWord != null) {
             field.setTextAndPlaceCursorAtEnd(hotWord)
             try {
-                state.animateToExpanded()
+                if (miuix) miExpanded = true else state.animateToExpanded()
             } finally {
                 onWordConsumed()
             }
@@ -160,7 +175,25 @@ internal fun MainSearchBar(
     LaunchedEffect(expanded) {
         if (!expanded && hotWord == null) field.setTextAndPlaceCursorAtEnd("")
     }
-    AppBarWithSearch(
+    if (miuix) {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = openDrawer) {
+                Icon(Icons.Rounded.Menu, stringResource(R.string.app_open_drawer))
+            }
+            Box(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+                MiInputField(
+                    query = "", onQueryChange = {}, onSearch = {}, expanded = false,
+                    onExpandedChange = {}, label = stringResource(R.string.app_search_hint),
+                    modifier = Modifier.fillMaxWidth(), enabled = false,
+                )
+                Box(Modifier.matchParentSize().clip(RoundedCornerShape(50)).clickable { miExpanded = true })
+            }
+            actions?.invoke(this)
+        }
+    } else AppBarWithSearch(
         state = state,
         inputField = {
             SearchBarDefaults.InputField(
@@ -186,13 +219,13 @@ internal fun MainSearchBar(
         actions = actions,
     )
     if (expanded) {
-        PageCacheHost("search") { SearchOverlay(nav, state, field, hotWord) }
+        PageCacheHost("search") { SearchOverlay(nav, state, field, hotWord) { miExpanded = false } }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun SearchOverlay(nav: NavController, state: SearchBarState, field: TextFieldState, hotWord: String?) {
+private fun SearchOverlay(nav: NavController, state: SearchBarState, field: TextFieldState, hotWord: String?, close: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val playState by PlayerController.state.collectAsStateWithLifecycle()
@@ -537,7 +570,11 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
         } else {
             // 歌曲/歌单/歌手/专辑页签：网易云保留完整分类，咪咕目前提供歌曲与歌单
             val showCatalogTabs = !allSources && (source == Source.NETEASE || source == Source.MIGU)
-            PrimaryTabRow(selectedTabIndex = if (showCatalogTabs) tab else 0) {
+            if (AppTheme.miuix) {
+                if (showCatalogTabs) ChoiceStrip(
+                    tabs.map { stringResource(it.label) }, tab, { tab = it }, Modifier.padding(horizontal = 16.dp),
+                )
+            } else PrimaryTabRow(selectedTabIndex = if (showCatalogTabs) tab else 0) {
                 if (showCatalogTabs) {
                     tabs.forEachIndexed { i, tabItem ->
                         Tab(
@@ -660,7 +697,47 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
             }
         }
     }
-    if (LocalWideLayout.current) {
+    if (AppTheme.miuix) {
+        Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            val view = LocalView.current
+            val light = !AppTheme.isDark()
+            SideEffect {
+                val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = light
+                    isAppearanceLightNavigationBars = light
+                }
+            }
+            MiSearchBar(
+                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding(),
+                expanded = true,
+                onExpandedChange = { if (!it) close() },
+                inputField = {
+                    MiInputField(
+                        query = query,
+                        onQueryChange = {
+                            field.setTextAndPlaceCursorAtEnd(it)
+                            if (it.isEmpty()) submitted = ""
+                        },
+                        onSearch = ::submit,
+                        expanded = true,
+                        onExpandedChange = { if (!it) close() },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        leadingIcon = {
+                            IconButton(onClick = close) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.srch_back))
+                            }
+                        },
+                    )
+                },
+                outsideEndAction = {
+                    IconButton(onClick = { submit(query) }, enabled = query.isNotBlank()) {
+                        Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
+                    }
+                },
+            ) { Column(Modifier.fillMaxSize()) { results() } }
+        }
+    } else if (LocalWideLayout.current) {
         ExpandedDockedSearchBarWithGap(state, inputField) { Column { results() } }
     } else {
         ExpandedFullScreenContainedSearchBar(state, inputField) {
@@ -766,10 +843,17 @@ private fun androidx.compose.foundation.lazy.LazyListScope.emptyItem() {
 @Composable
 private fun HistoryChip(text: String, onClick: () -> Unit, onRemove: () -> Unit) {
     val shape = RoundedCornerShape(50)
+    val miuix = AppTheme.miuix
     Box(
         Modifier
             .clip(shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .then(
+                if (miuix) {
+                    Modifier.background(MiuixTheme.colorScheme.secondaryContainer)
+                } else {
+                    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                },
+            )
             .combinedClickable(onClick = onClick, onLongClick = onRemove)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
@@ -777,6 +861,7 @@ private fun HistoryChip(text: String, onClick: () -> Unit, onRemove: () -> Unit)
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
+            color = if (miuix) MiuixTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

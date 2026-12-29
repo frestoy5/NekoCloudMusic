@@ -18,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.Icon
+import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -35,16 +35,26 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontWeight
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
+import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 
 @Composable
 fun PageLoader(modifier: Modifier = Modifier) {
-    ContainedLoadingIndicator(modifier = modifier.size(56.dp))
+    if (AppTheme.miuix) InfiniteProgressIndicator(modifier, size = 36.dp)
+    else ContainedLoadingIndicator(modifier = modifier.size(56.dp))
 }
 
 @Composable
 fun InlineLoader(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
-    LoadingIndicator(modifier = modifier, color = color)
+    if (AppTheme.miuix) InfiniteProgressIndicator(modifier, color)
+    else LoadingIndicator(modifier = modifier, color = color)
 }
 
 @Composable
@@ -54,6 +64,10 @@ fun WaveProgress(
     moving: Boolean = true,
 ) {
     // 重新创建绘制节点，拖动结束时即使 progress 没变也要恢复波形。
+    if (AppTheme.miuix) {
+        LinearProgressIndicator(modifier, progress())
+        return
+    }
     key(moving) {
         LinearWavyProgressIndicator(
             progress = progress,
@@ -72,6 +86,22 @@ fun ChoiceStrip(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (labels.isEmpty()) return
+    if (AppTheme.miuix) {
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Bold)
+        val minWidth = remember(labels, style, density, measurer) {
+            val widest = labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
+            with(density) { (widest.toDp() + 12.dp).coerceIn(76.dp, 220.dp) }
+        }
+        TabRowWithContour(
+            labels, selectedIndex.coerceIn(labels.indices),
+            { if (it != selectedIndex) onSelect(it) }, modifier,
+            minWidth = minWidth, maxWidth = 220.dp,
+        )
+        return
+    }
     val scope = rememberCoroutineScope()
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),

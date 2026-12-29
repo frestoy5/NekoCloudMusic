@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -88,22 +89,22 @@ import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Subtitles
-import androidx.compose.material3.AlertDialog
+import top.aryun.cloudmusic.ui.widgets.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
+import top.aryun.cloudmusic.ui.widgets.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import top.aryun.cloudmusic.ui.widgets.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -155,6 +156,8 @@ import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.UpdateDialog
 import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.ui.theme.PageLayer
+import top.aryun.cloudmusic.ui.theme.miuixPageMotion
 import top.aryun.cloudmusic.util.AppLocale
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.util.applyScreenOrientation
@@ -342,50 +345,57 @@ fun SettingsScreen(nav: NavController, initialSection: String? = null) {
     // 子页不是独立 nav 目的地；系统返回先回到设置总览，而不是直接退回首页。
     BackHandler(enabled = section != null) { sectionName = null }
 
+    val miuix = AppTheme.miuix
+    val motion = miuixPageMotion(pop = section == null)
     AnimatedContent(
         targetState = section,
+        modifier = Modifier,
         transitionSpec = {
-            (slideInHorizontally { it / 4 } + fadeIn(tween(180))) togetherWith
-                (slideOutHorizontally { -it / 4 } + fadeOut(tween(120)))
+            if (miuix) motion else {
+                (slideInHorizontally { it / 4 } + fadeIn(tween(180))) togetherWith
+                    (slideOutHorizontally { -it / 4 } + fadeOut(tween(120)))
+            }
         },
         label = "settingsSection",
     ) { targetSection ->
-        if (targetSection == null) {
-            ExpressiveSettingsScaffold(
-                title = stringResource(R.string.app_tab_settings),
-                onBack = {
-                    if (!nav.popBackStack()) {
-                        nav.navigate(Routes.HOME) { popUpTo(0) }
-                    }
-                },
-            ) {
-                settingsGroups.forEachIndexed { index, group ->
-                    SegmentedGroup(title = stringResource(settingsGroupTitles[index])) {
-                        group.forEach { s ->
-                            item(key = s.name) {
-                                SettingNavWidget(
-                                    title = stringResource(s.title),
-                                    description = stringResource(s.desc),
-                                    icon = s.icon,
-                                    iconPlaceholder = true,
-                                    badge = if (s == SettingSection.ABOUT && latestUpdate != null) {
-                                        stringResource(R.string.home_update_available)
-                                    } else {
-                                        null
-                                    },
-                                    onClick = { sectionName = s.name },
-                                )
+        PageLayer {
+            if (targetSection == null) {
+                ExpressiveSettingsScaffold(
+                    title = stringResource(R.string.app_tab_settings),
+                    onBack = {
+                        if (!nav.popBackStack()) {
+                            nav.navigate(Routes.HOME) { popUpTo(0) }
+                        }
+                    },
+                ) {
+                    settingsGroups.forEachIndexed { index, group ->
+                        SegmentedGroup(title = stringResource(settingsGroupTitles[index])) {
+                            group.forEach { s ->
+                                item(key = s.name) {
+                                    SettingNavWidget(
+                                        title = stringResource(s.title),
+                                        description = stringResource(s.desc),
+                                        icon = s.icon,
+                                        iconPlaceholder = true,
+                                        badge = if (s == SettingSection.ABOUT && latestUpdate != null) {
+                                            stringResource(R.string.home_update_available)
+                                        } else {
+                                            null
+                                        },
+                                        onClick = { sectionName = s.name },
+                                    )
+                                }
                             }
                         }
                     }
                 }
+            } else {
+                SettingsDetail(
+                    section = targetSection,
+                    onBack = { sectionName = null },
+                    nav = nav,
+                )
             }
-        } else {
-            SettingsDetail(
-                section = targetSection,
-                onBack = { sectionName = null },
-                nav = nav,
-            )
         }
     }
 }
@@ -495,6 +505,15 @@ private fun ThemeSection() {
     }
 
     SegmentedGroup(title = stringResource(R.string.set_appearance_title)) {
+        item(key = "uiStyle") {
+            SettingBlockItem(title = stringResource(R.string.set_ui_style)) {
+                ChoiceStrip(
+                    labels = listOf("Material", "Miuix"),
+                    selectedIndex = if (AppTheme.miuix) 1 else 0,
+                    onSelect = { AppTheme.applyMiuix(it == 1) },
+                )
+            }
+        }
         item(key = "appearance") {
             SettingBlockItem(
                 description = stringResource(R.string.set_appearance_desc),
@@ -590,7 +609,7 @@ private fun ThemeSection() {
         }
     }
 
-    SegmentedGroup(title = stringResource(R.string.set_nav_style_title)) {
+    if (!AppTheme.miuix) SegmentedGroup(title = stringResource(R.string.set_nav_style_title)) {
         item(key = "liquidGlassNav") {
             SwitchRow(
                 title = R.string.set_liquid_glass_nav_title,
@@ -1350,7 +1369,7 @@ private fun LyricsSection() {
                 OutlinedTextField(
                     value = floatingHex,
                     onValueChange = { floatingHex = it.take(7) },
-                    label = { Text(stringResource(R.string.set_floating_lyric_custom_color)) },
+                    label = stringResource(R.string.set_floating_lyric_custom_color),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )

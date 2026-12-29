@@ -16,12 +16,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
+import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -106,7 +108,10 @@ fun ArtistScreen(nav: NavController, id: String) {
                 .fillMaxSize()
                 .padding(top = scaffoldPadding.calculateTopPadding()),
         ) {
-            PrimaryTabRow(
+            if (AppTheme.miuix) ChoiceStrip(
+                listOf(stringResource(R.string.art_tab_songs), stringResource(R.string.art_tab_albums, albums.size)),
+                tab, { tab = it }, Modifier.padding(horizontal = 16.dp),
+            ) else PrimaryTabRow(
                 selectedTabIndex = tab,
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {

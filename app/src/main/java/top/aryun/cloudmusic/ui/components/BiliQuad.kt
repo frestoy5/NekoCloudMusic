@@ -32,18 +32,17 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.MonetizationOn
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.material3.AlertDialog
+import top.aryun.cloudmusic.ui.widgets.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
+import top.aryun.cloudmusic.ui.widgets.ModalBottomSheet
+import top.aryun.cloudmusic.ui.widgets.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,7 +93,6 @@ fun BiliQuadButton(
     var relationError by remember { mutableStateOf<String?>(null) }
     var actionBusy by remember { mutableStateOf<String?>(null) }
     var coinBusy by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     fun toast(message: String) {
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -213,7 +211,6 @@ fun BiliQuadButton(
     if (showSheet) {
         ModalBottomSheet(
             onDismissRequest = { closeSheetIfIdle() },
-            sheetState = sheetState,
         ) {
             Column(
                 Modifier

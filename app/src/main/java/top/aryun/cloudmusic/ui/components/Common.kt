@@ -5,6 +5,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,10 +23,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material3.Checkbox
+import top.aryun.cloudmusic.ui.widgets.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
+import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -210,6 +213,43 @@ fun SongRow(
     expressive: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    if (AppTheme.miuix) {
+        val highlight = selected || (playing && !selecting)
+        val top = if (position == 0) 18.dp else 0.dp
+        val bottom = if (position == count - 1) 18.dp else 0.dp
+        BasicComponent(
+            modifier = modifier.padding(horizontal = 12.dp)
+                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                .background(if (highlight) colors.primaryContainer else colors.surface)
+                .combinedClickable(onLongClick = onLongClick, onClick = onClick),
+            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            startAction = {
+                when {
+                    selecting -> Checkbox(selected, null)
+                    showCover -> Cover(song.cover, Modifier.size(44.dp), corner = 10)
+                    else -> Text((position + 1).toString(), Modifier.width(28.dp))
+                }
+            },
+            endActions = {
+                if (showDuration && song.durationMs > 0) {
+                    Text(formatDuration(song.durationMs), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                }
+                trailing?.invoke()
+            },
+        ) {
+            Text(
+                song.name, style = MaterialTheme.typography.titleMedium,
+                color = if (highlight) colors.primary else colors.onSurface,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                listOf(song.artist, song.albumName).filter { it.isNotEmpty() }.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        return
+    }
     val segmentShape = segmentedItemShape(position, count)
     SegmentedListItem(
         selected = selected || (playing && !selecting),

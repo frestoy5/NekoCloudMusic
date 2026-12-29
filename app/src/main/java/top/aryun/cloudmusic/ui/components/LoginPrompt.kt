@@ -6,13 +6,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
+import top.aryun.cloudmusic.ui.widgets.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
+import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import top.aryun.cloudmusic.ui.widgets.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -53,7 +53,7 @@ fun LoginPromptCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Surface(
-                shape = MaterialShapes.Cookie9Sided.toShape(),
+                shape = if (top.aryun.cloudmusic.ui.theme.AppTheme.miuix) RoundedCornerShape(18.dp) else MaterialShapes.Cookie9Sided.toShape(),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier.size(64.dp),
             ) {

@@ -3,6 +3,11 @@ package top.aryun.cloudmusic.ui.components
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.ui.widgets.Button
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -14,10 +19,10 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import top.aryun.cloudmusic.ui.widgets.DropdownMenu
+import top.aryun.cloudmusic.ui.widgets.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
+import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
@@ -63,7 +68,21 @@ internal fun PlayAllButton(
         label = "playOptions",
     )
     Box {
-        SplitButtonLayout(
+        if (AppTheme.miuix) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { onPlay(songs) }, enabled = songs.isNotEmpty()) {
+                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(20.dp))
+                    Text(stringResource(R.string.lib_play_all), maxLines = 1)
+                }
+                IconButton(onClick = { expanded = !expanded }, enabled = hasOptions) {
+                    Icon(
+                        Icons.Rounded.KeyboardArrowDown,
+                        stringResource(R.string.play_options),
+                        Modifier.graphicsLayer { rotationZ = rotation.value },
+                    )
+                }
+            }
+        } else SplitButtonLayout(
             modifier = Modifier.onSizeChanged { buttonWidth = with(density) { it.width.toDp() } },
             leadingButton = {
                 SplitButtonDefaults.LeadingButton(

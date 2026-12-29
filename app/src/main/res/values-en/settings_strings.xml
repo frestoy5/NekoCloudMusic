@@ -89,6 +89,7 @@
     <string name="set_player_cover_animation_desc">Flip the cover vertically and cross-fade when the song changes</string>
     <string name="set_player_backdrop_blur">Player background blur</string>
     <string name="set_player_backdrop_blur_desc">Disable for a clearer background cover and stronger text contrast</string>
+    <string name="set_ui_style">Interface style</string>
     <string name="set_appearance_title">Appearance</string>
     <string name="set_appearance_desc">Switch between Light and Dark any time, or follow the system dark mode</string>
 
@@ -329,4 +330,10 @@
     <string name="set_nav_style_desc">Choose how the bottom navigation looks. The Liquid Glass bar samples the content behind it for blur and refraction in real time</string>
     <string name="set_liquid_glass_nav_title">Liquid Glass bottom bar</string>
     <string name="set_liquid_glass_nav_desc">Replace the standard bottom navigation with a floating capsule glass bar (lens refraction requires Android 13+)</string>
+    <string-array name="refresh_states">
+        <item>Pull to refresh</item>
+        <item>Release to refresh</item>
+        <item>Refreshing…</item>
+        <item>Refresh complete</item>
+    </string-array>
 </resources>

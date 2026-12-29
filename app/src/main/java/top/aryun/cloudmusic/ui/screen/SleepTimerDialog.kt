@@ -16,6 +16,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.*
+import top.aryun.cloudmusic.ui.widgets.Button
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
+import top.aryun.cloudmusic.ui.widgets.IconButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -32,6 +36,10 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.aryun.cloudmusic.R
+import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.ui.components.ChoiceStrip
+import top.aryun.cloudmusic.ui.widgets.MiuixDialog
+import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.aryun.cloudmusic.player.PlayerController
 import java.time.Instant
 import java.time.LocalTime
@@ -76,6 +84,76 @@ internal fun SleepTimerDialog(
         onDismiss()
     }
 
+    if (AppTheme.miuix) {
+        var hour by rememberSaveable { mutableIntStateOf(initial.hour) }
+        var minute by rememberSaveable { mutableIntStateOf(initial.minute) }
+        var durationMinutes by rememberSaveable { mutableIntStateOf(30) }
+        val end = if (atTime) nextStopTime(now, hour, minute) else now.plusMinutes(durationMinutes.toLong())
+        MiuixDialog(onDismiss) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Text(stringResource(R.string.pl_sleep_timer), style = MaterialTheme.typography.titleLarge)
+                if (remaining > 0) {
+                    val left = "%02d:%02d:%02d".format(remaining / 3600, remaining / 60 % 60, remaining % 60)
+                    Text(stringResource(R.string.live_sleep_remaining, left))
+                    TextButton(onClick = { schedule(0L) }) {
+                        Text(stringResource(R.string.pl_sleep_timer_off), color = colors.error)
+                    }
+                }
+                ChoiceStrip(
+                    listOf(stringResource(R.string.sleep_duration), stringResource(R.string.sleep_clock)),
+                    if (atTime) 1 else 0, { atTime = it == 1 },
+                )
+                key(atTime) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        NumberPicker(
+                            if (atTime) hour else durationMinutes / 60,
+                            { if (atTime) hour = it else durationMinutes = it * 60 + durationMinutes % 60 },
+                            Modifier.weight(1f), range = 0..23, visibleItemCount = 3,
+                            label = { it.toString().padStart(2, '0') },
+                        )
+                        Text(":", style = MaterialTheme.typography.headlineMedium)
+                        NumberPicker(
+                            if (atTime) minute else durationMinutes % 60,
+                            { if (atTime) minute = it else durationMinutes = durationMinutes / 60 * 60 + it },
+                            Modifier.weight(1f), range = 0..59, visibleItemCount = 3,
+                            label = { it.toString().padStart(2, '0') },
+                        )
+                    }
+                }
+                if (!atTime) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(15, 30, 60, 90, 120).forEach { value ->
+                        FilledTonalButton(
+                            onClick = { schedule(System.currentTimeMillis() + value * 60_000L) },
+                            modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp),
+                        ) { Text("${value}m", style = MaterialTheme.typography.bodySmall) }
+                    }
+                }
+                val valid = atTime || durationMinutes > 0
+                Text(
+                    if (valid) stringResource(
+                        if (end.toLocalDate() == now.toLocalDate()) R.string.sleep_today else R.string.sleep_tomorrow,
+                        end.format(format),
+                    ) else stringResource(R.string.sleep_zero),
+                    color = if (valid) colors.primary else colors.error,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FilledTonalButton(onDismiss, Modifier.weight(1f)) { Text(stringResource(R.string.pl_cancel)) }
+                    Button(
+                        onClick = {
+                            schedule(if (atTime) nextStopTime(ZonedDateTime.now(), hour, minute).toInstant().toEpochMilli()
+                            else System.currentTimeMillis() + durationMinutes * 60_000L)
+                        },
+                        enabled = valid, modifier = Modifier.weight(1f),
+                    ) { Text(stringResource(android.R.string.ok)) }
+                }
+            }
+        }
+        return
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier.padding(12.dp).widthIn(max = 360.dp).fillMaxWidth(),

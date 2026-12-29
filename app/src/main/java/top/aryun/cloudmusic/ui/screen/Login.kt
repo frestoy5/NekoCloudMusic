@@ -30,18 +30,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
+import top.aryun.cloudmusic.ui.widgets.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.OutlinedButton
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.material3.TopAppBar
+import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.ui.components.ChoiceStrip
+import top.aryun.cloudmusic.ui.widgets.Card
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -181,7 +184,16 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
                 .padding(scaffoldPadding),
         ) {
             if (tabs.isNotEmpty()) {
-                TabRow(
+                if (AppTheme.miuix) ChoiceStrip(
+                    tabs.map {
+                        stringResource(when (it) {
+                            LoginTab.PHONE -> R.string.lgn_tab_phone
+                            LoginTab.QR -> R.string.lgn_tab_qr
+                            LoginTab.WEB -> R.string.lgn_tab_web
+                        })
+                    },
+                    tab.coerceIn(0, tabs.lastIndex), { tab = it }, Modifier.padding(horizontal = 16.dp),
+                ) else TabRow(
                     selectedTabIndex = tab.coerceIn(0, tabs.lastIndex),
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
@@ -545,7 +557,7 @@ private fun YouTubeLoginContent(nav: NavController) {
                         pasteText = it
                         pasteError = null
                     },
-                    placeholder = { Text("SAPISID=...; __Secure-3PAPISID=...; ...") },
+                    placeholder = "SAPISID=...; __Secure-3PAPISID=...; ...",
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(180.dp),
@@ -953,7 +965,7 @@ private fun NeteaseCaptchaLoginContent(onDone: () -> Unit) {
                         OutlinedTextField(
                             value = mobile,
                             onValueChange = { if (it.length <= 11) mobile = it.filter { c -> c.isDigit() } },
-                            label = { Text(stringResource(R.string.lgn_phone_hint)) },
+                            label = stringResource(R.string.lgn_phone_hint),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                             modifier = Modifier.fillMaxWidth(),
@@ -962,7 +974,7 @@ private fun NeteaseCaptchaLoginContent(onDone: () -> Unit) {
                             OutlinedTextField(
                                 value = code,
                                 onValueChange = { if (it.length <= 8) code = it.filter { c -> c.isDigit() } },
-                                label = { Text(stringResource(R.string.lgn_code_hint)) },
+                                label = stringResource(R.string.lgn_code_hint),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(1f),
@@ -1074,7 +1086,7 @@ private fun KugouPhoneLoginContent(onDone: () -> Unit) {
                         OutlinedTextField(
                             value = mobile,
                             onValueChange = { if (it.length <= 11) mobile = it.filter { c -> c.isDigit() } },
-                            label = { Text(stringResource(R.string.lgn_phone_hint)) },
+                            label = stringResource(R.string.lgn_phone_hint),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                             modifier = Modifier.fillMaxWidth(),
@@ -1083,7 +1095,7 @@ private fun KugouPhoneLoginContent(onDone: () -> Unit) {
                             OutlinedTextField(
                                 value = code,
                                 onValueChange = { if (it.length <= 8) code = it.filter { c -> c.isDigit() } },
-                                label = { Text(stringResource(R.string.lgn_code_hint)) },
+                                label = stringResource(R.string.lgn_code_hint),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(1f),
@@ -1238,7 +1250,7 @@ private fun QrLoginContent(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            androidx.compose.material3.Card(
+                            Card(
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.size(240.dp),
                             ) {

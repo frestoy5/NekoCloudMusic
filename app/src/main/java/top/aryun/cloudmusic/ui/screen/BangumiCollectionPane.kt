@@ -16,10 +16,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
+import top.aryun.cloudmusic.ui.widgets.FilterChip
+import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,7 +61,7 @@ fun BangumiCollectionPane(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp),
             singleLine = true,
-            placeholder = { Text(stringResource(R.string.bangumi_collection_search_hint)) },
+            placeholder = stringResource(R.string.bangumi_collection_search_hint),
             leadingIcon = {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.bangumi_collection_search))
             },

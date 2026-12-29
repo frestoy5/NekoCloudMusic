@@ -25,12 +25,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Card
+import top.aryun.cloudmusic.ui.widgets.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import top.aryun.cloudmusic.ui.widgets.FilledIconButton
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
+import top.aryun.cloudmusic.ui.widgets.FilledTonalIconButton
+import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -565,7 +565,7 @@ private fun DailyHomeCard(
             Column(
                 Modifier
                     .size(64.dp)
-                    .clip(MaterialShapes.Cookie12Sided.toShape())
+                    .clip(if (top.aryun.cloudmusic.ui.theme.AppTheme.miuix) RoundedCornerShape(18.dp) else MaterialShapes.Cookie12Sided.toShape())
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,

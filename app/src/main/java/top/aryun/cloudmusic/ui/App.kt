@@ -1,12 +1,16 @@
 package top.aryun.cloudmusic.ui
 
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.DrawerDefaults
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalDrawerSheet
@@ -48,17 +52,17 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tv
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
+import top.aryun.cloudmusic.ui.widgets.AlertDialog
+import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,6 +75,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -83,6 +89,20 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NamedNavArgument
+import top.aryun.cloudmusic.ui.theme.PageLayer
+import top.aryun.cloudmusic.ui.theme.miuixPageMotion
+import top.aryun.cloudmusic.ui.theme.miuixTabEnter
+import top.aryun.cloudmusic.ui.theme.miuixTabExit
+import top.yukonga.miuix.kmp.basic.NavigationBar as MiNavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarItem as MiNavigationBarItem
+import top.yukonga.miuix.kmp.basic.NavigationRail as MiNavigationRail
+import top.yukonga.miuix.kmp.basic.NavigationRailItem as MiNavigationRailItem
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentColors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -212,7 +232,45 @@ object Routes {
     fun comments(mixsongid: String, name: String) = "comments/$mixsongid/${name.encodeURLPath()}"
 }
 
+@Composable
+private fun PageBackground(customBackgroundUri: String) {
+    if (customBackgroundUri.isNotBlank()) {
+        AsyncImage(
+            model = customBackgroundUri,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.62f)),
+        )
+    }
+}
+
+private fun NavGraphBuilder.page(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable (NavBackStackEntry) -> Unit,
+) {
+    composable(route, arguments) { entry ->
+        PageLayer {
+            if (AppTheme.miuix) PageBackground(AppGraph.store.themeBackgroundUri)
+            content(entry)
+        }
+    }
+}
+
 private val topLevel = setOf(Routes.HOME, Routes.ANIME, Routes.DYNAMICS, Routes.LIBRARY)
+
+private val topLevelOrder = listOf(Routes.HOME, Routes.ANIME, Routes.DYNAMICS, Routes.LIBRARY)
+
+private fun tabShift(from: String?, to: String?): Int {
+    val a = topLevelOrder.indexOf(from)
+    val b = topLevelOrder.indexOf(to)
+    return if (a >= 0 && b >= 0 && b < a) -1 else 1
+}
 
 /**
  * 顶层 tab（标准 Material 3 NavigationBar）。
@@ -430,6 +488,12 @@ fun App() {
     val backStackEntry by nav.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
     val showBar = route in topLevel
+    fun selectTab(tab: TopTab) {
+        if (route != tab.route) nav.navigate(tab.route) {
+            popUpTo(nav.graph.startDestinationId)
+            launchSingleTop = true
+        }
+    }
 
     // 平板 / 横屏：宽度达到 600dp 即视为宽屏 —— 导航挪到左侧，内容限宽居中，避免大屏被拉伸
     // 宽度取自真实窗口测量（rememberWindowWidthDp）而非 Configuration：语言重包可能把
@@ -438,7 +502,11 @@ fun App() {
     val screenWidthDp = (rememberWindowWidthDp() / AppTheme.uiScale).roundToInt()
     val isWide = screenWidthDp >= WIDE_SCREEN_MIN_DP
     val railVisible = isWide && showBar
-    val useGlass = glassNavBar && showBar && !isWide
+    val miuix = AppTheme.miuix
+    val tabDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+    val push = miuixPageMotion(false)
+    val pop = miuixPageMotion(true)
+    val useGlass = !miuix && glassNavBar && showBar && !isWide
     // 保持采样层身份稳定，换肤时只重绘层内的底色，避免丢失已有的布局坐标。
     val glassBackdrop = if (useGlass && android.os.Build.VERSION.SDK_INT >= 31) {
         rememberLayerBackdrop()
@@ -467,7 +535,7 @@ fun App() {
     // 根容器显式铺底色并给出 onBackground 内容色：很多页面只用默认 Text 颜色，
     // 没有 Surface 时 LocalContentColor 会一直停在黑色，深色模式下文字不会变浅。
     val customBackgroundUri = AppGraph.store.themeBackgroundUri
-    Surface(
+    androidx.compose.material3.Surface(
         modifier = Modifier.fillMaxSize(),
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -481,19 +549,7 @@ fun App() {
                     .then(if (glassBackdrop != null) Modifier.layerBackdrop(glassBackdrop) else Modifier)
                     .background(MaterialTheme.colorScheme.background),
             ) {
-                if (customBackgroundUri.isNotBlank()) {
-                    AsyncImage(
-                        model = customBackgroundUri,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.62f)),
-                    )
-                }
+                if (!miuix) PageBackground(customBackgroundUri)
                 NavHost(
                     navController = nav,
                     startDestination = startDestination,
@@ -501,61 +557,85 @@ fun App() {
                         .fillMaxSize()
                         .padding(start = navStartPadDp.dp, end = navEndPadDp.dp),
                     enterTransition = {
-                        if (initialState.destination.route in topLevel && targetState.destination.route in topLevel) {
+                        val from = initialState.destination.route
+                        val to = targetState.destination.route
+                        if (miuix) {
+                            if (from in topLevel && to in topLevel) miuixTabEnter(tabShift(from, to) * tabDirection)
+                            else push.targetContentEnter
+                        } else if (from in topLevel && to in topLevel) {
                             fadeIn(tween(180))
                         } else {
                             fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 12 }
                         }
                     },
                     exitTransition = {
-                        if (initialState.destination.route in topLevel && targetState.destination.route in topLevel) {
+                        val from = initialState.destination.route
+                        val to = targetState.destination.route
+                        if (miuix) {
+                            if (from in topLevel && to in topLevel) miuixTabExit(tabShift(from, to) * tabDirection)
+                            else push.initialContentExit
+                        } else if (from in topLevel && to in topLevel) {
                             fadeOut(tween(160))
                         } else {
                             fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { -it / 16 }
                         }
                     },
                     popEnterTransition = {
-                        fadeIn(tween(220)) + slideInHorizontally(tween(260)) { -it / 12 }
+                        val from = initialState.destination.route
+                        val to = targetState.destination.route
+                        if (miuix) {
+                            if (from in topLevel && to in topLevel) miuixTabEnter(tabShift(from, to) * tabDirection)
+                            else pop.targetContentEnter
+                        } else {
+                            fadeIn(tween(220)) + slideInHorizontally(tween(260)) { -it / 12 }
+                        }
                     },
                     popExitTransition = {
-                        fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 16 }
+                        val from = initialState.destination.route
+                        val to = targetState.destination.route
+                        if (miuix) {
+                            if (from in topLevel && to in topLevel) miuixTabExit(tabShift(from, to) * tabDirection)
+                            else pop.initialContentExit
+                        } else {
+                            fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 16 }
+                        }
                     },
                 ) {
-                    composable(Routes.HOME) { PageCacheHost("home") { HomeScreen(nav) } }
-                    composable(Routes.ANIME) { PageCacheHost("anime") { AnimeHomeScreen(nav) } }
-                    composable(Routes.SCHEDULE) { PageCacheHost("schedule") { AnimeScheduleScreen(nav) } }
-                    composable(Routes.DYNAMICS) { PageCacheHost("dynamics") { DynamicsScreen(nav) } }
-                    composable(Routes.LIBRARY) { PageCacheHost("library") { LibraryScreen(nav) } }
-                    composable(Routes.KUGOU_CLOUD) { PageCacheHost("kugouCloud") { KugouCloudScreen(nav) } }
-                    composable(Routes.MV_COLLECTION) { PageCacheHost("mvCollection") { MvCollectionScreen(nav) } }
-                    composable(Routes.AUDIO_EFFECTS) { AudioEffectsScreen(nav) }
-                    composable(Routes.ACCOUNT_CENTER) { AccountCenterScreen(nav) }
+                    page(Routes.HOME) { PageCacheHost("home") { HomeScreen(nav) } }
+                    page(Routes.ANIME) { PageCacheHost("anime") { AnimeHomeScreen(nav) } }
+                    page(Routes.SCHEDULE) { PageCacheHost("schedule") { AnimeScheduleScreen(nav) } }
+                    page(Routes.DYNAMICS) { PageCacheHost("dynamics") { DynamicsScreen(nav) } }
+                    page(Routes.LIBRARY) { PageCacheHost("library") { LibraryScreen(nav) } }
+                    page(Routes.KUGOU_CLOUD) { PageCacheHost("kugouCloud") { KugouCloudScreen(nav) } }
+                    page(Routes.MV_COLLECTION) { PageCacheHost("mvCollection") { MvCollectionScreen(nav) } }
+                    page(Routes.AUDIO_EFFECTS) { AudioEffectsScreen(nav) }
+                    page(Routes.ACCOUNT_CENTER) { AccountCenterScreen(nav) }
 
-                    composable(Routes.DAILY) { PageCacheHost("daily") { DailyScreen(nav) } }
-                    composable(Routes.PLAYLIST) { entry ->
+                    page(Routes.DAILY) { PageCacheHost("daily") { DailyScreen(nav) } }
+                    page(Routes.PLAYLIST) { entry ->
                         val id = entry.arguments?.getString("id").orEmpty()
                         val source = Source.fromId(entry.arguments?.getString("source").orEmpty())
                         PageCacheHost("playlist/${source.id}/$id") {
                             PlaylistDetailScreen(nav, id = id, source = source)
                         }
                     }
-                    composable(Routes.ARTIST) { entry ->
+                    page(Routes.ARTIST) { entry ->
                         val id = entry.arguments?.getString("id").orEmpty()
                         PageCacheHost("artist/$id") { ArtistScreen(nav, id) }
                     }
-                    composable(Routes.ALBUM) { entry ->
+                    page(Routes.ALBUM) { entry ->
                         val id = entry.arguments?.getString("id").orEmpty()
                         PageCacheHost("album/$id") { AlbumScreen(nav, id) }
                     }
-                    composable(Routes.COMMENTS) { entry ->
+                    page(Routes.COMMENTS) { entry ->
                         val mixsongid = entry.arguments?.getString("mixsongid").orEmpty()
                         val name = entry.arguments?.getString("name").orEmpty()
                         PageCacheHost("comments/$mixsongid") {
                             CommentScreen(nav, mixsongid = mixsongid, name = name)
                         }
                     }
-                    composable(Routes.PLAYER) { PlayerScreen(nav) }
-                    composable(
+                    page(Routes.PLAYER) { PlayerScreen(nav) }
+                    page(
                         route = Routes.LIVE_ROOM,
                         arguments = listOf(navArgument("roomId") { type = NavType.LongType }),
                     ) { entry ->
@@ -564,7 +644,7 @@ fun App() {
                             onBack = { nav.popBackStack() },
                         )
                     }
-                    composable(
+                    page(
                         route = Routes.BILI_VIDEO,
                         arguments = listOf(
                             navArgument("bvid") { type = NavType.StringType },
@@ -586,7 +666,7 @@ fun App() {
                             onBack = { nav.popBackStack() },
                         )
                     }
-                    composable(
+                    page(
                         route = Routes.BILI_COMMENTS,
                         arguments = listOf(
                             navArgument("bvid") { type = NavType.StringType },
@@ -602,7 +682,7 @@ fun App() {
                             BiliCommentScreen(nav = nav, bvid = bvid, name = name)
                         }
                     }
-                    composable(
+                    page(
                         route = Routes.BILI_UP,
                         arguments = listOf(navArgument("mid") { type = NavType.StringType }),
                     ) { entry ->
@@ -611,7 +691,7 @@ fun App() {
                             mid = entry.arguments?.getString("mid").orEmpty(),
                         )
                     }
-                    composable(
+                    page(
                         route = Routes.BILI_RELATION,
                         arguments = listOf(
                             navArgument("mid") { type = NavType.LongType },
@@ -624,7 +704,7 @@ fun App() {
                             BiliRelationScreen(nav = nav, mid = mid, followers = followers)
                         }
                     }
-                    composable(
+                    page(
                         route = Routes.LOGIN,
                         arguments = listOf(navArgument("method") { defaultValue = Routes.LOGIN_NETEASE_WEB }),
                     ) { entry ->
@@ -633,7 +713,7 @@ fun App() {
                             method = entry.arguments?.getString("method") ?: Routes.LOGIN_NETEASE_WEB,
                         )
                     }
-                    composable(
+                    page(
                         route = Routes.LOGIN_SOURCE,
                         arguments = listOf(navArgument("source") { type = NavType.StringType }),
                     ) { entry ->
@@ -642,14 +722,14 @@ fun App() {
                             source = Source.fromId(entry.arguments?.getString("source").orEmpty()),
                         )
                     }
-                    composable(
+                    page(
                         route = Routes.BANGUMI,
                         arguments = listOf(navArgument("id") { type = NavType.IntType }),
                     ) { entry ->
                         val id = entry.arguments?.getInt("id") ?: 0
                         PageCacheHost("bangumi/$id") { BangumiDetailScreen(nav = nav, id = id) }
                     }
-                    composable(
+                    page(
                         route = Routes.ANIME_PLAY,
                         arguments = listOf(navArgument("id") { type = NavType.IntType }),
                     ) { entry ->
@@ -658,19 +738,25 @@ fun App() {
                             subjectId = entry.arguments?.getInt("id") ?: 0,
                         )
                     }
-                    composable(Routes.SETTINGS) { SettingsScreen(nav) }
-                    composable(Routes.SETTINGS_SECTION) { entry ->
+                    page(Routes.SETTINGS) { SettingsScreen(nav) }
+                    page(Routes.SETTINGS_SECTION) { entry ->
                         SettingsScreen(nav, initialSection = entry.arguments?.getString("section"))
                     }
-                    composable(Routes.LISTEN_TOGETHER) { ListenTogetherScreen(nav) }
-                    composable(Routes.LISTEN_TOGETHER_DEBUG) {
+                    page(Routes.LISTEN_TOGETHER) { ListenTogetherScreen(nav) }
+                    page(Routes.LISTEN_TOGETHER_DEBUG) {
                         ListenTogetherDebugScreen(onBack = { nav.popBackStack() })
                     }
                 }
 
                 // 宽屏：侧边导航栏盖在左侧（NavHost 已按 railVisible 让出左边距）
                 if (railVisible) {
-                    NavigationRail(Modifier.align(Alignment.CenterStart).fillMaxHeight()) {
+                    if (miuix) {
+                        MiNavigationRail(Modifier.align(Alignment.CenterStart).fillMaxHeight(), minWidth = RAIL_WIDTH_DP.dp) {
+                            visibleTopTabs.forEach { tab ->
+                                MiNavigationRailItem(route == tab.route, { selectTab(tab) }, tab.icon, stringResource(tab.label))
+                            }
+                        }
+                    } else NavigationRail(Modifier.align(Alignment.CenterStart).fillMaxHeight()) {
                         Spacer(Modifier.height(8.dp))
                         visibleTopTabs.forEach { tab ->
                             NavigationRailItem(
@@ -734,7 +820,13 @@ fun App() {
                     }
                     // 宽屏由左侧导航栏负责顶层切换，底栏只在手机形态下出现
                     if (showBar && !isWide) {
-                        if (useGlass) {
+                        if (miuix) {
+                            MiNavigationBar {
+                                visibleTopTabs.forEach { tab ->
+                                    MiNavigationBarItem(route == tab.route, { selectTab(tab) }, tab.icon, stringResource(tab.label))
+                                }
+                            }
+                        } else if (useGlass) {
                             // 液态玻璃底栏：悬浮胶囊，采样 glassBackdrop 里的页面内容
                             LiquidGlassBottomBar(
                                 backdrop = glassBackdrop,
@@ -807,37 +899,63 @@ private fun MainDrawer(
         drawerState = drawer,
         gesturesEnabled = route in topLevel || drawer.isOpen,
         drawerContent = {
-            ModalDrawerSheet(drawerState = drawer) {
+            val m = MiuixTheme.colorScheme
+            ModalDrawerSheet(
+                drawerState = drawer,
+                drawerShape = if (AppTheme.miuix) RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp) else DrawerDefaults.shape,
+                drawerContainerColor = if (AppTheme.miuix) m.surfaceContainer else DrawerDefaults.containerColor,
+                drawerContentColor = if (AppTheme.miuix) m.onSurface else contentColorFor(DrawerDefaults.containerColor),
+            ) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 12.dp)) {
                     Text(
                         stringResource(R.string.app_name),
                         Modifier.padding(horizontal = 28.dp, vertical = 20.dp),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = if (AppTheme.miuix) MiuixTheme.textStyles.title1 else MaterialTheme.typography.headlineSmall,
+                        color = if (AppTheme.miuix) m.onBackground else MaterialTheme.colorScheme.primary,
                     )
                     (tabs + shortcuts).forEach { item ->
                         if (item == shortcuts.first() || item.route == Routes.SETTINGS) {
-                            HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+                            HorizontalDivider(
+                                Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                                color = if (AppTheme.miuix) m.dividerLine else MaterialTheme.colorScheme.outlineVariant,
+                            )
                         }
-                        NavigationDrawerItem(
+                        val selected = route == item.route ||
+                            (item.route == Routes.SETTINGS && route == Routes.SETTINGS_SECTION)
+                        val navigate: () -> Unit = {
+                            scope.launch {
+                                drawer.close()
+                                if (item.route == Routes.BROWSER) {
+                                    openInBrowser(context)
+                                } else if (route != item.route) {
+                                    nav.navigate(item.route) {
+                                        if (item in tabs) popUpTo(nav.graph.startDestinationId)
+                                        launchSingleTop = true
+                                    }
+                                }
+                            }
+                        }
+                        if (AppTheme.miuix) {
+                            BasicComponent(
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (selected) m.secondaryContainer else Color.Transparent),
+                                title = stringResource(item.label),
+                                titleColor = BasicComponentColors(
+                                    color = if (selected) m.primary else m.onSurface,
+                                    disabledColor = m.disabledOnSurface,
+                                ),
+                                startAction = {
+                                    Icon(item.icon, null, tint = if (selected) m.primary else m.onSurface)
+                                },
+                                onClick = navigate,
+                            )
+                        } else NavigationDrawerItem(
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                             icon = { Icon(item.icon, contentDescription = null) },
                             label = { Text(stringResource(item.label)) },
-                            selected = route == item.route ||
-                                (item.route == Routes.SETTINGS && route == Routes.SETTINGS_SECTION),
-                            onClick = {
-                                scope.launch {
-                                    drawer.close()
-                                    if (item.route == Routes.BROWSER) {
-                                        openInBrowser(context)
-                                    } else if (route != item.route) {
-                                        nav.navigate(item.route) {
-                                            if (item in tabs) popUpTo(nav.graph.startDestinationId)
-                                            launchSingleTop = true
-                                        }
-                                    }
-                                }
-                            },
+                            selected = selected,
+                            onClick = navigate,
                         )
                     }
                 }

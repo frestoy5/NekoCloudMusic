@@ -27,18 +27,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Card
+import top.aryun.cloudmusic.ui.widgets.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import top.aryun.cloudmusic.ui.widgets.OutlinedButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -441,7 +441,24 @@ internal fun LazyListScope.likesEntry(
 ) {
     item {
         SectionHeader(title = stringResource(R.string.min_likes))
-        SegmentedListItem(
+        if (top.aryun.cloudmusic.ui.theme.AppTheme.miuix) {
+            top.aryun.cloudmusic.ui.components.SegmentedGroup {
+                item {
+                    top.aryun.cloudmusic.ui.components.SettingNavWidget(
+                        title = likes?.name ?: stringResource(R.string.min_likes),
+                        icon = Icons.Filled.Favorite,
+                        enabled = likes != null,
+                        description = when {
+                            likes == null && source == Source.KUGOU -> stringResource(R.string.min_kugou_likes_missing)
+                            likes == null -> stringResource(R.string.min_no_folder)
+                            likes.songCount > 0 -> stringResource(R.string.min_song_count, likes.songCount)
+                            else -> source.labelText()
+                        },
+                        onClick = { likes?.let { nav.navigate(Routes.playlist(it.source, it.id)) } },
+                    )
+                }
+            }
+        } else SegmentedListItem(
             onClick = { likes?.let { nav.navigate(Routes.playlist(it.source, it.id)) } },
             enabled = likes != null,
             shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.large),

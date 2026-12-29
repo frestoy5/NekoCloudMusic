@@ -89,6 +89,7 @@
     <string name="set_player_cover_animation_desc">曲を切り替えるときにカバーを縦方向に反転してクロスフェードします</string>
     <string name="set_player_backdrop_blur">再生画面の背景ぼかし</string>
     <string name="set_player_backdrop_blur_desc">オフにすると背景カバーがはっきりし、文字のコントラストが上がります</string>
+    <string name="set_ui_style">UI スタイル</string>
     <string name="set_appearance_title">外観モード</string>
     <string name="set_appearance_desc">ライト / ダークをいつでも切り替え、端末のダークモードに従うこともできます</string>
 
@@ -329,4 +330,10 @@
     <string name="set_nav_style_desc">ボトムナビゲーションの見た目を選択します。リキッドグラスバーは背後のコンテンツをリアルタイムにぼかし・屈折させます</string>
     <string name="set_liquid_glass_nav_title">リキッドグラス ボトムバー</string>
     <string name="set_liquid_glass_nav_desc">標準のボトムナビゲーションを浮遊するカプセル型ガラスバーに置き換えます（レンズ屈折は Android 13 以上）</string>
+    <string-array name="refresh_states">
+        <item>引き下げて更新</item>
+        <item>離して更新</item>
+        <item>更新中</item>
+        <item>更新完了</item>
+    </string-array>
 </resources>

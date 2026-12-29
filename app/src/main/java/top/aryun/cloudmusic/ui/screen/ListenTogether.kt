@@ -23,15 +23,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.widgets.AlertDialog
+import top.aryun.cloudmusic.ui.widgets.Button
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.OutlinedButton
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
+import top.aryun.cloudmusic.ui.widgets.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -139,7 +140,7 @@ fun ListenTogetherScreen(nav: NavController) {
         },
     ) {
         if (tip.isNotBlank()) {
-            androidx.compose.material3.Surface(
+            Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 modifier = Modifier
@@ -251,8 +252,8 @@ fun ListenTogetherScreen(nav: NavController) {
                     OutlinedTextField(
                         value = serverInput,
                         onValueChange = { serverInput = it },
-                        label = { Text(stringResource(R.string.lt_server_url_label)) },
-                        placeholder = { Text(DEFAULT_LISTEN_TOGETHER_BASE_URL) },
+                        label = stringResource(R.string.lt_server_url_label),
+                        placeholder = DEFAULT_LISTEN_TOGETHER_BASE_URL,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -285,7 +286,7 @@ fun ListenTogetherScreen(nav: NavController) {
                     OutlinedTextField(
                         value = nicknameInput,
                         onValueChange = { nicknameInput = it },
-                        label = { Text(stringResource(R.string.lt_nickname)) },
+                        label = stringResource(R.string.lt_nickname),
                         singleLine = true,
                         isError = nicknameInput.isNotBlank() && validateListenTogetherNickname(nicknameInput) != null,
                         supportingText = {
@@ -710,8 +711,8 @@ private fun CreateOrJoinSection(
                 OutlinedTextField(
                     value = roomIdInput,
                     onValueChange = { onRoomIdChange(it.uppercase()) },
-                    label = { Text(stringResource(R.string.lt_room_id_label)) },
-                    placeholder = { Text(stringResource(R.string.lt_room_id_hint)) },
+                    label = stringResource(R.string.lt_room_id_label),
+                    placeholder = stringResource(R.string.lt_room_id_hint),
                     singleLine = true,
                     isError = roomIdInput.isNotBlank() && validateListenTogetherRoomId(roomIdInput) != null,
                     modifier = Modifier.fillMaxWidth(),
@@ -719,7 +720,7 @@ private fun CreateOrJoinSection(
                 OutlinedTextField(
                     value = secretInput,
                     onValueChange = onSecretChange,
-                    label = { Text(stringResource(R.string.lt_invite_secret)) },
+                    label = stringResource(R.string.lt_invite_secret),
                     singleLine = true,
                     isError = secretInput.isNotBlank() && validateListenTogetherJoinSecret(secretInput) != null,
                     modifier = Modifier.fillMaxWidth(),

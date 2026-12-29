@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -79,22 +80,24 @@ import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import top.aryun.cloudmusic.ui.widgets.AlertDialog
+import top.aryun.cloudmusic.ui.widgets.Button
+import top.aryun.cloudmusic.ui.widgets.Checkbox
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import top.aryun.cloudmusic.ui.widgets.ModalBottomSheet
+import top.aryun.cloudmusic.ui.widgets.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
+import top.aryun.cloudmusic.ui.widgets.OutlinedButton
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.Slider
+import top.aryun.cloudmusic.ui.widgets.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -508,6 +511,34 @@ fun PlayerScreen(nav: NavController) {
         )
     }
 
+    var showMore by remember(song.key) { mutableStateOf(false) }
+    val moreButton = @Composable {
+        if (state.resolving) InlineLoader(Modifier.size(20.dp))
+        else IconButton(onClick = { showMore = true }) {
+            Icon(Icons.Filled.MoreVert, stringResource(R.string.pl_more))
+        }
+    }
+    androidx.compose.runtime.key(song.key) {
+        PlayerMoreMenu(
+            expanded = showMore,
+            onDismiss = { showMore = false },
+            nav = nav,
+            song = song,
+            seedLyrics = lyrics,
+            onLyricsChanged = { lyricsRevision++ },
+            onReplaceAudio = { showReplaceAudio = true },
+            style = lyricStyle,
+            onOpenLyricStyle = { showLyricStyle = true },
+            onOpenLyrics = { scope.launch { pagerState.animateScrollToPage(1) } },
+            onArtistClick = { onArtistClick(song) },
+            floatingLyricEnabled = floatingLyric,
+            onToggleFloatingLyric = {
+                floatingLyric = !floatingLyric
+                AppGraph.store.floatingLyricEnabled = floatingLyric
+            },
+        )
+    }
+
     Box(Modifier.fillMaxSize()) {
         PlayerBackdrop(song)
 
@@ -600,26 +631,7 @@ fun PlayerScreen(nav: NavController) {
                         title = song.name,
                     )
                 }
-                if (state.resolving) {
-                    InlineLoader(Modifier.size(20.dp))
-                } else {
-                    PlayerMoreMenu(
-                        nav = nav,
-                        song = song,
-                        seedLyrics = lyrics,
-                        onLyricsChanged = { lyricsRevision++ },
-                        onReplaceAudio = { showReplaceAudio = true },
-                        style = lyricStyle,
-                        onOpenLyricStyle = { showLyricStyle = true },
-                        onOpenLyrics = { scope.launch { pagerState.animateScrollToPage(1) } },
-                        onArtistClick = { onArtistClick(song) },
-                        floatingLyricEnabled = floatingLyric,
-                        onToggleFloatingLyric = {
-                            floatingLyric = !floatingLyric
-                            AppGraph.store.floatingLyricEnabled = floatingLyric
-                        },
-                    )
-                }
+                if (wide || pagerState.currentPage != 0) moreButton()
             }
 
             // 一起听房间状态条（在房间中才显示，点击进入房间页）
@@ -718,6 +730,7 @@ fun PlayerScreen(nav: NavController) {
                                 )
                             }
                             PlayerTransport(
+                                moreButton = moreButton,
                                 song = song,
                                 state = state,
                                 progress = progress,
@@ -1139,6 +1152,7 @@ private fun PlayerTransport(
     seeking: Float?,
     onSeekingChange: (Float) -> Unit,
     onSeekingDone: (Float?) -> Unit,
+    moreButton: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -1252,14 +1266,17 @@ private fun PlayerTransport(
         }
 
         // 右下角：当前这首歌实际由哪个客户端提供播放链接（跨源找音源后可能已换源）
-        SourceBadge(
-            songSource = song.source,
-            resolvedSource = state.currentSource,
-            fromCache = state.fromCache,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                SourceBadge(
+                    songSource = song.source,
+                    resolvedSource = state.currentSource,
+                    fromCache = state.fromCache,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                )
+            }
+            moreButton?.invoke()
+        }
     }
 }
 
@@ -1326,12 +1343,105 @@ private val youtubeQualities = listOf(
 /** 播放倍速档位。 */
 private val playbackSpeeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
-/**
- * 播放页右上角的「更多」菜单：一起听 / 更换音频 / 匹配歌词 / 编辑歌曲信息 / 音质 / 倍速 / 歌词样式。
- * （原先的评论入口按需求已移除，评论仍可从歌单、榜单等列表页进入。）
- */
+private data class PlayerAction(
+    @StringRes val title: Int,
+    val icon: ImageVector,
+    val detail: String? = null,
+    val active: Boolean? = null,
+    val enabled: Boolean = true,
+    val run: () -> Unit,
+)
+
+@Composable
+private fun PlayerActionGrid(actions: List<PlayerAction>, onDismiss: () -> Unit) {
+    val pages = actions.chunked(8)
+    val pager = rememberPagerState { pages.size }
+    val scope = rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        HorizontalPager(state = pager, verticalAlignment = Alignment.Top) { page ->
+            Column(Modifier.fillMaxWidth()) {
+                pages[page].chunked(4).forEach { row ->
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { action ->
+                            val active = action.active == true
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                                    .semantics { action.active?.let { selected = it } }
+                                    .clickable(enabled = action.enabled) {
+                                        onDismiss()
+                                        action.run()
+                                    }
+                                    .padding(horizontal = 2.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Box(
+                                    Modifier.size(48.dp).background(
+                                        if (active) colors.primary else colors.surfaceContainerHighest,
+                                        if (AppTheme.miuix) RoundedCornerShape(16.dp) else CircleShape,
+                                    ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(action.icon, null, tint = when {
+                                        !action.enabled -> colors.onSurface.copy(alpha = 0.38f)
+                                        active -> colors.onPrimary
+                                        else -> colors.onSurface
+                                    })
+                                }
+                                Text(
+                                    stringResource(action.title), style = MaterialTheme.typography.labelMedium,
+                                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    color = colors.onSurface.copy(alpha = if (action.enabled) 1f else 0.45f),
+                                )
+                                Text(
+                                    action.detail.orEmpty(), style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        if (row.size < 4) Spacer(Modifier.weight((4 - row.size).toFloat()))
+                    }
+                }
+            }
+        }
+        PlayerPageDots(pager.currentPage, pages.size) { scope.launch { pager.animateScrollToPage(it) } }
+    }
+}
+
+@Composable
+private fun PlayerChoiceSheet(
+    title: String,
+    labels: List<String>,
+    selectedIndex: Int,
+    onDismiss: () -> Unit,
+    onSelect: (Int) -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Text(title, Modifier.padding(12.dp), style = MaterialTheme.typography.titleLarge)
+            labels.forEachIndexed { index, label ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .semantics { selected = index == selectedIndex }
+                        .clickable { onSelect(index) }.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label, Modifier.weight(1f))
+                    if (index == selectedIndex) Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PlayerMoreMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
     nav: NavController,
     song: Song,
     seedLyrics: List<LyricLine>,
@@ -1344,10 +1454,7 @@ private fun PlayerMoreMenu(
     floatingLyricEnabled: Boolean,
     onToggleFloatingLyric: () -> Unit,
 ) {
-    val songSource = PlayerController.state.collectAsStateWithLifecycle().value.current?.source
-        ?: Source.NETEASE
-
-    var expanded by remember { mutableStateOf(false) }
+    val songSource = song.source
     var showQuality by remember { mutableStateOf(false) }
     var showSpeed by remember { mutableStateOf(false) }
     var showEditInfo by remember { mutableStateOf(false) }
@@ -1391,265 +1498,127 @@ private fun PlayerMoreMenu(
         }
     }
 
-    // 打开子菜单时收起主菜单，避免两层浮层叠在一起
-    fun openQuality() { expanded = false; showQuality = true }
-    fun openSpeed() { expanded = false; showSpeed = true }
-
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.pl_more))
+    val qualities = qualityOptionsFor(songSource)
+    if (expanded) {
+        ModalBottomSheet(onDismissRequest = onDismiss) {
+            PlayerActionGrid(
+                listOf(
+                    PlayerAction(R.string.pl_quality, Icons.Filled.HighQuality, currentQualityLabel(songSource), enabled = qualities.isNotEmpty()) { showQuality = true },
+                    PlayerAction(R.string.pl_speed, Icons.Filled.Speed, currentSpeedLabel()) { showSpeed = true },
+                    PlayerAction(R.string.pl_sound_effect, Icons.Filled.GraphicEq) { nav.navigate(Routes.AUDIO_EFFECTS) },
+                    PlayerAction(R.string.pl_sleep_timer, Icons.Filled.Timer) { showSleepTimer = true },
+                    PlayerAction(R.string.pl_listen_together, Icons.Filled.Groups) { nav.navigate(Routes.LISTEN_TOGETHER) },
+                    PlayerAction(R.string.pl_cast_output, Icons.Filled.Cast) { showCastOutput = true },
+                    PlayerAction(R.string.pl_floating_lyric, Icons.Filled.Subtitles, active = floatingLyricEnabled, run = onToggleFloatingLyric),
+                    PlayerAction(R.string.pl_lyric_style, Icons.Filled.FormatSize, styleSummary(style), run = onOpenLyricStyle),
+                    PlayerAction(R.string.pl_artist, Icons.Filled.Person, run = onArtistClick),
+                    PlayerAction(R.string.pl_album, Icons.Filled.Album, run = ::openAlbum),
+                    PlayerAction(R.string.pl_mv, Icons.Filled.Movie) { showMv = true },
+                    PlayerAction(R.string.pl_score, Icons.Filled.MusicNote, run = onOpenLyrics),
+                    PlayerAction(R.string.pl_match_lyrics, Icons.Filled.Search) { showLyricMatch = true },
+                    PlayerAction(R.string.pl_replace_audio, Icons.Filled.SwapHoriz, run = onReplaceAudio),
+                    PlayerAction(R.string.pl_edit_info, Icons.Filled.Edit) { showEditInfo = true },
+                ),
+                onDismiss,
+            )
         }
+    }
+    if (showQuality) {
+        PlayerChoiceSheet(
+            stringResource(R.string.pl_quality),
+            qualities.map { stringResource(it.label) },
+            qualities.indexOfFirst { it.id == currentQualityId(songSource) },
+            onDismiss = { showQuality = false },
+        ) {
+            showQuality = false
+            applyQuality(songSource, qualities[it])
+        }
+    }
+    if (showSpeed) {
+        PlayerChoiceSheet(
+            stringResource(R.string.pl_speed),
+            playbackSpeeds.map { if (it % 1f == 0f) "${it.toInt()}x" else "${it}x" },
+            playbackSpeeds.indexOfFirst { kotlin.math.abs(PlayerController.currentPlaybackRate() - it) < 0.01f },
+            onDismiss = { showSpeed = false },
+        ) {
+            PlayerController.setPlaybackRate(playbackSpeeds[it])
+            showSpeed = false
+        }
+    }
 
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_listen_together)) },
-                leadingIcon = { Icon(Icons.Filled.GraphicEq, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    nav.navigate(Routes.LISTEN_TOGETHER)
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_replace_audio)) },
-                leadingIcon = { Icon(Icons.Filled.SwapHoriz, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onReplaceAudio()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_match_lyrics)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    showLyricMatch = true
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_edit_info)) },
-                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    showEditInfo = true
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_quality)) },
-                leadingIcon = { Icon(Icons.Filled.HighQuality, contentDescription = null) },
-                trailingIcon = {
-                    Text(
-                        currentQualityLabel(songSource),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                onClick = { openQuality() },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_sound_effect)) },
-                leadingIcon = { Icon(Icons.Filled.GraphicEq, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    nav.navigate(Routes.AUDIO_EFFECTS)
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_sleep_timer)) },
-                leadingIcon = { Icon(Icons.Filled.Timer, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    showSleepTimer = true
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_album)) },
-                leadingIcon = { Icon(Icons.Filled.Album, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    openAlbum()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_artist)) },
-                leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onArtistClick()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_mv)) },
-                leadingIcon = { Icon(Icons.Filled.Movie, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    showMv = true
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_score)) },
-                leadingIcon = { Icon(Icons.Filled.MusicNote, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onOpenLyrics()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_floating_lyric)) },
-                leadingIcon = { Icon(Icons.Filled.Subtitles, contentDescription = null) },
-                trailingIcon = {
-                    if (floatingLyricEnabled) {
-                        Icon(Icons.Filled.Check, contentDescription = null)
+    if (showEditInfo) {
+        EditSongInfoDialog(
+            song = song,
+            seedLyrics = seedLyrics,
+            onLyricsChanged = onLyricsChanged,
+            onDismiss = { showEditInfo = false },
+        )
+    }
+
+    if (showLyricMatch) {
+        LyricMatchDialog(
+            song = song,
+            onLyricsChanged = onLyricsChanged,
+            onDismiss = { showLyricMatch = false },
+        )
+    }
+
+    if (showMv) {
+        AlertDialog(
+            onDismissRequest = { showMv = false },
+            title = { Text(stringResource(R.string.pl_mv_search_title)) },
+            text = {
+                val results = mvResults
+                when {
+                    results == null -> Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        InlineLoader(Modifier.size(20.dp))
+                        Text(stringResource(R.string.pl_searching))
                     }
-                },
-                onClick = {
-                    expanded = false
-                    onToggleFloatingLyric()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_cast_output)) },
-                leadingIcon = { Icon(Icons.Filled.Cast, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    showCastOutput = true
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_speed)) },
-                leadingIcon = { Icon(Icons.Filled.Speed, contentDescription = null) },
-                trailingIcon = {
-                    Text(
-                        currentSpeedLabel(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                onClick = { openSpeed() },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pl_lyric_style)) },
-                leadingIcon = { Icon(Icons.Filled.FormatSize, contentDescription = null) },
-                trailingIcon = {
-                    Text(
-                        styleSummary(style),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                onClick = { expanded = false; onOpenLyricStyle() },
-            )
-        }
-
-        // 音质：按当前曲目的源给出对应档位，选中后写回设置并重新取链
-        DropdownMenu(expanded = showQuality, onDismissRequest = { showQuality = false }) {
-            qualityOptionsFor(songSource).forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(option.label)) },
-                    leadingIcon = {
-                        if (currentQualityId(songSource) == option.id) {
-                            Icon(Icons.Filled.Check, contentDescription = null)
-                        }
-                    },
-                    onClick = {
-                        applyQuality(songSource, option)
-                        showQuality = false
-                    },
-                )
-            }
-        }
-
-        // 倍速：直接作用于当前播放器，切歌后仍保持
-        DropdownMenu(expanded = showSpeed, onDismissRequest = { showSpeed = false }) {
-            playbackSpeeds.forEach { rate ->
-                DropdownMenuItem(
-                    text = { Text(if (rate % 1f == 0f) "${rate.toInt()}x" else "${rate}x") },
-                    leadingIcon = {
-                        if (kotlin.math.abs(PlayerController.currentPlaybackRate() - rate) < 0.01f) {
-                            Icon(Icons.Filled.Check, contentDescription = null)
-                        }
-                    },
-                    onClick = {
-                        PlayerController.setPlaybackRate(rate)
-                        showSpeed = false
-                    },
-                )
-            }
-        }
-
-        if (showEditInfo) {
-            EditSongInfoDialog(
-                song = song,
-                seedLyrics = seedLyrics,
-                onLyricsChanged = onLyricsChanged,
-                onDismiss = { showEditInfo = false },
-            )
-        }
-
-        if (showLyricMatch) {
-            LyricMatchDialog(
-                song = song,
-                onLyricsChanged = onLyricsChanged,
-                onDismiss = { showLyricMatch = false },
-            )
-        }
-
-        if (showMv) {
-            AlertDialog(
-                onDismissRequest = { showMv = false },
-                title = { Text(stringResource(R.string.pl_mv_search_title)) },
-                text = {
-                    val results = mvResults
-                    when {
-                        results == null -> Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            InlineLoader(Modifier.size(20.dp))
-                            Text(stringResource(R.string.pl_searching))
-                        }
-                        results.isEmpty() -> Text(stringResource(R.string.pl_mv_search_empty))
-                        else -> LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                            itemsIndexed(results) { _, video ->
-                                TextButton(
-                                    onClick = {
-                                        showMv = false
-                                        if (video.playId.isNotBlank()) {
-                                            nav.navigate(Routes.biliVideo(video.playId, video.playSubId, video.name))
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(video.name, Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                }
+                    results.isEmpty() -> Text(stringResource(R.string.pl_mv_search_empty))
+                    else -> LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                        itemsIndexed(results) { _, video ->
+                            TextButton(
+                                onClick = {
+                                    showMv = false
+                                    if (video.playId.isNotBlank()) {
+                                        nav.navigate(Routes.biliVideo(video.playId, video.playSubId, video.name))
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(video.name, Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
-                },
-                confirmButton = {},
-                dismissButton = {
-                    TextButton(onClick = { showMv = false }) { Text(stringResource(R.string.pl_cancel)) }
-                },
-            )
-        }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showMv = false }) { Text(stringResource(R.string.pl_cancel)) }
+            },
+        )
+    }
 
-        if (showSleepTimer) {
-            SleepTimerDialog(onDismiss = { showSleepTimer = false })
-        }
+    if (showSleepTimer) {
+        SleepTimerDialog(onDismiss = { showSleepTimer = false })
+    }
 
-        if (showCastOutput) {
-            CastOutputDialog(
-                context = context,
-                onDismiss = { showCastOutput = false },
-                onOpenDlna = {
-                    showCastOutput = false
-                    showDlna = true
-                },
-            )
-        }
+    if (showCastOutput) {
+        CastOutputDialog(
+            context = context,
+            onDismiss = { showCastOutput = false },
+            onOpenDlna = {
+                showCastOutput = false
+                showDlna = true
+            },
+        )
+    }
 
-        if (showDlna) {
-            DlnaCastDialog(onDismiss = { showDlna = false })
-        }
+    if (showDlna) {
+        DlnaCastDialog(onDismiss = { showDlna = false })
     }
 }
 
@@ -2116,8 +2085,8 @@ private fun LyricsEditorDialog(
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text(stringResource(R.string.pl_lrc_label)) },
-                    placeholder = { Text(stringResource(R.string.pl_lrc_placeholder)) },
+                    label = stringResource(R.string.pl_lrc_label),
+                    placeholder = stringResource(R.string.pl_lrc_placeholder),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(300.dp),
@@ -2245,8 +2214,8 @@ private fun ReplaceAudioDialog(
                 OutlinedTextField(
                     value = keyword,
                     onValueChange = { keyword = it },
-                    label = { Text(stringResource(R.string.pl_replace_audio_keyword)) },
-                    placeholder = { Text(stringResource(R.string.pl_match_keyword_hint)) },
+                    label = stringResource(R.string.pl_replace_audio_keyword),
+                    placeholder = stringResource(R.string.pl_match_keyword_hint),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -2396,8 +2365,8 @@ private fun LyricMatchDialog(
                 OutlinedTextField(
                     value = keyword,
                     onValueChange = { keyword = it },
-                    label = { Text(stringResource(R.string.pl_match_keyword)) },
-                    placeholder = { Text(stringResource(R.string.pl_match_keyword_hint)) },
+                    label = stringResource(R.string.pl_match_keyword),
+                    placeholder = stringResource(R.string.pl_match_keyword_hint),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -2605,7 +2574,7 @@ private fun EditInfoField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(stringResource(label)) },
+        label = stringResource(label),
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
         trailingIcon = {

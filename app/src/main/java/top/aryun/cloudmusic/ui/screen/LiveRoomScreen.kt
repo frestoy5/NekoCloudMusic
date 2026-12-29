@@ -23,11 +23,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -93,11 +93,28 @@ import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.components.ManualRefreshIndicator
 import top.aryun.cloudmusic.ui.components.PageLoader
 import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.ui.theme.sharedColors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.aryun.cloudmusic.util.PictureInPictureState
 import top.aryun.cloudmusic.util.applyScreenOrientation
 import kotlin.math.min
 
 private val liveColors = darkColorScheme()
+
+@Composable
+private fun LiveRoomTheme(content: @Composable () -> Unit) {
+    if (AppTheme.miuix) {
+        val palette = remember { top.yukonga.miuix.kmp.theme.darkColorScheme() }
+        MaterialTheme(colorScheme = remember { palette.sharedColors(true) }) {
+            MiuixTheme(colors = palette) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    top.yukonga.miuix.kmp.theme.LocalContentColor provides palette.onSurface,
+                    content = content,
+                )
+            }
+        }
+    } else MaterialTheme(colorScheme = liveColors, content = content)
+}
 
 /**
  * 直播间主页面。播放、弹幕与所有面板都围绕 PiliPlus 的直播间能力组织：
@@ -931,7 +948,7 @@ fun LiveRoomScreen(roomId: Long, onBack: () -> Unit) {
         if (fullScreen) fullScreen = false else onBack()
     }
 
-    MaterialTheme(colorScheme = liveColors) {
+    LiveRoomTheme {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             if (room == null) {
                 LiveRoomLoadingOrError(

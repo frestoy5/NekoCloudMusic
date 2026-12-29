@@ -24,17 +24,17 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Subtitles
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.aryun.cloudmusic.ui.widgets.AlertDialog
+import top.aryun.cloudmusic.ui.widgets.Button
+import top.aryun.cloudmusic.ui.widgets.FilterChip
+import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.RadioButton
+import top.aryun.cloudmusic.ui.widgets.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -278,7 +278,7 @@ private fun RuleSettings() {
                 value = url,
                 onValueChange = { url = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(stringResource(R.string.bangumi_settings_rules_url_hint)) },
+                placeholder = stringResource(R.string.bangumi_settings_rules_url_hint),
                 singleLine = true,
             )
             Row(
@@ -336,7 +336,7 @@ private fun RuleSettings() {
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(stringResource(R.string.bangumi_settings_rules_filter)) },
+                placeholder = stringResource(R.string.bangumi_settings_rules_filter),
                 singleLine = true,
             )
             Text(
@@ -524,16 +524,16 @@ private fun NetworkSettingsPage() {
                     value = proxyUrl,
                     onValueChange = { proxyUrl = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.network_proxy_url)) },
-                    placeholder = { Text(stringResource(R.string.network_proxy_url_hint)) },
+                    label = stringResource(R.string.network_proxy_url),
+                    placeholder = stringResource(R.string.network_proxy_url_hint),
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = testUrl,
                     onValueChange = { testUrl = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.network_proxy_test_url)) },
-                    placeholder = { Text(stringResource(R.string.network_proxy_test_url_hint)) },
+                    label = stringResource(R.string.network_proxy_test_url),
+                    placeholder = stringResource(R.string.network_proxy_test_url_hint),
                     singleLine = true,
                 )
                 Button(
@@ -751,14 +751,14 @@ private fun SyncSettings() {
                 value = username,
                 onValueChange = { username = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.bangumi_settings_sync_username)) },
+                label = stringResource(R.string.bangumi_settings_sync_username),
                 singleLine = true,
             )
             OutlinedTextField(
                 value = token,
                 onValueChange = { token = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.bangumi_settings_sync_token)) },
+                label = stringResource(R.string.bangumi_settings_sync_token),
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
             )

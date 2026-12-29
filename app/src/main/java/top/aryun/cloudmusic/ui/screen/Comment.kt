@@ -19,14 +19,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material3.Button
+import top.aryun.cloudmusic.ui.widgets.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
+import top.aryun.cloudmusic.ui.widgets.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -191,13 +191,9 @@ fun CommentScreen(nav: NavController, mixsongid: String, name: String = "") {
                             value = draft,
                             onValueChange = { draft = it },
                             modifier = Modifier.weight(1f),
-                            placeholder = {
-                                Text(
-                                    if (!loggedIn) stringResource(R.string.cmt_input_locked)
-                                    else if (replyTarget != null) stringResource(R.string.cmt_reply_to, replyTarget?.user.orEmpty())
-                                    else stringResource(R.string.cmt_input_hint)
-                                )
-                            },
+                            placeholder = if (!loggedIn) stringResource(R.string.cmt_input_locked)
+                            else if (replyTarget != null) stringResource(R.string.cmt_reply_to, replyTarget?.user.orEmpty())
+                            else stringResource(R.string.cmt_input_hint),
                             enabled = loggedIn && !sending,
                             maxLines = 3,
                         )
