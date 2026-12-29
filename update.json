@@ -1,17 +1,17 @@
 {
-  "tag_name": "v3.5.1",
-  "name": "YuefanBox v3.5.1",
-  "body": "本版修复：\n1. 设置 → 主题 → 应用图标：点击弹窗会闪退（自适应图标改用位图渲染）\n2. 设置 → 关于：进入页面会闪退（同上）\n其余保留 3.5.0：一起听云端设置、Cookie 导入、网易云登录修复、酷狗听歌统计、E-cells 音效、8 套应用图标和关于页改版",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.1",
-  "published_at": "2026-12-30T02:06:34+08:00",
+  "tag_name": "v3.5.2",
+  "name": "YuefanBox v3.5.2",
+  "body": "本版新增：\n1. 设置 → 主题 → 应用图标：自选图片，可添加/更新自定义桌面快捷方式\n2. 曲库 → 本地收藏：收藏各音源歌曲、新建歌单、加入歌单；支持 .yfbd 导出和导入（只读取 .yfbd）\n3. 番剧全屏：右上角「适应 / 铺满 / 拉伸」切换，解决左右黑边\n4. 网页登录：右上角「完成」读取 Cookie 并返回；咪咕登录后可手动完成\n5. 保留 3.5.1 的应用图标 / 关于页闪退修复",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.2",
+  "published_at": "2026-12-30T03:20:00+08:00",
   "assets": [
     {
-      "name": "YuefanBox-v3.5.1-release.apk",
-      "size": 26337926,
+      "name": "YuefanBox-v3.5.2-release.apk",
+      "size": 26415206,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.1/YuefanBox-v3.5.1-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.1/YuefanBox-v3.5.1-release.apk",
-      "digest": "sha256:39ee97ce8938421c90f9a137584b699c778d68a35613f1f2029c2cdb4f70bcad"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.2/YuefanBox-v3.5.2-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.2/YuefanBox-v3.5.2-release.apk",
+      "digest": "sha256:7f876a8f1edf446fabdf16016a50ddb2893b3a37b0b79d3a19328138a7520561"
     }
   ]
 }
