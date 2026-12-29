@@ -3,7 +3,7 @@
   "name": "YuefanBox v3.5.2",
   "body": "本版新增：\n1. 设置 → 主题 → 应用图标：自选图片，可添加/更新自定义桌面快捷方式\n2. 曲库 → 本地收藏：收藏各音源歌曲、新建歌单、加入歌单；支持 .yfbd 导出和导入（只读取 .yfbd）\n3. 番剧全屏：右上角「适应 / 铺满 / 拉伸」切换，解决左右黑边\n4. 网页登录：右上角「完成」读取 Cookie 并返回；咪咕登录后可手动完成\n5. 保留 3.5.1 的应用图标 / 关于页闪退修复",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.2",
-  "published_at": "2026-12-30T03:20:00+08:00",
+  "published_at": "2026-12-30T03:17:33+08:00",
   "assets": [
     {
       "name": "YuefanBox-v3.5.2-release.apk",
