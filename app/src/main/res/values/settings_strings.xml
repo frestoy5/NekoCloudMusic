@@ -256,9 +256,9 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 咪咕音乐登录后自动获取「我的歌单」，曲库的咪咕标签会同时显示我的歌单和推荐歌单
-2. 新增软件使用协议：首次启动或升级后显示，可上下滑动、长按选择复制；同意后才可继续使用，不同意可选择退出
-3. 保留 3.5.2 的自选图标、本地收藏 / 歌单、.yfbd、番剧画面模式和网页登录完成按钮</string>
+    <string name="set_changelog_body">1. 修复软件使用协议页在全面屏上被系统状态栏 / 导航栏遮挡的问题，并补齐系统栏安全区
+2. 在协议页按系统返回键时改为弹出「不同意」确认，不再直接退出或绕过协议
+3. 保留 3.5.3 的咪咕登录自动获取我的歌单与软件使用协议功能</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>

@@ -253,9 +253,9 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Migu Music now automatically loads My playlists after sign-in; the Migu tab shows your playlists and recommended playlists
-2. Added Software Terms of Use shown on first launch or after upgrade; scrollable with long-press selection and copy; you must agree to continue and can exit if you disagree
-3. Kept from 3.5.2: custom icon, local favorites and playlists, .yfbd, anime picture modes and the web login Done button</string>
+    <string name="set_changelog_body">1. Fixed the software agreement screen being covered by the status bar and navigation bar on full-screen devices, and added system bar insets
+2. Pressing back on the agreement screen now opens the disagree confirmation instead of exiting or bypassing it
+3. Kept from 3.5.3: automatic Migu playlists after sign-in and the software agreement screen</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
