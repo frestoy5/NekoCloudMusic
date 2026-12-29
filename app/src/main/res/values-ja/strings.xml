@@ -85,4 +85,10 @@
     <string name="app_icon_cassette_desc">上にネコが座る古いテープ</string>
     <string name="app_icon_ink">遠山</string>
     <string name="app_icon_ink_desc">丘に沈むレコードを眺めるネコ</string>
+    <string name="app_icon_custom">画像を選ぶ</string>
+    <string name="app_icon_custom_desc">ギャラリーの画像をホーム画面ショートカットのアイコンに使う</string>
+    <string name="app_icon_custom_note">Android では通常の画像をアプリのランチャーアイコンには替えられません。自選画像は別のホーム画面ショートカットとして追加されます。システムが確認を求める場合があります。ショートカットは通常の方法で削除できます。</string>
+    <string name="app_icon_custom_applied">ホーム画面のショートカットを更新しました</string>
+    <string name="app_icon_custom_pin_failed">画像は保存しましたが、ホーム画面ショートカットの追加が許可されませんでした</string>
+    <string name="app_icon_custom_failed">画像を読み込めませんでした</string>
 </resources>

@@ -130,6 +130,17 @@ data class Playlist(
     val key: String get() = source.id + ":" + id
 }
 
+/** 只保存在本机的歌单：歌曲可以来自任意数据源。 */
+data class LocalPlaylist(
+    val id: String,
+    val name: String,
+    val songs: List<Song> = emptyList(),
+    val createdAt: Long = 0L,
+    val updatedAt: Long = 0L,
+) {
+    val cover: String get() = songs.firstOrNull()?.cover.orEmpty()
+}
+
 /**
  * 一条评论（网易云与 B 站共用）。
  *

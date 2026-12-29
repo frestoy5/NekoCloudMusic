@@ -1,5 +1,6 @@
 package top.aryun.cloudmusic.ui.screen
 
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.AspectRatio
@@ -150,6 +151,7 @@ import top.aryun.cloudmusic.BuildConfig
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.appicon.AppIconPreset
+import top.aryun.cloudmusic.core.appicon.CustomAppIcon
 import top.aryun.cloudmusic.core.appicon.LauncherIconEntries
 import top.aryun.cloudmusic.core.update.UpdateCheckOutcome
 import top.aryun.cloudmusic.core.update.UpdateChecker
@@ -492,8 +494,30 @@ private fun ThemeSection() {
     var themeBackgroundUri by remember { mutableStateOf(store.themeBackgroundUri) }
     var liquidGlassNav by remember { mutableStateOf(store.liquidGlassBottomBar) }
     var appIcon by remember { mutableStateOf(AppIconPreset.fromId(store.appIcon)) }
+    var appIconUseCustom by remember { mutableStateOf(store.appIconUseCustom) }
     var showIconPicker by remember { mutableStateOf(false) }
-
+    val customIconPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) { CustomAppIcon.saveFromUri(context, uri) }
+            if (!saved) {
+                Toast.makeText(context, R.string.app_icon_custom_failed, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val shortcutBitmap = withContext(Dispatchers.IO) { CustomAppIcon.shortcutBitmap(context) }
+            val pinned = shortcutBitmap?.let { CustomAppIcon.requestPinOrUpdate(context, it) } ?: false
+            appIconUseCustom = true
+            store.appIconUseCustom = true
+            showIconPicker = false
+            Toast.makeText(
+                context,
+                if (pinned) R.string.app_icon_custom_applied else R.string.app_icon_custom_pin_failed,
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
     val launchMediaPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -833,7 +857,9 @@ private fun ThemeSection() {
     SegmentedGroup(title = stringResource(R.string.app_icon_title)) {
         item(key = "appIcon") {
             SettingNavWidget(
-                title = stringResource(appIcon.labelRes),
+                title = stringResource(
+                    if (appIconUseCustom) R.string.app_icon_custom else appIcon.labelRes,
+                ),
                 description = stringResource(R.string.app_icon_note),
                 icon = Icons.Outlined.Apps,
                 onClick = { showIconPicker = true },
@@ -843,6 +869,7 @@ private fun ThemeSection() {
     if (showIconPicker) {
         AppIconPickerDialog(
             current = appIcon,
+            customSelected = appIconUseCustom,
             onDismiss = { showIconPicker = false },
             onSelect = { preset ->
                 scope.launch {
@@ -852,6 +879,16 @@ private fun ThemeSection() {
                     if (applied) {
                         appIcon = preset
                         store.appIcon = preset.id
+                        appIconUseCustom = false
+                        store.appIconUseCustom = false
+                        // 之前固定过自选快捷方式的话，把桌面快捷方式也换成当前内置图标。
+                        val presetBitmap = withContext(Dispatchers.IO) {
+                            val res = if (preset.launcherIconRes != 0) preset.launcherIconRes else R.mipmap.ic_launcher
+                            context.getDrawable(res)?.let { drawableToBitmap(it, APP_ICON_SIZE) }
+                        }
+                        presetBitmap?.let { bitmap ->
+                            CustomAppIcon.updatePinned(context, bitmap)
+                        }
                         showIconPicker = false
                     } else {
                         android.widget.Toast.makeText(
@@ -861,6 +898,10 @@ private fun ThemeSection() {
                         ).show()
                     }
                 }
+            },
+            onPickCustom = {
+                showIconPicker = false
+                customIconPicker.launch("image/*")
             },
         )
     }
@@ -2078,8 +2119,15 @@ private fun AboutSection() {
     // 版本更新内容改为手动打开，进入「关于」不再自动弹出。
     var showChangelog by remember { mutableStateOf(false) }
     val aboutIcon = AppIconPreset.fromId(AppGraph.store.appIcon)
+    val aboutUseCustom = AppGraph.store.appIconUseCustom
     val aboutIconRes = if (aboutIcon.launcherIconRes != 0) aboutIcon.launcherIconRes else R.mipmap.ic_launcher
-    val aboutIconBitmap = rememberAppIconBitmap(aboutIconRes)
+    val aboutPresetBitmap = rememberAppIconBitmap(aboutIconRes)
+    val aboutCustomBitmap by produceState<ImageBitmap?>(initialValue = null, aboutUseCustom) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { CustomAppIcon.loadVisibleBitmap(context)?.asImageBitmap() }.getOrNull()
+        }
+    }
+    val aboutIconBitmap = if (aboutUseCustom) aboutCustomBitmap ?: aboutPresetBitmap else aboutPresetBitmap
     var updateReminder by remember { mutableStateOf(AppGraph.store.updateReminderEnabled) }
     var checkingUpdate by remember { mutableStateOf(false) }
     var manualRelease by remember { mutableStateOf<UpdateRelease?>(null) }
@@ -2450,8 +2498,10 @@ private fun InfoRow(
 @Composable
 private fun AppIconPickerDialog(
     current: AppIconPreset,
+    customSelected: Boolean,
     onDismiss: () -> Unit,
     onSelect: (AppIconPreset) -> Unit,
+    onPickCustom: () -> Unit,
 ) {
     val context = LocalContext.current
     val bitmaps by produceState<Map<AppIconPreset, ImageBitmap>>(initialValue = emptyMap()) {
@@ -2464,6 +2514,11 @@ private fun AppIconPickerDialog(
             }.toMap()
         }
     }
+    val customBitmap by produceState<ImageBitmap?>(initialValue = null, customSelected) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { CustomAppIcon.loadVisibleBitmap(context)?.asImageBitmap() }.getOrNull()
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.app_icon_change)) },
@@ -2472,6 +2527,52 @@ private fun AppIconPickerDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onPickCustom() }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    val custom = customBitmap
+                    if (custom != null) {
+                        Image(
+                            bitmap = custom,
+                            contentDescription = stringResource(R.string.app_icon_custom),
+                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Outlined.AddPhotoAlternate,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(stringResource(R.string.app_icon_custom), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.app_icon_custom_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (customSelected) {
+                        Text("✓", color = MaterialTheme.colorScheme.primary)
+                    }
+                }
                 AppIconPreset.entries.forEach { preset ->
                     Row(
                         modifier = Modifier
@@ -2515,7 +2616,7 @@ private fun AppIconPickerDialog(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (preset == current) {
+                        if (!customSelected && preset == current) {
                             Text("✓", color = MaterialTheme.colorScheme.primary)
                         }
                     }
@@ -2525,6 +2626,12 @@ private fun AppIconPickerDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(
+                    stringResource(R.string.app_icon_custom_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         },

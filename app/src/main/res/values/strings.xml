@@ -82,4 +82,10 @@
     <string name="app_icon_cassette_desc">小猫坐在老式磁带上</string>
     <string name="app_icon_ink">远山</string>
     <string name="app_icon_ink_desc">小猫看着唱片落到山后</string>
+    <string name="app_icon_custom">自选图片</string>
+    <string name="app_icon_custom_desc">从相册选择一张图片作为桌面快捷方式图标</string>
+    <string name="app_icon_custom_note">Android 不允许把普通图片替换成应用桌面图标。自选图片会作为单独的桌面快捷方式添加，系统可能会弹窗确认；桌面快捷方式仍可长按删除。</string>
+    <string name="app_icon_custom_applied">桌面快捷方式已更新</string>
+    <string name="app_icon_custom_pin_failed">图片已保存，但系统没有允许添加桌面快捷方式</string>
+    <string name="app_icon_custom_failed">读取图片失败</string>
 </resources>

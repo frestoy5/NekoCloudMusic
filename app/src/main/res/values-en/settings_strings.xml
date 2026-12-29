@@ -253,10 +253,11 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Fixed: Settings → Theme → App icon dialog crashed after tapping
-2. Fixed: Settings → About crashed on entry
-3. Both screens now render adaptive icons as bitmaps instead of parsing them as XML vectors
-4. Kept from 3.5.0: cloud Listen Together settings, Cookie import, NetEase login fix, Kugou listening stats, E-cells effects, eight app icon presets and the redesigned About page</string>
+    <string name="set_changelog_body">1. Settings → Theme → App icon: added Custom image; pick a gallery picture and add or update a home screen shortcut
+2. Library → Local favorites: save songs from any source from the player; create playlists, add songs, and export/import .yfbd files (only .yfbd is read)
+3. Anime full screen: added Fit / Fill / Stretch control at the top right to remove side bars
+4. Web login: added Done at the top right to read the current cookie, save it and return; Migu no longer gets stuck on the page
+5. Fixed the app icon dialog and About crashes from 3.5.1</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>

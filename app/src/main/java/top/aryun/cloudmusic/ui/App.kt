@@ -144,6 +144,7 @@ import top.aryun.cloudmusic.ui.screen.ListenTogetherScreen
 import top.aryun.cloudmusic.ui.screen.LiveRoomScreen
 import top.aryun.cloudmusic.ui.screen.LoginScreen
 import top.aryun.cloudmusic.ui.screen.PlaylistDetailScreen
+import top.aryun.cloudmusic.ui.screen.LocalPlaylistScreen
 import top.aryun.cloudmusic.ui.screen.LibraryScreen
 import top.aryun.cloudmusic.ui.screen.KugouCloudScreen
 import top.aryun.cloudmusic.ui.screen.MvCollectionScreen
@@ -221,6 +222,9 @@ object Routes {
     /** 歌单/收藏夹详情带源标识，各源的同一数字 id 不会互相串。 */
     const val PLAYLIST = "playlist/{source}/{id}"
     fun playlist(source: Source, id: String) = "playlist/${source.id}/${Uri.encode(id)}"
+
+    const val LOCAL_PLAYLIST = "localPlaylist/{id}"
+    fun localPlaylist(id: String) = "localPlaylist/${Uri.encode(id)}"
 
     const val ARTIST = "artist/{id}"
     fun artist(id: String) = "artist/$id"
@@ -617,6 +621,12 @@ fun App() {
                         val source = Source.fromId(entry.arguments?.getString("source").orEmpty())
                         PageCacheHost("playlist/${source.id}/$id") {
                             PlaylistDetailScreen(nav, id = id, source = source)
+                        }
+                    }
+                    page(Routes.LOCAL_PLAYLIST) { entry ->
+                        val id = entry.arguments?.getString("id").orEmpty()
+                        PageCacheHost("localPlaylist/$id") {
+                            LocalPlaylistScreen(nav, id = id)
                         }
                     }
                     page(Routes.ARTIST) { entry ->

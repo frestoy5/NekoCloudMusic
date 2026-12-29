@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
 import top.aryun.cloudmusic.core.cache.PageCache
 import top.aryun.cloudmusic.core.model.FollowMeta
+import top.aryun.cloudmusic.core.model.LocalPlaylist
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.SongInfoEdit
 import top.aryun.cloudmusic.core.model.Source
@@ -106,6 +107,7 @@ class SessionStore(context: Context) {
         Source.MIGU -> {
             val c = cookieMap(source)
             !c["pacmtoken"].isNullOrBlank() ||
+                !c["mg_auth_pacmtoken"].isNullOrBlank() ||
                 !c["mg_auth_utoken"].isNullOrBlank() ||
                 !c["migu_music_token"].isNullOrBlank()
         }
@@ -195,6 +197,146 @@ class SessionStore(context: Context) {
     fun removeDownloadedSong(key: String) {
         downloadedRaw = JsonCodecs.songsToJson(readDownloadedSongs().filterNot { it.key == key })
     }
+
+    // ---------- 曲库 → 本地收藏 / 本地歌单 ----------
+
+    /** 本地收藏、本地歌单一有改动就自增，让曲库页面在返回时重新读盘。 */
+    val localLibraryRevision = MutableStateFlow(0)
+
+    private fun bumpLocalLibrary() {
+        localLibraryRevision.value++
+    }
+
+    /** 所有音源都可以被「收藏到本地」；这里只保存曲目索引，播放时仍走在线取链或本地缓存。 */
+    fun readLocalFavorites(): List<Song> =
+        JsonCodecs.songsFromJson(localFavoritesRaw).map { applySongInfoEdit(it) }
+
+    fun isLocalFavorite(key: String): Boolean = readLocalFavorites().any { it.key == key }
+
+    fun addLocalFavorite(song: Song): Boolean {
+        val current = readLocalFavorites()
+        if (current.any { it.key == song.key }) return false
+        localFavoritesRaw = JsonCodecs.songsToJson(listOf(song) + current)
+        bumpLocalLibrary()
+        return true
+    }
+
+    fun removeLocalFavorite(key: String): Boolean {
+        val current = readLocalFavorites()
+        val next = current.filterNot { it.key == key }
+        if (next.size == current.size) return false
+        localFavoritesRaw = JsonCodecs.songsToJson(next)
+        bumpLocalLibrary()
+        return true
+    }
+
+    /** 导入本地收藏，按 [Song.key] 去重；返回实际新增数量。 */
+    fun importLocalFavorites(songs: List<Song>): Int {
+        val current = readLocalFavorites().toMutableList()
+        val keys = current.mapTo(HashSet()) { it.key }
+        var added = 0
+        songs.forEach { song ->
+            if (keys.add(song.key)) {
+                current.add(song)
+                added++
+            }
+        }
+        if (added > 0) {
+            localFavoritesRaw = JsonCodecs.songsToJson(current)
+            bumpLocalLibrary()
+        }
+        return added
+    }
+
+    fun readLocalPlaylists(): List<LocalPlaylist> =
+        JsonCodecs.localPlaylistsFromJson(localPlaylistsRaw).map { playlist ->
+            playlist.copy(songs = playlist.songs.map { applySongInfoEdit(it) })
+        }
+
+    fun createLocalPlaylist(name: String): LocalPlaylist {
+        val now = System.currentTimeMillis()
+        val playlist = LocalPlaylist(
+            id = "lp_" + now.toString(36) + "_" + (1000..9999).random(),
+            name = name.trim().ifBlank { "新建歌单" },
+            createdAt = now,
+            updatedAt = now,
+        )
+        writeLocalPlaylists(readLocalPlaylists() + playlist)
+        return playlist
+    }
+
+    fun renameLocalPlaylist(id: String, name: String): LocalPlaylist? {
+        val trimmed = name.trim().ifBlank { return null }
+        val all = readLocalPlaylists()
+        val index = all.indexOfFirst { it.id == id }
+        if (index < 0) return null
+        val updated = all[index].copy(name = trimmed, updatedAt = System.currentTimeMillis())
+        writeLocalPlaylists(all.toMutableList().also { it[index] = updated })
+        return updated
+    }
+
+    /** 把歌曲加入本地歌单，按 [Song.key] 去重；返回更新后的歌单。 */
+    fun addSongsToLocalPlaylist(id: String, songs: List<Song>): LocalPlaylist? {
+        val all = readLocalPlaylists()
+        val index = all.indexOfFirst { it.id == id }
+        if (index < 0) return null
+        val playlist = all[index]
+        val existing = playlist.songs.mapTo(HashSet()) { it.key }
+        val merged = playlist.songs + songs.filter { existing.add(it.key) }
+        val updated = playlist.copy(songs = merged, updatedAt = System.currentTimeMillis())
+        writeLocalPlaylists(all.toMutableList().also { it[index] = updated })
+        return updated
+    }
+
+    fun removeSongFromLocalPlaylist(id: String, key: String): LocalPlaylist? {
+        val all = readLocalPlaylists()
+        val index = all.indexOfFirst { it.id == id }
+        if (index < 0) return null
+        val playlist = all[index]
+        val updated = playlist.copy(
+            songs = playlist.songs.filterNot { it.key == key },
+            updatedAt = System.currentTimeMillis(),
+        )
+        writeLocalPlaylists(all.toMutableList().also { it[index] = updated })
+        return updated
+    }
+
+    fun deleteLocalPlaylist(id: String): Boolean {
+        val all = readLocalPlaylists()
+        val next = all.filterNot { it.id == id }
+        if (next.size == all.size) return false
+        writeLocalPlaylists(next)
+        return true
+    }
+
+    /** 导入本地歌单：同 id 覆盖，新 id 追加；返回实际写入数量。 */
+    fun importLocalPlaylists(playlists: List<LocalPlaylist>): Int {
+        if (playlists.isEmpty()) return 0
+        val current = readLocalPlaylists().toMutableList()
+        playlists.forEach { incoming ->
+            val index = current.indexOfFirst { it.id == incoming.id }
+            if (index < 0) {
+                current.add(incoming)
+            } else {
+                current[index] = incoming
+            }
+        }
+        writeLocalPlaylists(current)
+        return playlists.size
+    }
+
+    private fun writeLocalPlaylists(playlists: List<LocalPlaylist>) {
+        localPlaylistsRaw = JsonCodecs.localPlaylistsToJson(playlists)
+        bumpLocalLibrary()
+    }
+
+    private var localFavoritesRaw: String
+        get() = prefs.getString(KEY_LOCAL_FAVORITES, "") ?: ""
+        set(value) = prefs.edit { putString(KEY_LOCAL_FAVORITES, value) }
+
+    private var localPlaylistsRaw: String
+        get() = prefs.getString(KEY_LOCAL_PLAYLISTS, "") ?: ""
+        set(value) = prefs.edit { putString(KEY_LOCAL_PLAYLISTS, value) }
 
     private var recentSongsRaw: String
         get() = prefs.getString(KEY_RECENT_SONGS, "") ?: ""
@@ -458,6 +600,11 @@ class SessionStore(context: Context) {
     var appIcon: String
         get() = prefs.getString(KEY_APP_ICON, "classic") ?: "classic"
         set(value) = prefs.edit { putString(KEY_APP_ICON, value) }
+
+    /** 是否在桌面快捷方式使用自选图片。内置桌面图标仍由 [appIcon] 决定。 */
+    var appIconUseCustom: Boolean
+        get() = prefs.getBoolean(KEY_APP_ICON_USE_CUSTOM, false)
+        set(value) = prefs.edit { putBoolean(KEY_APP_ICON_USE_CUSTOM, value) }
 
     /**
      * 屏幕方向：auto（跟随手机方向传感器，默认）/ portrait（竖屏）/ landscape（横屏）。
@@ -1117,6 +1264,8 @@ class SessionStore(context: Context) {
         private const val KEY_RECENT_SONG_IDS = "recent_song_ids"
         private const val KEY_RECENT_SONGS = "recent_songs"
         private const val KEY_DOWNLOADED_SONGS = "downloaded_songs"
+        private const val KEY_LOCAL_FAVORITES = "local_favorites"
+        private const val KEY_LOCAL_PLAYLISTS = "local_playlists"
         private const val KEY_SCANNED_SONGS = "scanned_songs"
         private const val KEY_SONG_INFO_EDITS = "song_info_edits"
         private const val KEY_METADATA_FOLLOW = "metadata_follow"
@@ -1179,6 +1328,7 @@ class SessionStore(context: Context) {
         /** 界面语言的 pref key 与默认值（跟随系统）。 */
         private const val KEY_LANGUAGE = "language"
         private const val KEY_APP_ICON = "app_icon"
+        private const val KEY_APP_ICON_USE_CUSTOM = "app_icon_use_custom"
         private const val KEY_LANGUAGE_DEFAULT = "system"
 
         /** 搜索历史的 key 与存储格式：换行拼接（输入框 singleLine，词条里不会有换行）。 */

@@ -196,4 +196,6 @@ Make sure the device is on the same Wi-Fi and supports DLNA</string>
     <string name="pl_match_has_translation">Translated</string>
     <string name="pl_floating_lyric">Floating lyrics</string>
     <string name="pl_immersive_lyrics">Immersive lyrics</string>
+    <string name="pl_local_favorite">Local favorite</string>
+    <string name="pl_local_favorite_remove">Remove local favorite</string>
 </resources>

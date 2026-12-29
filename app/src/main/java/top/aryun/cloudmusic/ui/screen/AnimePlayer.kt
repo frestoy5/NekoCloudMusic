@@ -80,6 +80,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.navigation.NavController
 import kotlinx.coroutines.coroutineScope
@@ -204,6 +205,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     var downloadResolveQueue by remember { mutableStateOf<List<AnimeEpisode>>(emptyList()) }
     var downloadResolveEpisode by remember { mutableStateOf<AnimeEpisode?>(null) }
     var fullScreen by remember { mutableStateOf(false) }
+    var videoResizeMode by remember { mutableStateOf(resizeModeValue(store.videoResizeMode)) }
     var danmakuItems by remember { mutableStateOf<List<AnimeDanmakuItem>>(emptyList()) }
     var danmakuVisible by remember { mutableStateOf(store.showDanmaku) }
     var danmakuMessage by remember { mutableStateOf<String?>(null) }
@@ -670,7 +672,10 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                             useController = true
                         }
                     },
-                    update = { view -> view.player = player },
+                    update = { view ->
+                        view.player = player
+                        view.resizeMode = videoResizeMode
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
                 resolving -> Column(
@@ -765,15 +770,32 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                 )
             }
             if (fullScreen) {
-                IconButton(
-                    onClick = { fullScreen = false },
+                Row(
                     modifier = Modifier.align(Alignment.TopEnd),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        Icons.Filled.FullscreenExit,
-                        contentDescription = stringResource(R.string.anime_player_exit_fullscreen),
-                        tint = Color.White,
-                    )
+                    TextButton(onClick = {
+                        val next = when (videoResizeMode) {
+                            AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                            AspectRatioFrameLayout.RESIZE_MODE_FILL -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            else -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        }
+                        videoResizeMode = next
+                        store.videoResizeMode = resizeModeKey(next)
+                    }) {
+                        Text(
+                            stringResource(resizeModeLabel(videoResizeMode)),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                    IconButton(onClick = { fullScreen = false }) {
+                        Icon(
+                            Icons.Filled.FullscreenExit,
+                            contentDescription = stringResource(R.string.anime_player_exit_fullscreen),
+                            tint = Color.White,
+                        )
+                    }
                 }
             }
         }
@@ -1490,3 +1512,23 @@ private fun QualityRow(label: String, selected: Boolean, onClick: () -> Unit) {
         )
     }
 }
+
+private fun resizeModeValue(value: String): Int = when (value) {
+    "zoom" -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+    "fill" -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+    else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+}
+
+private fun resizeModeKey(mode: Int): String = when (mode) {
+    AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> "zoom"
+    AspectRatioFrameLayout.RESIZE_MODE_FILL -> "fill"
+    else -> "fit"
+}
+
+@androidx.annotation.StringRes
+private fun resizeModeLabel(mode: Int): Int = when (mode) {
+    AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> R.string.anime_player_aspect_zoom
+    AspectRatioFrameLayout.RESIZE_MODE_FILL -> R.string.anime_player_aspect_fill
+    else -> R.string.anime_player_aspect_fit
+}
+

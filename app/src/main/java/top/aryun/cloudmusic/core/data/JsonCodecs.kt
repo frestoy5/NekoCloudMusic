@@ -2,6 +2,7 @@ package top.aryun.cloudmusic.core.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import top.aryun.cloudmusic.core.model.LocalPlaylist
 import top.aryun.cloudmusic.core.model.Playlist
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.Source
@@ -112,6 +113,43 @@ object JsonCodecs {
         return runCatching {
             val arr = JSONArray(text)
             (0 until arr.length()).mapNotNull { playlistFromJson(arr.optJSONObject(it)) }
+        }.getOrDefault(emptyList())
+    }
+
+    fun localPlaylistToJson(p: LocalPlaylist): JSONObject = JSONObject().apply {
+        put("id", p.id)
+        put("name", p.name)
+        put("createdAt", p.createdAt)
+        put("updatedAt", p.updatedAt)
+        put("songs", JSONArray().apply { p.songs.forEach { put(songToJson(it)) } })
+    }
+
+    fun localPlaylistFromJson(o: JSONObject?): LocalPlaylist? {
+        o ?: return null
+        val id = o.optString("id").takeIf { it.isNotBlank() } ?: return null
+        val arr = o.optJSONArray("songs")
+        val songs = if (arr == null) {
+            emptyList()
+        } else {
+            (0 until arr.length()).mapNotNull { songFromJson(arr.optJSONObject(it)) }
+        }
+        return LocalPlaylist(
+            id = id,
+            name = o.optString("name").ifBlank { "未命名歌单" },
+            songs = songs,
+            createdAt = o.optLong("createdAt", 0L),
+            updatedAt = o.optLong("updatedAt", 0L),
+        )
+    }
+
+    fun localPlaylistsToJson(playlists: List<LocalPlaylist>): String =
+        JSONArray().apply { playlists.forEach { put(localPlaylistToJson(it)) } }.toString()
+
+    fun localPlaylistsFromJson(text: String): List<LocalPlaylist> {
+        if (text.isBlank()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(text)
+            (0 until arr.length()).mapNotNull { localPlaylistFromJson(arr.optJSONObject(it)) }
         }.getOrDefault(emptyList())
     }
 }

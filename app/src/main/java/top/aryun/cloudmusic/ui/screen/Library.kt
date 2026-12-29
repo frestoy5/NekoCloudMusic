@@ -82,6 +82,7 @@ import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.anime.AnimeDownloadManager
 import top.aryun.cloudmusic.core.anime.AnimeDownloadRecord
+import top.aryun.cloudmusic.core.model.LocalPlaylist
 import top.aryun.cloudmusic.core.model.Playlist
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.Source
@@ -133,6 +134,8 @@ fun LibraryScreen(nav: NavController) {
     var localCachedCount by cache.state("localCachedCount") { 0 }
     var localBytes by cache.state("localBytes") { 0L }
     var localDropped by cache.state("localDropped") { 0 }
+    var localFavorites by cache.state("localFavorites") { emptyList<Song>() }
+    var localPlaylists by cache.state("localPlaylists") { emptyList<LocalPlaylist>() }
 
     // 各源歌单 / 收藏夹 / 我喜欢。只切到对应标签时拉取，互不清空。
     var neteasePlaylists by cache.state("neteasePlaylists") { emptyList<Playlist>() }
@@ -154,7 +157,15 @@ fun LibraryScreen(nav: NavController) {
     var bangumiFilter by cache.state("bangumiFilter") { 0 }
     var bangumiQuery by cache.state("bangumiQuery") { "" }
     val bangumiRev by AppGraph.bangumiStore.revision.collectAsStateWithLifecycle()
+    val localLibraryRev by store.localLibraryRevision.collectAsStateWithLifecycle()
     val downloadRecords by AnimeDownloadManager.records.collectAsStateWithLifecycle()
+
+    LaunchedEffect(localLibraryRev) {
+        if (tab == LibraryTab.FAVORITES) {
+            localFavorites = store.readLocalFavorites()
+            localPlaylists = store.readLocalPlaylists()
+        }
+    }
 
     /**
      * 重新核对本地音频索引：文件已被淘汰的条目从索引里剔掉。
@@ -402,6 +413,10 @@ fun LibraryScreen(nav: NavController) {
         when (tab) {
             LibraryTab.RECENT -> recent = store.readRecentSongs()
             LibraryTab.LOCAL -> refreshLocal()
+            LibraryTab.FAVORITES -> {
+                localFavorites = store.readLocalFavorites()
+                localPlaylists = store.readLocalPlaylists()
+            }
             LibraryTab.BANGUMI -> bangumiCollections = AppGraph.bangumiStore.collectionEntries()
             LibraryTab.ANIME_DOWNLOAD -> Unit
             else -> loadSource()
@@ -531,6 +546,17 @@ fun LibraryScreen(nav: NavController) {
                             store.removeDownloadedSong(song.key)
                         }
                         refreshLocal()
+                    },
+                )
+
+                LibraryTab.FAVORITES -> LocalFavoritesPane(
+                    nav = nav,
+                    favorites = localFavorites,
+                    playlists = localPlaylists,
+                    playState = playState,
+                    onRefresh = {
+                        localFavorites = store.readLocalFavorites()
+                        localPlaylists = store.readLocalPlaylists()
                     },
                 )
 
@@ -743,6 +769,7 @@ private const val MAX_DOWNLOAD_PARALLEL = 3
 private enum class LibraryTab(@StringRes val label: Int) {
     RECENT(R.string.lib_tab_recent),
     LOCAL(R.string.lib_tab_local),
+    FAVORITES(R.string.lib_tab_local_favorites),
     BANGUMI(R.string.lib_tab_bangumi),
     ANIME_DOWNLOAD(R.string.lib_tab_anime_download),
     NETEASE(R.string.lib_tab_netease),

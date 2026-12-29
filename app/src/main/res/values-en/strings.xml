@@ -87,4 +87,10 @@
     <string name="app_icon_cassette_desc">The cat sitting on a vintage tape</string>
     <string name="app_icon_ink">Hills</string>
     <string name="app_icon_ink_desc">The cat watches a record set behind the hills</string>
+    <string name="app_icon_custom">Custom image</string>
+    <string name="app_icon_custom_desc">Choose a picture from the gallery for a home screen shortcut</string>
+    <string name="app_icon_custom_note">Android does not allow an ordinary picture to replace the app launcher icon. A custom image is added as a separate home screen shortcut; the system may ask for confirmation. Delete it like any other shortcut.</string>
+    <string name="app_icon_custom_applied">Home screen shortcut updated</string>
+    <string name="app_icon_custom_pin_failed">The image was saved, but the system did not allow adding a home screen shortcut</string>
+    <string name="app_icon_custom_failed">Could not read the image</string>
 </resources>

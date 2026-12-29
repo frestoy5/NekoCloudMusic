@@ -266,4 +266,7 @@
     <string name="anime_player_danmaku_none">No Bilibili danmaku found</string>
     <string name="bangumi_schedule_quarter_title">Broadcast season</string>
     <string name="bangumi_schedule_quarter_current">Viewing %1$s</string>
+    <string name="anime_player_aspect_fit">Fit</string>
+    <string name="anime_player_aspect_zoom">Fill</string>
+    <string name="anime_player_aspect_fill">Stretch</string>
 </resources>

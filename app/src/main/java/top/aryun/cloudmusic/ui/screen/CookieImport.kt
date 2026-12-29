@@ -103,9 +103,10 @@ private fun cookieSpec(source: Source): CookieSpec = when (source) {
         },
     )
     Source.MIGU -> CookieSpec(
-        requiredNames = "pacmtoken / mg_auth_utoken / migu_music_token",
+        requiredNames = "pacmtoken / mg_auth_pacmtoken / mg_auth_utoken / migu_music_token",
         valid = { cookies ->
             !cookies["pacmtoken"].isNullOrBlank() ||
+                !cookies["mg_auth_pacmtoken"].isNullOrBlank() ||
                 !cookies["mg_auth_utoken"].isNullOrBlank() ||
                 !cookies["migu_music_token"].isNullOrBlank()
         },

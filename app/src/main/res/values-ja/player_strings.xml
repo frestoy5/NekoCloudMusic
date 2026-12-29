@@ -196,4 +196,6 @@
     <string name="pl_match_has_translation">訳文あり</string>
     <string name="pl_floating_lyric">フローティング歌詞</string>
     <string name="pl_immersive_lyrics">没入歌詞</string>
+    <string name="pl_local_favorite">ローカルお気に入り</string>
+    <string name="pl_local_favorite_remove">ローカルお気に入りを解除</string>
 </resources>

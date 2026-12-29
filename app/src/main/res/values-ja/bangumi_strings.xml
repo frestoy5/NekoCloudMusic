@@ -266,4 +266,7 @@
     <string name="anime_player_danmaku_none">Bilibili のコメントが見つかりません</string>
     <string name="bangumi_schedule_quarter_title">放送クォーター</string>
     <string name="bangumi_schedule_quarter_current">表示中：%1$s</string>
+    <string name="anime_player_aspect_fit">合わせる</string>
+    <string name="anime_player_aspect_zoom">拡大</string>
+    <string name="anime_player_aspect_fill">引き伸ばし</string>
 </resources>

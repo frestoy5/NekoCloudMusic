@@ -57,6 +57,8 @@ import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.GraphicEq
@@ -1533,6 +1535,7 @@ private fun PlayerMoreMenu(
     var showCastOutput by remember { mutableStateOf(false) }
     var showDlna by remember { mutableStateOf(false) }
     var mvResults by remember { mutableStateOf<List<Song>?>(null) }
+    var localFavorite by remember(song.key) { mutableStateOf(AppGraph.store.isLocalFavorite(song.key)) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -1575,6 +1578,21 @@ private fun PlayerMoreMenu(
                     PlayerAction(R.string.pl_quality, Icons.Filled.HighQuality, currentQualityLabel(songSource), enabled = qualities.isNotEmpty()) { showQuality = true },
                     PlayerAction(R.string.pl_speed, Icons.Filled.Speed, currentSpeedLabel()) { showSpeed = true },
                     PlayerAction(R.string.pl_sound_effect, Icons.Filled.GraphicEq) { nav.navigate(Routes.AUDIO_EFFECTS) },
+                    PlayerAction(
+                        title = if (localFavorite) R.string.pl_local_favorite_remove else R.string.pl_local_favorite,
+                        icon = if (localFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        active = localFavorite,
+                    ) {
+                        if (localFavorite) {
+                            AppGraph.store.removeLocalFavorite(song.key)
+                            localFavorite = false
+                            Toast.makeText(context, R.string.lib_local_favorite_removed, Toast.LENGTH_SHORT).show()
+                        } else {
+                            AppGraph.store.addLocalFavorite(song)
+                            localFavorite = true
+                            Toast.makeText(context, R.string.lib_local_favorite_added, Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     PlayerAction(R.string.pl_sleep_timer, Icons.Filled.Timer) { showSleepTimer = true },
                     PlayerAction(R.string.pl_listen_together, Icons.Filled.Groups) { nav.navigate(Routes.LISTEN_TOGETHER) },
                     PlayerAction(R.string.pl_cast_output, Icons.Filled.Cast) { showCastOutput = true },

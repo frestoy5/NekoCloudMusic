@@ -84,6 +84,7 @@ object MiguApi {
     fun isLoggedIn(): Boolean {
         val cookie = cookieHeader()
         return cookieValue(cookie, "pacmtoken").isNotBlank() ||
+            cookieValue(cookie, "mg_auth_pacmtoken").isNotBlank() ||
             cookieValue(cookie, "mg_auth_utoken").isNotBlank() ||
             cookieValue(cookie, "migu_music_token").isNotBlank()
     }
@@ -465,7 +466,9 @@ object MiguApi {
             val root = getJson(
                 "$PC_HOST/pc/user/user-info/v1.0?userId=${enc(uid)}",
                 headers = mapOf(
-                    "pacmtoken" to cookies["pacmtoken"].orEmpty(),
+                    "pacmtoken" to cookies["pacmtoken"].orEmpty().ifBlank {
+                        cookies["mg_auth_pacmtoken"].orEmpty()
+                    },
                     "AppId" to "yyapp2",
                     "Version" to "7.0.4",
                 ),

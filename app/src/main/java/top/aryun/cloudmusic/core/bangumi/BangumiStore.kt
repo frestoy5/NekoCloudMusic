@@ -97,6 +97,11 @@ class BangumiStore(context: Context) {
         get() = prefs.getFloat("danmaku_opacity", 0.8f).coerceIn(0.2f, 1f)
         set(value) = setting { putFloat("danmaku_opacity", value.coerceIn(0.2f, 1f)) }
 
+    /** 番剧播放画面：fit 适应、zoom 铺满裁切、fill 拉伸铺满。 */
+    var videoResizeMode: String
+        get() = prefs.getString("video_resize_mode", "fit")?.takeIf { it in setOf("fit", "zoom", "fill") } ?: "fit"
+        set(value) = setting { putString("video_resize_mode", value.takeIf { it in setOf("fit", "zoom", "fill") } ?: "fit") }
+
     var gestureSeek: Boolean
         get() = prefs.getBoolean("gesture_seek", true)
         set(value) = setting { putBoolean("gesture_seek", value) }

@@ -460,6 +460,7 @@ private fun MiguWebLoginContent(nav: NavController) {
         requiredKey = "pacmtoken",
         required = { cookies ->
             !cookies["pacmtoken"].isNullOrBlank() ||
+                !cookies["mg_auth_pacmtoken"].isNullOrBlank() ||
                 !cookies["mg_auth_utoken"].isNullOrBlank() ||
                 !cookies["migu_music_token"].isNullOrBlank()
         },
@@ -547,6 +548,7 @@ private fun YouTubeLoginContent(nav: NavController) {
         }
         return out
     }
+
 
     Column(Modifier.fillMaxSize()) {
         if (pasteMode) {
@@ -815,6 +817,7 @@ private fun WebLoginContent(
     var progress by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf(hint) }
     var done by remember { mutableStateOf(false) }
+    val finishScope = rememberCoroutineScope()
 
     fun readCookies(): Map<String, String> {
         val cm = CookieManager.getInstance()
@@ -826,6 +829,23 @@ private fun WebLoginContent(
             }
         }
         return out
+    }
+
+    /** 手动点「完成」：读取当前 WebView 里的 Cookie，保存后返回。 */
+    fun finishLogin() {
+        if (done) return
+        val cookies = readCookies()
+        if (!required(cookies)) {
+            status = context.getString(R.string.lgn_web_cookie_missing)
+            return
+        }
+        done = true
+        status = context.getString(R.string.lgn_login_success_syncing)
+        finishScope.launch {
+            runCatching { onSave(cookies) }
+            delay(250)
+            nav.popBackStack()
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -906,6 +926,12 @@ private fun WebLoginContent(
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
                     PageLoader()
                 }
+            }
+            Button(
+                onClick = { finishLogin() },
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+            ) {
+                Text(stringResource(R.string.lgn_web_done))
             }
         }
         Text(

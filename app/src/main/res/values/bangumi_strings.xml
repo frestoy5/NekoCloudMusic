@@ -266,4 +266,7 @@
     <string name="anime_player_danmaku_none">未找到 B 站弹幕</string>
     <string name="bangumi_schedule_quarter_title">放送季度</string>
     <string name="bangumi_schedule_quarter_current">正在查看 %1$s</string>
+    <string name="anime_player_aspect_fit">适应</string>
+    <string name="anime_player_aspect_zoom">铺满</string>
+    <string name="anime_player_aspect_fill">拉伸</string>
 </resources>
