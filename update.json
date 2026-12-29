@@ -1,17 +1,17 @@
 {
-  "tag_name": "v3.5.0",
-  "name": "YuefanBox v3.5.0",
-  "body": "本版更新：\n1. 设置 → 一起听：加入房间、服务端地址、默认昵称、重置身份\n2. 网易云手机号/密码登录修复；网易云、酷狗（含概念版）、哔哩哔哩、QQ 音乐、酷我、咪咕支持 Cookie 导入\n3. 咪咕网页登录改走 passport.migu.cn，并自动获取 Cookie\n4. 「我的」酷狗账号页：听歌等级、累计天数/时长、云端时长同步、概念版昵称与酷狗 ID\n5. 设置 → 音质：移植 E-cells 的 6 个音效档案、16 个 10 段 EQ 预设和自定义 10 段均衡器\n6. 账号页底部移除酷狗概念版会员和汽水音乐领取入口；设置 → 领取会员保留汽水入口\n7. 设置 → 主题：新增 8 套应用图标，可直接切换\n8. 设置 → 关于重做，更新说明改为手动打开；本版本更新了什么 已更新为 3.5.0\n9. 保留 3.4.5 的卡拉 OK 移除清理结果",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.0",
-  "published_at": "2026-12-30T01:53:33+08:00",
+  "tag_name": "v3.5.1",
+  "name": "YuefanBox v3.5.1",
+  "body": "本版修复：\n1. 设置 → 主题 → 应用图标：点击弹窗会闪退（自适应图标改用位图渲染）\n2. 设置 → 关于：进入页面会闪退（同上）\n其余保留 3.5.0：一起听云端设置、Cookie 导入、网易云登录修复、酷狗听歌统计、E-cells 音效、8 套应用图标和关于页改版",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.1",
+  "published_at": "2026-12-30T02:10:00+08:00",
   "assets": [
     {
-      "name": "YuefanBox-v3.5.0-release.apk",
-      "size": 26323278,
+      "name": "YuefanBox-v3.5.1-release.apk",
+      "size": 26337926,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.0/YuefanBox-v3.5.0-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.0/YuefanBox-v3.5.0-release.apk",
-      "digest": "sha256:cc3bac644f75509d0614e442382e0375b4ed40906d45afe82b156e314e09a159"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.1/YuefanBox-v3.5.1-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.1/YuefanBox-v3.5.1-release.apk",
+      "digest": "sha256:39ee97ce8938421c90f9a137584b699c778d68a35613f1f2029c2cdb4f70bcad"
     }
   ]
 }
