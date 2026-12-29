@@ -2061,6 +2061,15 @@ private fun AboutSection() {
                 context = context,
             )
         }
+        item(key = "linkMemz2345") {
+            LinkCard(
+                icon = Icons.Outlined.Code,
+                title = "memz2345",
+                desc = "github.com/memz2345",
+                url = MEMZ2345_GITHUB_URL,
+                context = context,
+            )
+        }
     }
 }
 
@@ -2102,6 +2111,7 @@ private fun ChangelogDialog(onDismiss: () -> Unit) {
 /** 关于页外链卡片的目标地址：官方站点 / GitHub 主页 / B 站视频。 */
 internal const val SITE_URL = "https://aryun.top/"
 internal const val GITHUB_URL = "https://github.com/frestoy5/"
+internal const val MEMZ2345_GITHUB_URL = "https://github.com/memz2345"
 private const val VIDEO_URL = "https://b23.tv/YU6ge0n"
 
 /** 外链行：图标 + 标题 + 说明 + 右箭头，点击在浏览器里打开 [url]。 */

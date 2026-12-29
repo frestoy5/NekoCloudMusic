@@ -54,11 +54,5 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: NekoCloudMusic ${{ github.ref_name }}
-          generate_release_notes: true
-          files: app/build/outputs/apk/release/*.apk
-          make_latest: true
+      # Release 由 release.yml 统一发布：使用本地签名一致的 APK 与 docs 里的发布说明。
+      # 这里只构建和上传 Actions artifact，避免同一个 tag 触发两个 workflow 互相覆盖 Release。
