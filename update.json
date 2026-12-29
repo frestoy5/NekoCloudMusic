@@ -3,7 +3,7 @@
   "name": "YuefanBox v3.4.3",
   "body": "本版更新：\n1. 卡拉 OK 人声/伴奏分离（播放页三点菜单，首次需下载模型）\n2. B 站 CC 字幕设置与播放页选择面板\n3. 设置→歌词新增「悬浮于外部歌词」全部选项\n4. 主题白天/黑夜切换圆形揭示动画\n5. 播放页新增 Neri 沉浸歌词，可与原歌词切换\n限制：卡拉 OK 仅提供 CPU 推理，模型需联网下载；未做真机逐项验证",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.3",
-  "published_at": "2026-12-29T23:42:00+08:00",
+  "published_at": "2026-12-29T23:35:23+08:00",
   "assets": [
     {
       "name": "YuefanBox-v3.4.3-release.apk",
