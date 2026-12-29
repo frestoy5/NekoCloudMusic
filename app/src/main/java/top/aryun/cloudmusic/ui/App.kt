@@ -149,6 +149,7 @@ import top.aryun.cloudmusic.ui.screen.LibraryScreen
 import top.aryun.cloudmusic.ui.screen.KugouCloudScreen
 import top.aryun.cloudmusic.ui.screen.MvCollectionScreen
 import top.aryun.cloudmusic.ui.screen.PlayerScreen
+import top.aryun.cloudmusic.ui.screen.UserAgreementScreen
 import top.aryun.cloudmusic.ui.screen.SettingsScreen
 import top.aryun.cloudmusic.ui.screen.openInBrowser
 import top.aryun.cloudmusic.ui.screen.SourceLoginScreen
@@ -323,6 +324,22 @@ fun App() {
     LaunchedEffect(Unit) { PlayerController.restoreLastSession(context) }
 
     var showLaunch by rememberSaveable { mutableStateOf(AppGraph.store.launchAnimationEnabled) }
+
+    // 软件使用协议：升级到带协议版本后先要求同意，不同意只能退出。
+    var showAgreement by remember { mutableStateOf(!AppGraph.store.agreementAccepted) }
+    if (showAgreement) {
+        if (showLaunch) {
+            LaunchSplashScreen(onFinished = { showLaunch = false })
+            return
+        }
+        UserAgreementScreen(
+            onAgree = {
+                AppGraph.store.agreementAccepted = true
+                showAgreement = false
+            },
+        )
+        return
+    }
 
     // 首次启动欢迎界面：完成或跳过后才进入主导航。
     var showWelcome by remember { mutableStateOf(!AppGraph.store.onboardingDone) }

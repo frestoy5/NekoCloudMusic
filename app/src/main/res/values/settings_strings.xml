@@ -256,11 +256,9 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 设置 → 主题 → 应用图标：新增「自选图片」，可从相册选图并添加 / 更新桌面快捷方式
-2. 曲库 → 本地收藏：播放页可收藏任意音源的歌曲；支持新建歌单、加入歌单、导出与导入 .yfbd 文件（只读取 .yfbd）
-3. 番剧全屏：右上角新增「适应 / 铺满 / 拉伸」切换，消除左右黑边
-4. 网页登录：右上角新增「完成」，读取当前 Cookie 保存并返回；咪咕登录后可手动完成
-5. 修复 3.5.1 的应用图标弹窗与关于页闪退</string>
+    <string name="set_changelog_body">1. 咪咕音乐登录后自动获取「我的歌单」，曲库的咪咕标签会同时显示我的歌单和推荐歌单
+2. 新增软件使用协议：首次启动或升级后显示，可上下滑动、长按选择复制；同意后才可继续使用，不同意可选择退出
+3. 保留 3.5.2 的自选图标、本地收藏 / 歌单、.yfbd、番剧画面模式和网页登录完成按钮</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>

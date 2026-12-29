@@ -253,11 +253,9 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Settings → Theme → App icon: added Custom image; pick a gallery picture and add or update a home screen shortcut
-2. Library → Local favorites: save songs from any source from the player; create playlists, add songs, and export/import .yfbd files (only .yfbd is read)
-3. Anime full screen: added Fit / Fill / Stretch control at the top right to remove side bars
-4. Web login: added Done at the top right to read the current cookie, save it and return; Migu no longer gets stuck on the page
-5. Fixed the app icon dialog and About crashes from 3.5.1</string>
+    <string name="set_changelog_body">1. Migu Music now automatically loads My playlists after sign-in; the Migu tab shows your playlists and recommended playlists
+2. Added Software Terms of Use shown on first launch or after upgrade; scrollable with long-press selection and copy; you must agree to continue and can exit if you disagree
+3. Kept from 3.5.2: custom icon, local favorites and playlists, .yfbd, anime picture modes and the web login Done button</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>

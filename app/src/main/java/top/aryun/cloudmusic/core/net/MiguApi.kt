@@ -174,12 +174,36 @@ object MiguApi {
         return fallback
     }
 
+    private fun normalizeImage(raw: String): String {
+        val url = raw.trim()
+        return when {
+            url.startsWith("//") -> "https:$url"
+            url.startsWith("/") -> "https://d.musicapp.migu.cn$url"
+            else -> url
+        }
+    }
+
+    private fun parseDurationMs(o: JSONObject): Long {
+        val raw = o.optString("duration").trim()
+        if (raw.isNotEmpty()) {
+            val number = raw.toLongOrNull()
+            if (number != null && number > 0L) {
+                return if (number < 10_000L) number * 1000L else number
+            }
+            parseLengthMs(raw).takeIf { it > 0L }?.let { return it }
+        }
+        return parseLengthMs(o.optString("length"))
+    }
+
     private fun parseSong(o: JSONObject): Song? {
-        val songId = o.optString("songId").ifBlank { o.optString("id") }
+        val songId = o.optString("songId").ifBlank {
+            o.optString("id").ifBlank { o.optString("contentId") }
+        }
         val name = decodeHtml(o.optString("songName").ifBlank { o.optString("name") })
         if (songId.isBlank() || name.isBlank()) return null
+        val singerArray = o.optJSONArray("singers") ?: o.optJSONArray("singerList")
         val artistRaw = o.optString("singer").ifBlank {
-            o.optJSONArray("singers")?.let { arr ->
+            singerArray?.let { arr ->
                 (0 until arr.length()).mapNotNull { i ->
                     arr.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }
                 }.joinToString(" / ")
@@ -188,6 +212,13 @@ object MiguApi {
         val artistIds = o.optString("singerId").split('|')
             .map { it.trim() }
             .filter { it.isNotBlank() }
+            .ifEmpty {
+                singerArray?.let { arr ->
+                    (0 until arr.length()).mapNotNull { i ->
+                        arr.optJSONObject(i)?.optString("id")?.takeIf { it.isNotBlank() }
+                    }
+                }.orEmpty()
+            }
         val tags = o.optJSONArray("showTags")
         val vip = o.optString("vipFlag") == "1" ||
             o.optString("vipType") == "1" ||
@@ -201,10 +232,16 @@ object MiguApi {
             artistIds = artistIds,
             albumId = o.optString("albumId"),
             albumName = decodeHtml(o.optString("album")),
-            cover = bestImg(o.optJSONArray("albumImgs")).ifBlank {
-                bestImg(o.optJSONArray("imgItems"))
-            },
-            durationMs = parseLengthMs(o.optString("length")),
+            cover = normalizeImage(
+                bestImg(o.optJSONArray("albumImgs")).ifBlank {
+                    bestImg(o.optJSONArray("imgItems"))
+                }.ifBlank {
+                    o.optString("img3").ifBlank {
+                        o.optString("img2").ifBlank { o.optString("img1") }
+                    }
+                },
+            ),
+            durationMs = parseDurationMs(o),
             vip = vip,
             source = Source.MIGU,
             // songId 只用于资源标识；咪咕取链真正要的是 contentId + copyrightId
@@ -225,22 +262,41 @@ object MiguApi {
         val out = ArrayList<Playlist>(array.length())
         for (i in 0 until array.length()) {
             val o = array.optJSONObject(i) ?: continue
-            val id = o.optString("id").ifBlank { o.optString("musicListId") }
-            val name = decodeHtml(o.optString("name").ifBlank { o.optString("title") })
+            val action = o.optString("actionUrl").ifBlank { o.optString("action") }
+            val actionId = Regex("[?&](?:id|playlistId|musicListId)=([\\w-]+)")
+                .find(action)?.groupValues?.getOrNull(1).orEmpty()
+            val id = o.optString("musicListId").ifBlank { o.optString("playlistId") }
+                .ifBlank { actionId }
+                .ifBlank { o.optString("id") }
+            val name = decodeHtml(
+                o.optString("name").ifBlank { o.optString("title") }.ifBlank { o.optString("musicListName") },
+            )
             if (id.isBlank() || name.isBlank()) continue
+            val countText = o.optString("musicNum").ifBlank { o.optString("musicListNum") }
+                .ifBlank { o.optString("subTitle") }
+            val count = countText.trim().toIntOrNull()
+                ?: Regex("\\d+").find(countText)?.value?.toIntOrNull()
+                ?: 0
+            val cover = normalizeImage(
+                o.optString("musicListPicUrl").ifBlank {
+                    o.optString("img").ifBlank {
+                        o.optString("imgUrl").ifBlank {
+                            o.optJSONObject("imgItem")?.optString("img")
+                                ?.ifBlank { o.optJSONObject("imgItem")?.optString("webpImg").orEmpty() }
+                                .orEmpty()
+                        }
+                    }
+                },
+            )
             out.add(
                 Playlist(
                     id = id,
                     name = name,
-                    cover = o.optString("musicListPicUrl").ifBlank {
-                        o.optString("img").ifBlank {
-                            o.optJSONObject("imgItem")?.optString("img").orEmpty()
-                        }
-                    },
+                    cover = cover,
                     intro = decodeHtml(o.optString("intro").ifBlank { o.optString("summary") }),
                     author = o.optString("userName").ifBlank { o.optString("ownerName") },
                     playCount = longValue(o, "playNum"),
-                    songCount = intValue(o, "musicNum", intValue(o, "musicListNum", 0)),
+                    songCount = count,
                     source = Source.MIGU,
                 ),
             )
@@ -381,6 +437,70 @@ object MiguApi {
             out
         }
 
+    private fun authHeaders(): Map<String, String> {
+        val cookie = cookieHeader()
+        val token = cookieValue(cookie, "pacmtoken")
+            .ifBlank { cookieValue(cookie, "mg_auth_pacmtoken") }
+            .ifBlank { cookieValue(cookie, "mg_auth_utoken") }
+            .ifBlank { cookieValue(cookie, "migu_music_token") }
+        val uid = cookieValue(cookie, "mg_auth_uid").ifBlank { cookieValue(cookie, "uid") }
+        val msisdn = cookieValue(cookie, "mg_auth_msisdn")
+        return buildMap {
+            put("channel", "014000D")
+            if (token.isNotBlank()) put("pacmtoken", token)
+            if (uid.isNotBlank()) put("uid", uid)
+            if (msisdn.isNotBlank()) put("msisdn", msisdn)
+        }
+    }
+
+    private fun parseUserPlaylists(root: JSONObject): List<Playlist> {
+        if (root.optString("code") != "000000") return emptyList()
+        val data = root.optJSONObject("data") ?: return emptyList()
+        val arrays = listOfNotNull(
+            data.optJSONArray("userPrivateItems"),
+            data.optJSONArray("musicListItems"),
+            data.optJSONArray("selfMusicLists"),
+            data.optJSONArray("collectMusicLists"),
+            data.optJSONObject("myCreatedMusicLists")?.optJSONArray("createdMusicLists"),
+            data.optJSONObject("myCollectedMusicLists")?.optJSONArray("collectMusicLists"),
+        )
+        val out = LinkedHashMap<String, Playlist>()
+        arrays.forEach { array ->
+            playlistsFrom(array).forEach { playlist ->
+                if (!out.containsKey(playlist.id)) out[playlist.id] = playlist
+            }
+        }
+        return out.values.toList()
+    }
+
+    /** 当前咪咕账号的「我喜欢的」、自建歌单与收藏歌单。未登录或登录失效时抛错。 */
+    suspend fun userPlaylists(limit: Int = 500): List<Playlist> = withContext(Dispatchers.IO) {
+        if (!isLoggedIn()) throw IllegalStateException("请先登录咪咕音乐")
+        val headers = authHeaders()
+        val primary = runCatching {
+            getJson("$PC_HOST/pc/user/home-page/trust-uid/v1.0", headers = headers)
+        }
+        val primaryRoot = primary.getOrNull()
+        val first = primaryRoot?.let(::parseUserPlaylists).orEmpty()
+        if (first.isNotEmpty()) return@withContext first.take(limit)
+
+        val secondary = runCatching {
+            getJson("$PC_HOST/pc/user/home-page/v2.0", headers = headers)
+        }
+        val secondRoot = secondary.getOrNull()
+        val second = secondRoot?.let(::parseUserPlaylists).orEmpty()
+        if (second.isNotEmpty()) return@withContext second.take(limit)
+
+        if (primaryRoot?.optString("code") == "000000" || secondRoot?.optString("code") == "000000") {
+            return@withContext emptyList()
+        }
+        val message = primaryRoot?.optString("info").orEmpty()
+            .ifBlank { secondRoot?.optString("info").orEmpty() }
+            .ifBlank { primary.exceptionOrNull()?.message.orEmpty() }
+            .ifBlank { "获取咪咕歌单失败" }
+        throw IllegalStateException(message)
+    }
+
     suspend fun playlistDetail(id: String): Playlist? = withContext(Dispatchers.IO) {
         val root = getJson(
             "$RESOURCE_HOST/MIGUM2.0/v1.0/content/resourceinfo.do" +
@@ -408,6 +528,18 @@ object MiguApi {
     ): Paged<Song> = withContext(Dispatchers.IO) {
         val p = page.coerceAtLeast(1)
         val n = pageSize.coerceIn(1, 50)
+        // 新接口是 MIGUM3.0，歌单详情（含用户歌单）优先走它，旧接口作兜底。
+        val newRoot = runCatching {
+            getJson("$RESOURCE_HOST/MIGUM3.0/resource/playlist/song/v2.0?playlistId=$id&pageNo=$p&pageSize=$n")
+        }.getOrNull()
+        val newData = newRoot?.optJSONObject("data")
+        if (newRoot?.optString("code") == "000000" && newData != null) {
+            val items = songsFrom(newData.optJSONArray("songList"))
+            val total = intValue(newData, "totalCount", items.size)
+            if (items.isNotEmpty() || total == 0) {
+                return@withContext Paged(items, total, p, p * n < total)
+            }
+        }
         val root = getJson(
             "$RESOURCE_HOST/MIGUM2.0/v1.0/user/queryMusicListSongs.do" +
                 "?musicListId=$id&pageNo=$p&pageSize=$n",

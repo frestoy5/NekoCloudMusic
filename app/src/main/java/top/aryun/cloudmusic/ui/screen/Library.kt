@@ -152,12 +152,15 @@ fun LibraryScreen(nav: NavController) {
     var kuwoRecommended by cache.state("kuwoRecommended") { emptyList<Playlist>() }
     var kuwoTip by cache.state<String?>("kuwoTip") { null }
     var miguPlaylists by cache.state("miguPlaylists") { emptyList<Playlist>() }
+    var miguMyPlaylists by cache.state("miguMyPlaylists") { emptyList<Playlist>() }
+    var miguTip by cache.state<String?>("miguTip") { null }
     var youtubePlaylists by cache.state("youtubePlaylists") { emptyList<Playlist>() }
     var bangumiCollections by cache.state("bangumiCollections") { emptyList<BangumiCollectionEntry>() }
     var bangumiFilter by cache.state("bangumiFilter") { 0 }
     var bangumiQuery by cache.state("bangumiQuery") { "" }
     val bangumiRev by AppGraph.bangumiStore.revision.collectAsStateWithLifecycle()
     val localLibraryRev by store.localLibraryRevision.collectAsStateWithLifecycle()
+    val miguLoginRev by store.miguLoginRevision.collectAsStateWithLifecycle()
     val downloadRecords by AnimeDownloadManager.records.collectAsStateWithLifecycle()
 
     LaunchedEffect(localLibraryRev) {
@@ -393,6 +396,14 @@ fun LibraryScreen(nav: NavController) {
             }
 
             LibraryTab.MIGU -> {
+                if (store.isLoggedIn(Source.MIGU)) {
+                    val result = runCatching { MiguApi.userPlaylists() }
+                    miguMyPlaylists = result.getOrDefault(emptyList())
+                    miguTip = result.exceptionOrNull()?.message
+                } else {
+                    miguMyPlaylists = emptyList()
+                    miguTip = null
+                }
                 miguPlaylists = runCatching { MiguApi.recommendedPlaylists(12) }
                     .getOrDefault(emptyList())
             }
@@ -409,7 +420,11 @@ fun LibraryScreen(nav: NavController) {
         }
     }
 
-    val refresh = rememberPageRefresh(tab, if (tab == LibraryTab.BANGUMI) bangumiRev else null) {
+    val refresh = rememberPageRefresh(
+        tab,
+        miguLoginRev,
+        if (tab == LibraryTab.BANGUMI) bangumiRev else null,
+    ) {
         when (tab) {
             LibraryTab.RECENT -> recent = store.readRecentSongs()
             LibraryTab.LOCAL -> refreshLocal()
@@ -725,18 +740,31 @@ fun LibraryScreen(nav: NavController) {
                 )
 
                 LibraryTab.MIGU -> SourcePane(
-                    tip = null,
+                    tip = miguTip,
                     loggedIn = store.isLoggedIn(Source.MIGU),
                     loginRoute = Routes.loginSource(Source.MIGU),
                     nav = nav,
-                    empty = miguPlaylists.isEmpty(),
+                    empty = miguMyPlaylists.isEmpty() && miguPlaylists.isEmpty(),
                     loginText = stringResource(R.string.lib_migu_empty),
                     emptyText = stringResource(R.string.lib_migu_empty_in),
                     loginIcon = Icons.Filled.MusicNote,
-                    headerTitle = stringResource(R.string.lib_recommended),
+                    headerTitle = "",
                     content = {
-                        items(miguPlaylists.chunked(2), key = { it.first().key }) { pair ->
-                            PlaylistGrid(pair, nav)
+                        if (miguMyPlaylists.isNotEmpty()) {
+                            item {
+                                SectionHeader(title = stringResource(R.string.lib_my_playlists))
+                            }
+                            items(miguMyPlaylists.chunked(2), key = { it.first().key }) { pair ->
+                                PlaylistGrid(pair, nav)
+                            }
+                        }
+                        if (miguPlaylists.isNotEmpty()) {
+                            item {
+                                SectionHeader(title = stringResource(R.string.lib_recommended))
+                            }
+                            items(miguPlaylists.chunked(2), key = { it.first().key }) { pair ->
+                                PlaylistGrid(pair, nav)
+                            }
                         }
                     },
                 )

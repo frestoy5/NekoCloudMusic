@@ -50,6 +50,7 @@ class SessionStore(context: Context) {
         val json = JSONObject()
         cookies.forEach { (k, v) -> if (k.isNotBlank()) json.put(k, v) }
         prefs.edit { putString("${source.id}_cookies", json.toString()) }
+        if (source == Source.MIGU) miguLoginRevision.value++
     }
 
     fun displayName(source: Source): String =
@@ -82,6 +83,7 @@ class SessionStore(context: Context) {
                 remove("${source.id}_avatar")
             }
         }
+        if (source == Source.MIGU) miguLoginRevision.value++
     }
 
     fun isLoggedIn(source: Source): Boolean = when (source) {
@@ -694,6 +696,9 @@ class SessionStore(context: Context) {
     /** 底栏入口开关改变时自增，让 App 根部的底部导航立刻重排。 */
     val navSettingsRevision = MutableStateFlow(0)
 
+    /** 咪咕登录 / 退出时自增，曲库的咪咕标签据此重新拉取用户歌单。 */
+    val miguLoginRevision = MutableStateFlow(0)
+
     var hideNavHome: Boolean
         get() = prefs.getBoolean(KEY_HIDE_NAV_HOME, false)
         set(value) {
@@ -744,6 +749,11 @@ class SessionStore(context: Context) {
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
         set(value) = prefs.edit { putBoolean(KEY_ONBOARDING_DONE, value) }
+
+    /** 是否已经同意软件使用协议；首次安装或升级到带协议版本时重新确认。 */
+    var agreementAccepted: Boolean
+        get() = prefs.getBoolean(KEY_AGREEMENT_ACCEPTED, false)
+        set(value) = prefs.edit { putBoolean(KEY_AGREEMENT_ACCEPTED, value) }
 
     // ---------- 酷狗概念版每日会员 ----------
     /** 自动领取开关：默认开启，登录酷狗概念版后每日领取一次。 */
@@ -1349,6 +1359,7 @@ class SessionStore(context: Context) {
         private const val KEY_UI_SCALE = "ui_scale"
         private const val KEY_FONT_SCALE = "font_scale"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
+        private const val KEY_AGREEMENT_ACCEPTED = "agreement_accepted"
         private const val KEY_HIDE_NAV_HOME = "hide_nav_home"
         private const val KEY_HIDE_NAV_ANIME = "hide_nav_anime"
         private const val KEY_HIDE_NAV_DYNAMIC = "hide_nav_dynamic"
