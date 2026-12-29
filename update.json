@@ -1,17 +1,17 @@
 {
-  "tag_name": "v3.4.3",
-  "name": "YuefanBox v3.4.3",
-  "body": "本版更新：\n1. 卡拉 OK 人声/伴奏分离（播放页三点菜单，首次需下载模型）\n2. B 站 CC 字幕设置与播放页选择面板\n3. 设置→歌词新增「悬浮于外部歌词」全部选项\n4. 主题白天/黑夜切换圆形揭示动画\n5. 播放页新增 Neri 沉浸歌词，可与原歌词切换\n限制：卡拉 OK 仅提供 CPU 推理，模型需联网下载；未做真机逐项验证",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.3",
-  "published_at": "2026-12-29T23:35:23+08:00",
+  "tag_name": "v3.4.4",
+  "name": "YuefanBox v3.4.4",
+  "body": "本版修复：\n1. 卡拉 OK 模型载入：安装包内置 arm64 原版 ExecuTorch 原生库，模型不再依赖下载目录的运行库；失败时显示具体原因并可重新载入\n2. 外部悬浮歌词改用 NeriPlayer 原版文字视图栈：渐变揭示、阴影/描边、长句滚动、上下句预览、平滑对齐；侧边岛改用 Neri 竖排布局\n3. 悬浮歌词设置页增加样式预览\n限制：侧边岛未移植封面取色、实时模糊、图标和折叠把手；未做真机逐项验证",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.4",
+  "published_at": "2026-12-30T00:30:00+08:00",
   "assets": [
     {
-      "name": "YuefanBox-v3.4.3-release.apk",
-      "size": 26408430,
+      "name": "YuefanBox-v3.4.4-release.apk",
+      "size": 30136877,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.3/YuefanBox-v3.4.3-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.3/YuefanBox-v3.4.3-release.apk",
-      "digest": "sha256:978846fa6c3c0a03e5990108ea19fc92f5ee1ffe8163ebfd65a54940bc694edb"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.4/YuefanBox-v3.4.4-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.4/YuefanBox-v3.4.4-release.apk",
+      "digest": "sha256:728b41e689aeeaf4fab8bb22a5b95d58f59def80ae7cd82561c2f4d0345129ee"
     }
   ]
 }
