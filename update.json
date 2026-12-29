@@ -1,17 +1,17 @@
 {
-  "tag_name": "v3.4.0",
-  "name": "YuefanBox v3.4.0",
-  "body": "本版新增：\n1. 咪咕音源：搜索/歌单/播放/网页登录\n2. 歌词：自动追行、三点加载动画、应用内悬浮歌词（长按拖动、字号、颜色可调）\n3. 番剧：横屏全屏与 B 站弹幕；时间表并入番剧；放送季度底部选择\n4. 动态页新增关注/直播；B 站主页关注/粉丝列表\n5. 首页 QQ 推荐、酷我/咪咕推荐；标题更新提示\n6. 歌单内搜索；设置返回与过渡；隐藏番剧、移除隐藏设置与番剧界面设置\n7. 启动动画默认 3 秒/100%，素材可选图片/GIF/视频；可自定义主题背景\n8. 音质补充 YouTube/QQ/酷我；关于更新提示、QQ 群与欢迎页优化\n限制：虾米停服、汽水音源与自动领会员未接入；B 站弹幕非 DanDanPlay；咪咕个人歌单未接入；酷狗/B 站首页推荐未做；本次未做真实手机账号验证",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.0",
-  "published_at": "2026-12-28T17:06:01+08:00",
+  "tag_name": "v3.4.1",
+  "name": "YuefanBox v3.4.1",
+  "body": "本版界面更新：\n1. Material 3 Expressive 设置页与组件改版\n2. 液态玻璃底栏（Android 13+ 有折射效果）\n3. 页面内存缓存与下拉刷新，历史记录左滑标星/分享\n4. 搜索页改版、抽屉导航\n5. 波浪启动进度、主题图标与多页面视觉统一\n限制：液态玻璃底栏折射需 Android 13+；本版仅构建与签名校验，未做真机逐项验证",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.1",
+  "published_at": "2026-12-29T11:20:27+08:00",
   "assets": [
     {
-      "name": "YuefanBox-v3.4.0-release.apk",
-      "size": 24001849,
+      "name": "YuefanBox-v3.4.1-release.apk",
+      "size": 24611397,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.0/YuefanBox-v3.4.0-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.0/YuefanBox-v3.4.0-release.apk",
-      "digest": "sha256:f97f9ea1c2e85be4d95d70188c60dda8f842a0c9bf4ff316893b0b6eb6e4879a"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.1/YuefanBox-v3.4.1-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.1/YuefanBox-v3.4.1-release.apk",
+      "digest": "sha256:28d12e06d8d66417fffa317acd676c7bc15515f1e3d8675b79a24c2181bc1865"
     }
   ]
 }
