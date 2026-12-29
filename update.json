@@ -3,7 +3,7 @@
   "name": "YuefanBox v3.4.5",
   "body": "本版移除：\n1. 卡拉 OK 人声/伴奏分离全部功能、入口、模型管理、字符串和偏好存储\n2. ExecuTorch / fbjni / NativeLoader 依赖及 APK 内的原生库，APK 体积回到约 25 MB\n保留：B 站 CC 字幕、外部悬浮歌词、主题切换动画、Neri 沉浸歌词",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.5",
-  "published_at": "2026-12-30T00:50:00+08:00",
+  "published_at": "2026-12-30T00:43:22+08:00",
   "assets": [
     {
       "name": "YuefanBox-v3.4.5-release.apk",
