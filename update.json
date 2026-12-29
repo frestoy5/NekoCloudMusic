@@ -1,17 +1,17 @@
 {
-  "tag_name": "v3.4.1",
-  "name": "YuefanBox v3.4.1",
-  "body": "本版界面更新：\n1. Material 3 Expressive 设置页与组件改版\n2. 液态玻璃底栏（Android 13+ 有折射效果）\n3. 页面内存缓存与下拉刷新，历史记录左滑标星/分享\n4. 搜索页改版、抽屉导航\n5. 波浪启动进度、主题图标与多页面视觉统一\n限制：液态玻璃底栏折射需 Android 13+；本版仅构建与签名校验，未做真机逐项验证",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.1",
-  "published_at": "2026-12-29T11:20:27+08:00",
+  "tag_name": "v3.4.2",
+  "name": "YuefanBox v3.4.2",
+  "body": "本版更新：\n1. 界面风格可切换 Material / Miuix\n2. 应用内网页浏览器\n3. 睡眠定时器支持倒计时与指定时间\n4. B 站用户主页升级：关注/粉丝/获赞、关注关系、合集排序、搜索、充电、分享等\n5. 播放全部支持打乱播放与添加到队尾\n6. 设置 → 关于新增 memz2345 的 GitHub 链接\n限制：仅完成构建与签名校验，未做真机逐项验证",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.2",
+  "published_at": "2026-12-29T20:01:50+08:00",
   "assets": [
     {
-      "name": "YuefanBox-v3.4.1-release.apk",
-      "size": 24611397,
+      "name": "YuefanBox-v3.4.2-release.apk",
+      "size": 25983310,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.1/YuefanBox-v3.4.1-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.1/YuefanBox-v3.4.1-release.apk",
-      "digest": "sha256:28d12e06d8d66417fffa317acd676c7bc15515f1e3d8675b79a24c2181bc1865"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.2/YuefanBox-v3.4.2-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.4.2/YuefanBox-v3.4.2-release.apk",
+      "digest": "sha256:e6186b622cc016a8b42096852dd48eeb6058d6544ab457585fd5b308aa4f2b02"
     }
   ]
 }
