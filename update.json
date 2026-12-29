@@ -3,7 +3,7 @@
   "name": "YuefanBox v3.5.1",
   "body": "本版修复：\n1. 设置 → 主题 → 应用图标：点击弹窗会闪退（自适应图标改用位图渲染）\n2. 设置 → 关于：进入页面会闪退（同上）\n其余保留 3.5.0：一起听云端设置、Cookie 导入、网易云登录修复、酷狗听歌统计、E-cells 音效、8 套应用图标和关于页改版",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.1",
-  "published_at": "2026-12-30T02:10:00+08:00",
+  "published_at": "2026-12-30T02:06:34+08:00",
   "assets": [
     {
       "name": "YuefanBox-v3.5.1-release.apk",
