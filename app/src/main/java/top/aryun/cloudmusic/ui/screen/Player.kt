@@ -62,7 +62,6 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.MicExternalOn
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Movie
@@ -1529,7 +1528,6 @@ private fun PlayerMoreMenu(
     var showEditInfo by remember { mutableStateOf(false) }
     var showLyricMatch by remember { mutableStateOf(false) }
     var showMv by remember { mutableStateOf(false) }
-    var showKaraoke by remember { mutableStateOf(false) }
     var showBiliCcSubtitle by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
     var showCastOutput by remember { mutableStateOf(false) }
@@ -1577,7 +1575,6 @@ private fun PlayerMoreMenu(
                     PlayerAction(R.string.pl_quality, Icons.Filled.HighQuality, currentQualityLabel(songSource), enabled = qualities.isNotEmpty()) { showQuality = true },
                     PlayerAction(R.string.pl_speed, Icons.Filled.Speed, currentSpeedLabel()) { showSpeed = true },
                     PlayerAction(R.string.pl_sound_effect, Icons.Filled.GraphicEq) { nav.navigate(Routes.AUDIO_EFFECTS) },
-                    PlayerAction(R.string.pl_karaoke, Icons.Filled.MicExternalOn) { showKaraoke = true },
                     PlayerAction(R.string.pl_sleep_timer, Icons.Filled.Timer) { showSleepTimer = true },
                     PlayerAction(R.string.pl_listen_together, Icons.Filled.Groups) { nav.navigate(Routes.LISTEN_TOGETHER) },
                     PlayerAction(R.string.pl_cast_output, Icons.Filled.Cast) { showCastOutput = true },
@@ -1685,10 +1682,6 @@ private fun PlayerMoreMenu(
 
     if (showSleepTimer) {
         SleepTimerDialog(onDismiss = { showSleepTimer = false })
-    }
-
-    if (showKaraoke) {
-        KaraokeSheet(onDismiss = { showKaraoke = false })
     }
 
     if (showBiliCcSubtitle) {

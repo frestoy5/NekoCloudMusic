@@ -917,11 +917,6 @@ class SessionStore(context: Context) {
         get() = prefs.getString(KEY_FLOATING_LYRICS_CONFIG, "") ?: ""
         set(value) = prefs.edit { putString(KEY_FLOATING_LYRICS_CONFIG, value) }
 
-    /** 卡拉 OK 偏好（JSON，字段见 KaraokeSettings，移植自 NeriPlayer）。 */
-    var karaokeSettings: String
-        get() = prefs.getString(KEY_KARAOKE_SETTINGS, "") ?: ""
-        set(value) = prefs.edit { putString(KEY_KARAOKE_SETTINGS, value) }
-
     /** 「收藏的 MV」本地清单（JSON 数组）；收藏的是视频信息，不依赖登录账号。 */
     var mvFavoritesJson: String
         get() = prefs.getString(KEY_MV_FAVORITES, "") ?: ""
@@ -1263,7 +1258,6 @@ class SessionStore(context: Context) {
         private const val KEY_LYRIC_ACTIVE_SCALE = "lyric_active_scale"
         private const val KEY_NERI_IMMERSIVE_LYRICS = "neri_immersive_lyrics"
         private const val KEY_FLOATING_LYRICS_CONFIG = "floating_lyrics_config"
-        private const val KEY_KARAOKE_SETTINGS = "karaoke_settings"
         private const val KEY_FLOATING_LYRIC_ENABLED = "floating_lyric_enabled"
         private const val KEY_FLOATING_LYRIC_SIZE = "floating_lyric_size"
         private const val KEY_FLOATING_LYRIC_COLOR = "floating_lyric_color"

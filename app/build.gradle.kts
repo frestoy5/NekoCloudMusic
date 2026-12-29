@@ -16,8 +16,8 @@ android {
         // versionCode 由 versionName 去点编码：3.3.0 → 3300000，
         // major*100万 + minor*10万 + patch（patch 需小于 10 万），保证版本号单调递增；
         // versionName 末尾的 beta 之类后缀只写进 name，不参与 versionCode 计算
-        versionCode = 3404000
-        versionName = "3.4.4"
+        versionCode = 3405000
+        versionName = "3.4.5"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -68,20 +68,6 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
-        jniLibs {
-            // 压缩后随包携带，安装时解压到 nativeLibraryDir；只带 arm64 的原版推理库，
-            // 避免 APK 体积暴涨，其他 ABI 仍由安装器下载运行库
-            useLegacyPackaging = true
-            excludes += setOf(
-                "**/armeabi-v7a/libc++_shared.so",
-                "**/armeabi-v7a/libfbjni.so",
-                "**/x86/libc++_shared.so",
-                "**/x86/libfbjni.so",
-                "**/x86_64/libc++_shared.so",
-                "**/x86_64/libfbjni.so",
-                "**/x86_64/libexecutorch.so",
-            )
         }
     }
 
@@ -168,8 +154,4 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.9.0")
     implementation("androidx.media3:media3-datasource-okhttp:1.9.0")
 
-    // 卡拉 OK 人声分离（移植自 NeriPlayer）：ExecuTorch 的 Java 接口与 Soloader。
-    // 原生 libexecutorch.so 由模型安装器下载校验后再加载，安装包里不内置。
-    implementation("org.pytorch:executorch-android:1.5.1")
-    implementation("com.facebook.soloader:nativeloader:0.10.5")
 }
