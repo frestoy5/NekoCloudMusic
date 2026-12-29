@@ -3,7 +3,7 @@
   "name": "YuefanBox v3.5.3",
   "body": "本版更新：\n1. 咪咕音乐登录后自动获取「我的歌单」，曲库咪咕标签显示我的歌单和推荐歌单\n2. 新增软件使用协议：可上下滑动、长按复制；同意后继续使用，不同意可退出\n3. 保留 3.5.2 的自选图标、本地收藏 / 歌单、.yfbd、番剧画面模式和网页登录完成按钮",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.3",
-  "published_at": "2026-12-30T04:10:00+08:00",
+  "published_at": "2026-12-30T04:08:52+08:00",
   "assets": [
     {
       "name": "YuefanBox-v3.5.3-release.apk",
