@@ -3,7 +3,7 @@
   "name": "YuefanBox v3.4.4",
   "body": "本版修复：\n1. 卡拉 OK 模型载入：安装包内置 arm64 原版 ExecuTorch 原生库，模型不再依赖下载目录的运行库；失败时显示具体原因并可重新载入\n2. 外部悬浮歌词改用 NeriPlayer 原版文字视图栈：渐变揭示、阴影/描边、长句滚动、上下句预览、平滑对齐；侧边岛改用 Neri 竖排布局\n3. 悬浮歌词设置页增加样式预览\n限制：侧边岛未移植封面取色、实时模糊、图标和折叠把手；未做真机逐项验证",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.4.4",
-  "published_at": "2026-12-30T00:30:00+08:00",
+  "published_at": "2026-12-30T00:25:43+08:00",
   "assets": [
     {
       "name": "YuefanBox-v3.4.4-release.apk",
