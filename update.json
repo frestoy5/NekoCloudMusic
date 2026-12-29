@@ -3,7 +3,7 @@
   "name": "YuefanBox v3.5.4",
   "body": "本版修复：\n1. 软件使用协议页被系统状态栏 / 导航栏遮挡的问题\n2. 协议页按返回键改为弹出「不同意」确认\n保留 3.5.3：咪咕登录后自动获取我的歌单、软件使用协议",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.4",
-  "published_at": "2026-12-30T04:15:00+08:00",
+  "published_at": "2026-12-30T04:13:53+08:00",
   "assets": [
     {
       "name": "YuefanBox-v3.5.4-release.apk",
