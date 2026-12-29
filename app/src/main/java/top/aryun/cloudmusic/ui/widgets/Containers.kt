@@ -1,7 +1,6 @@
 package top.aryun.cloudmusic.ui.widgets
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LocalContentColor
@@ -68,13 +67,4 @@ internal fun Card(
         onClick != null -> androidx.compose.material3.Card(onClick, modifier, shape = shape, colors = colors, content = content)
         else -> androidx.compose.material3.Card(modifier, shape = shape, colors = colors, content = content)
     }
-}
-
-@Composable
-internal fun Scaffold(
-    topBar: @Composable () -> Unit,
-    content: @Composable (PaddingValues) -> Unit,
-) {
-    if (AppTheme.miuix) top.yukonga.miuix.kmp.basic.Scaffold(topBar = topBar, content = content)
-    else androidx.compose.material3.Scaffold(topBar = topBar, content = content)
 }

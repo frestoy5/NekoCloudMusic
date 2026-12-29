@@ -79,6 +79,7 @@ import top.aryun.cloudmusic.core.net.KugouPreference
 import top.aryun.cloudmusic.core.net.KugouVipProduct
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
+import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBaseWidget
@@ -154,15 +155,14 @@ fun AccountCenterScreen(nav: NavController) {
     ) { scaffoldPadding ->
         RefreshPage(
             refresh,
-            Modifier
-                .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding()),
+            topPadding = scaffoldPadding.calculateTopPadding(),
             enabled = loggedIn,
         ) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = miuixTopPadding()),
             ) {
                 if (!loggedIn) {
                     SegmentedGroup {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,8 +32,12 @@ import androidx.compose.material3.CardDefaults
 import top.aryun.cloudmusic.ui.widgets.FilledIconButton
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
 import top.aryun.cloudmusic.ui.widgets.FilledTonalIconButton
+import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.Icon
+import top.aryun.cloudmusic.ui.widgets.IconButton
+import top.yukonga.miuix.kmp.basic.Card as MiCard
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -49,7 +55,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
@@ -79,6 +87,69 @@ import java.time.format.TextStyle
 import java.util.Locale
 import top.aryun.cloudmusic.core.cache.rememberPageCache
 import top.aryun.cloudmusic.ui.components.rememberPageRefresh
+
+private fun LazyListScope.homeSection(content: @Composable () -> Unit) {
+    item {
+        if (AppTheme.miuix) {
+            MiCard(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                insideMargin = PaddingValues(top = 4.dp, bottom = 16.dp),
+            ) { content() }
+        } else content()
+    }
+}
+
+@Composable
+private fun HomeCoverRow(defaultWidth: Dp, content: LazyListScope.(Dp) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val spacing = if (AppTheme.miuix) 16.dp else 12.dp
+        val width = if (AppTheme.miuix) {
+            val available = maxWidth - 32.dp
+            val columns = ((available + spacing) / 120.dp).roundToInt().coerceIn(2, 5)
+            ((available + spacing) / columns - spacing).coerceAtLeast(1.dp)
+        } else defaultWidth
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+        ) { content(width) }
+    }
+}
+
+@Composable
+private fun HomeCover(
+    width: Dp,
+    url: String,
+    title: String,
+    subtitle: String,
+    lines: Int,
+    onClick: () -> Unit,
+) {
+    val miuix = AppTheme.miuix
+    Column(Modifier.width(width).clickable(onClick = onClick)) {
+        AsyncImage(
+            model = url,
+            contentDescription = title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                .clip(if (miuix) RoundedCornerShape(14.dp) else MaterialTheme.shapes.large),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.bodySmall,
+            minLines = if (miuix) lines else 1,
+            maxLines = lines,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 /** 网易云热歌榜（最新热度）。 */
 private const val HOT_RANK_ID = "3778678"
@@ -153,6 +224,7 @@ fun HomeScreen(nav: NavController) {
         scope.launch { PlayerController.playQueue(context, songs, index) }
     }
 
+    val miuix = AppTheme.miuix
     var hotWord by remember { mutableStateOf<String?>(null) }
     val feed: LazyListScope.() -> Unit = {
         if (dailySongs.isNotEmpty()) {
@@ -166,13 +238,21 @@ fun HomeScreen(nav: NavController) {
         }
 
         if (hots.isNotEmpty()) {
-            item {
+            homeSection {
                 SectionHeader(title = stringResource(R.string.home_hot_search))
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
                     items(hots, key = { it }) { word ->
                         FilledTonalButton(
                             onClick = { hotWord = word },
-                            content = { Text(word, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            contentPadding = if (miuix) PaddingValues(horizontal = 14.dp, vertical = 6.dp) else null,
+                            content = {
+                                Text(
+                                    word,
+                                    style = if (miuix) MaterialTheme.typography.bodyMedium else LocalTextStyle.current,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
                             modifier = Modifier.padding(end = 8.dp),
                         )
                     }
@@ -182,7 +262,7 @@ fun HomeScreen(nav: NavController) {
 
         // 「正在直播中」：B 站直播入口，点了先问从哪进
         if (lives.isNotEmpty()) {
-            item {
+            homeSection {
                 SectionHeader(title = stringResource(R.string.live_home_section))
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
@@ -195,307 +275,52 @@ fun HomeScreen(nav: NavController) {
             }
         }
 
-        if (hotSongs.isNotEmpty()) {
-            item {
-                SectionHeader(title = stringResource(R.string.home_hot_rank)) {
-                    PlayAllButton(hotSongs) { play(it, 0) }
+        fun songSection(title: Int, songs: List<Song>, note: Int? = null) {
+            if (songs.isEmpty()) return
+            homeSection {
+                SectionHeader(title = stringResource(title)) {
+                    PlayAllButton(songs) { play(it, 0) }
                 }
-                Text(
-                    stringResource(R.string.home_hot_rank_note),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(hotSongs, key = { it.id }) { song ->
-                        val index = hotSongs.indexOf(song)
-                        Column(
-                            Modifier
-                                .width(116.dp)
-                                .clickable { play(hotSongs, index) },
-                        ) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clip(MaterialTheme.shapes.large),
-                            ) {
-                                AsyncImage(
-                                    model = song.cover,
-                                    contentDescription = song.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                song.name,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                song.artist,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                if (note != null) {
+                    Text(
+                        stringResource(note),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                    )
+                }
+                HomeCoverRow(116.dp) { width ->
+                    itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+                        HomeCover(width, song.cover, song.name, song.artist, 1) { play(songs, index) }
                     }
                 }
             }
         }
 
-        if (fresh.isNotEmpty()) {
-            item {
-                SectionHeader(title = stringResource(R.string.home_new_songs)) {
-                    PlayAllButton(fresh) { play(it, 0) }
-                }
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(fresh, key = { it.id }) { song ->
-                        val index = fresh.indexOf(song)
-                        Column(
-                            Modifier
-                                .width(116.dp)
-                                .clickable { play(fresh, index) },
-                        ) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clip(MaterialTheme.shapes.large),
-                            ) {
-                                AsyncImage(
-                                    model = song.cover,
-                                    contentDescription = song.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                song.name,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                song.artist,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            SectionHeader(
-                title = stringResource(R.string.home_rec_playlists),
-                action = stringResource(R.string.home_refresh_batch),
-                onAction = refresh::refresh,
-            )
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(playlists, key = { it.id }) { p ->
-                    Column(
-                        Modifier
-                            .width(132.dp)
-                            .clickable { nav.navigate(Routes.playlist(p.source, p.id)) },
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1f)
-                                .clip(MaterialTheme.shapes.large),
-                        ) {
-                            AsyncImage(
-                                model = p.cover,
-                                contentDescription = p.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            p.name,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            p.author,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-
-        if (qqPlaylists.isNotEmpty()) {
-            item {
+        fun playlistSection(title: Int, list: List<Playlist>, showEmpty: Boolean = false) {
+            if (list.isEmpty() && !showEmpty) return
+            homeSection {
                 SectionHeader(
-                    title = stringResource(R.string.home_qq_playlists),
+                    title = stringResource(title),
                     action = stringResource(R.string.home_refresh_batch),
                     onAction = refresh::refresh,
                 )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(qqPlaylists, key = { it.id }) { p ->
-                        Column(
-                            Modifier
-                                .width(132.dp)
-                                .clickable { nav.navigate(Routes.playlist(p.source, p.id)) },
-                        ) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clip(MaterialTheme.shapes.large),
-                            ) {
-                                AsyncImage(
-                                    model = p.cover,
-                                    contentDescription = p.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                p.name,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                p.author,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                HomeCoverRow(132.dp) { width ->
+                    items(list, key = { it.id }) { playlist ->
+                        HomeCover(width, playlist.cover, playlist.name, playlist.author, 2) {
+                            nav.navigate(Routes.playlist(playlist.source, playlist.id))
                         }
                     }
                 }
             }
         }
 
-        if (kuwoPlaylists.isNotEmpty()) {
-            item {
-                SectionHeader(
-                    title = stringResource(R.string.home_kuwo_playlists),
-                    action = stringResource(R.string.home_refresh_batch),
-                    onAction = refresh::refresh,
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(kuwoPlaylists, key = { it.id }) { p ->
-                        Column(
-                            Modifier
-                                .width(132.dp)
-                                .clickable { nav.navigate(Routes.playlist(p.source, p.id)) },
-                        ) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clip(MaterialTheme.shapes.large),
-                            ) {
-                                AsyncImage(
-                                    model = p.cover,
-                                    contentDescription = p.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                p.name,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                p.author,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        if (miguPlaylists.isNotEmpty()) {
-            item {
-                SectionHeader(
-                    title = stringResource(R.string.home_migu_playlists),
-                    action = stringResource(R.string.home_refresh_batch),
-                    onAction = refresh::refresh,
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(miguPlaylists, key = { it.id }) { p ->
-                        Column(
-                            Modifier
-                                .width(132.dp)
-                                .clickable { nav.navigate(Routes.playlist(p.source, p.id)) },
-                        ) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clip(MaterialTheme.shapes.large),
-                            ) {
-                                AsyncImage(
-                                    model = p.cover,
-                                    contentDescription = p.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                p.name,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                p.author,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        songSection(R.string.home_hot_rank, hotSongs, R.string.home_hot_rank_note)
+        songSection(R.string.home_new_songs, fresh)
+        playlistSection(R.string.home_rec_playlists, playlists, showEmpty = !miuix)
+        playlistSection(R.string.home_qq_playlists, qqPlaylists)
+        playlistSection(R.string.home_kuwo_playlists, kuwoPlaylists)
+        playlistSection(R.string.home_migu_playlists, miguPlaylists)
 
         if (hotSongs.isEmpty() && fresh.isEmpty() && playlists.isEmpty() &&
             qqPlaylists.isEmpty() && kuwoPlaylists.isEmpty() && miguPlaylists.isEmpty()
@@ -511,11 +336,14 @@ fun HomeScreen(nav: NavController) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        MainSearchBar(nav, hotWord, onWordConsumed = { hotWord = null }) {
-            FilledTonalIconButton(onClick = {
-                nav.navigate(Routes.SETTINGS) { launchSingleTop = true }
-            }) {
+    MainSearchPage(
+        nav = nav,
+        title = R.string.app_tab_home,
+        hotWord = hotWord,
+        onWordConsumed = { hotWord = null },
+        actions = {
+            val openSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } }
+            val settingsIcon: @Composable () -> Unit = {
                 BadgedBox(badge = { if (latestUpdate != null) Badge() }) {
                     Icon(
                         Icons.Rounded.Settings,
@@ -525,12 +353,15 @@ fun HomeScreen(nav: NavController) {
                     )
                 }
             }
-        }
+            if (miuix) IconButton(onClick = openSettings, content = settingsIcon)
+            else FilledTonalIconButton(onClick = openSettings, content = settingsIcon)
+        },
+    ) {
         RefreshList(
             refresh = refresh,
             contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (miuix) 12.dp else 14.dp),
             content = feed,
         )
     }
@@ -565,7 +396,7 @@ private fun DailyHomeCard(
             Column(
                 Modifier
                     .size(64.dp)
-                    .clip(if (top.aryun.cloudmusic.ui.theme.AppTheme.miuix) RoundedCornerShape(18.dp) else MaterialShapes.Cookie12Sided.toShape())
+                    .clip(if (AppTheme.miuix) RoundedCornerShape(18.dp) else MaterialShapes.Cookie12Sided.toShape())
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,

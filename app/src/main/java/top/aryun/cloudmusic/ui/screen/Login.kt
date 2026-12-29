@@ -89,6 +89,8 @@ import top.aryun.cloudmusic.core.model.QrStatus
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
+import top.aryun.cloudmusic.ui.components.miuixPageScroll
+import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.ManualRefreshIndicator
 import top.aryun.cloudmusic.ui.components.PageLoader
@@ -124,11 +126,8 @@ fun LoginScreen(nav: NavController, method: String = Routes.LOGIN_NETEASE_WEB) {
         },
         onBack = { nav.popBackStack() },
     ) { scaffoldPadding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(scaffoldPadding),
-        ) {
+        val web = method == Routes.LOGIN_NETEASE_WEB || method == Routes.LOGIN_YOUTUBE_WEB
+        Column(Modifier.fillMaxSize().loginPadding(scaffoldPadding, web)) {
             when (method) {
                 Routes.LOGIN_NETEASE_WEB -> NeteaseWebLoginContent(nav)
                 Routes.LOGIN_NETEASE_CAPTCHA -> NeteaseCaptchaLoginContent(onDone = { nav.popBackStack() })
@@ -152,6 +151,10 @@ fun LoginScreen(nav: NavController, method: String = Routes.LOGIN_NETEASE_WEB) {
  */
 private enum class LoginTab { PHONE, QR, WEB }
 
+@Composable
+private fun Modifier.loginPadding(insets: PaddingValues, web: Boolean): Modifier =
+    if (AppTheme.miuix && !web) padding(bottom = insets.calculateBottomPadding()) else padding(insets)
+
 private fun loginTabsFor(source: Source): List<LoginTab> = when (source) {
     Source.NETEASE, Source.KUGOU -> listOf(LoginTab.PHONE, LoginTab.QR, LoginTab.WEB)
     Source.BILIBILI -> listOf(LoginTab.PHONE, LoginTab.QR)
@@ -174,16 +177,13 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
         Source.MIGU -> stringResource(R.string.lgn_title_migu)
         Source.LOCAL -> stringResource(R.string.lgn_sign_in)
     }
+    val selectedTab = tabs.getOrNull(tab) ?: LoginTab.WEB
+    val web = selectedTab == LoginTab.WEB || (selectedTab == LoginTab.PHONE && source == Source.BILIBILI)
     ExpressivePageScaffold(
         title = title,
         onBack = { nav.popBackStack() },
-    ) { scaffoldPadding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(scaffoldPadding),
-        ) {
-            if (tabs.isNotEmpty()) {
+        belowTitle = {
+            if (tabs.size > 1 || (tabs.isNotEmpty() && !AppTheme.miuix)) {
                 if (AppTheme.miuix) ChoiceStrip(
                     tabs.map {
                         stringResource(when (it) {
@@ -192,7 +192,7 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
                             LoginTab.WEB -> R.string.lgn_tab_web
                         })
                     },
-                    tab.coerceIn(0, tabs.lastIndex), { tab = it }, Modifier.padding(horizontal = 16.dp),
+                    tab.coerceIn(0, tabs.lastIndex), { tab = it }, Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                 ) else TabRow(
                     selectedTabIndex = tab.coerceIn(0, tabs.lastIndex),
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -217,33 +217,33 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
                     }
                 }
             }
-            Box(Modifier.weight(1f)) {
-                when (tabs.getOrNull(tab) ?: LoginTab.WEB) {
-                    LoginTab.PHONE -> when (source) {
-                        Source.NETEASE -> NeteaseCaptchaLoginContent(onDone = { nav.popBackStack() })
-                        Source.KUGOU -> KugouPhoneLoginContent(onDone = { nav.popBackStack() })
-                        // B 站的「手机号」入口走网页，页面内可扫码或验证码
-                        Source.BILIBILI -> BiliWebLoginContent(nav)
-                        else -> Unit
-                    }
+        },
+    ) { scaffoldPadding ->
+        Box(Modifier.fillMaxSize().loginPadding(scaffoldPadding, web)) {
+            when (selectedTab) {
+                LoginTab.PHONE -> when (source) {
+                    Source.NETEASE -> NeteaseCaptchaLoginContent(onDone = { nav.popBackStack() })
+                    Source.KUGOU -> KugouPhoneLoginContent(onDone = { nav.popBackStack() })
+                    Source.BILIBILI -> BiliWebLoginContent(nav)
+                    else -> Unit
+                }
 
-                    LoginTab.QR -> when (source) {
-                        Source.NETEASE -> NeteaseQrLoginContent(onDone = { nav.popBackStack() })
-                        Source.KUGOU -> KugouQrLoginContent(onDone = { nav.popBackStack() })
-                        Source.BILIBILI -> BiliQrLoginContent(onDone = { nav.popBackStack() })
-                        else -> Unit
-                    }
+                LoginTab.QR -> when (source) {
+                    Source.NETEASE -> NeteaseQrLoginContent(onDone = { nav.popBackStack() })
+                    Source.KUGOU -> KugouQrLoginContent(onDone = { nav.popBackStack() })
+                    Source.BILIBILI -> BiliQrLoginContent(onDone = { nav.popBackStack() })
+                    else -> Unit
+                }
 
-                    LoginTab.WEB -> when (source) {
-                        Source.NETEASE -> NeteaseWebLoginContent(nav)
-                        Source.KUGOU -> KugouWebLoginContent(nav)
-                        Source.BILIBILI -> BiliWebLoginContent(nav)
-                        Source.YOUTUBE -> YouTubeLoginContent(nav)
-                        Source.QQ -> QQWebLoginContent(nav)
-                        Source.KUWO -> KuwoWebLoginContent(nav)
-                        Source.MIGU -> MiguWebLoginContent(nav)
-                        Source.LOCAL -> Unit
-                    }
+                LoginTab.WEB -> when (source) {
+                    Source.NETEASE -> NeteaseWebLoginContent(nav)
+                    Source.KUGOU -> KugouWebLoginContent(nav)
+                    Source.BILIBILI -> BiliWebLoginContent(nav)
+                    Source.YOUTUBE -> YouTubeLoginContent(nav)
+                    Source.QQ -> QQWebLoginContent(nav)
+                    Source.KUWO -> KuwoWebLoginContent(nav)
+                    Source.MIGU -> MiguWebLoginContent(nav)
+                    Source.LOCAL -> Unit
                 }
             }
         }
@@ -956,8 +956,9 @@ private fun NeteaseCaptchaLoginContent(onDone: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
+            .miuixPageScroll()
             .verticalScroll(rememberScrollState())
-            .padding(top = 8.dp, bottom = 48.dp),
+            .padding(top = miuixTopPadding() + 8.dp, bottom = 48.dp),
     ) {
         SegmentedGroup(title = stringResource(R.string.lgn_phone_title)) {
             item(key = "captchaForm") {
@@ -1077,8 +1078,9 @@ private fun KugouPhoneLoginContent(onDone: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
+            .miuixPageScroll()
             .verticalScroll(rememberScrollState())
-            .padding(top = 8.dp, bottom = 48.dp),
+            .padding(top = miuixTopPadding() + 8.dp, bottom = 48.dp),
     ) {
         SegmentedGroup(title = stringResource(R.string.lgn_kugou_phone_title)) {
             item(key = "phoneForm") {
@@ -1235,7 +1237,7 @@ private fun QrLoginContent(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(top = 8.dp, bottom = 48.dp),
+                .padding(top = miuixTopPadding() + 8.dp, bottom = 48.dp),
         ) {
             SegmentedGroup {
                 item(key = "qrCard") {

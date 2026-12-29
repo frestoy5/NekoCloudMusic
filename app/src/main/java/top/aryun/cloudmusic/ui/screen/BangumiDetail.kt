@@ -52,6 +52,7 @@ import top.aryun.cloudmusic.core.bangumi.BangumiStatus
 import top.aryun.cloudmusic.core.bangumi.BangumiSubject
 import java.util.Locale
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
+import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBlockItem
@@ -91,13 +92,11 @@ fun BangumiDetailScreen(nav: NavController, id: Int) {
     ) { scaffoldPadding ->
         RefreshPage(
             refresh,
-            Modifier
-                .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding()),
+            topPadding = scaffoldPadding.calculateTopPadding(),
         ) {
             when {
                 subject == null -> {
-                    SegmentedGroup {
+                    SegmentedGroup(modifier = Modifier.padding(top = miuixTopPadding())) {
                         item(key = "error") {
                             SettingBlockItem {
                                 Text(
@@ -121,7 +120,7 @@ fun BangumiDetailScreen(nav: NavController, id: Int) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         // 底部给悬浮 MiniPlayer 和系统导航条留白
-                        contentPadding = PaddingValues(bottom = 170.dp),
+                        contentPadding = PaddingValues(top = miuixTopPadding(), bottom = 170.dp),
                     ) {
                         // 顶部主视觉卡：封面 + 标题 + 原名 + 元信息 + 评分
                         item(key = "hero") {

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import top.aryun.cloudmusic.R
+import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.core.bangumi.BangumiCollectionEntry
 import top.aryun.cloudmusic.core.bangumi.BangumiStatus
 import top.aryun.cloudmusic.core.bangumi.BangumiSubject
@@ -152,7 +153,7 @@ fun BangumiGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns.coerceIn(2, 3)),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = miuixTopPadding() + 8.dp, bottom = bottomPadding.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {

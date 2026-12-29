@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -182,6 +183,7 @@ fun SectionHeader(
             text = title,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleLarge,
+            fontWeight = if (AppTheme.miuix) FontWeight.Medium else null,
             color = MaterialTheme.colorScheme.onBackground,
         )
         if (trailing != null) {
@@ -215,11 +217,9 @@ fun SongRow(
     val colors = MaterialTheme.colorScheme
     if (AppTheme.miuix) {
         val highlight = selected || (playing && !selecting)
-        val top = if (position == 0) 18.dp else 0.dp
-        val bottom = if (position == count - 1) 18.dp else 0.dp
         BasicComponent(
             modifier = modifier.padding(horizontal = 12.dp)
-                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                .clip(miuixRowShape(position, count))
                 .background(if (highlight) colors.primaryContainer else colors.surface)
                 .combinedClickable(onLongClick = onLongClick, onClick = onClick),
             insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
@@ -227,12 +227,22 @@ fun SongRow(
                 when {
                     selecting -> Checkbox(selected, null)
                     showCover -> Cover(song.cover, Modifier.size(44.dp), corner = 10)
-                    else -> Text((position + 1).toString(), Modifier.width(28.dp))
+                    else -> Text(
+                        (position + 1).toString(),
+                        Modifier.width(28.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (highlight) colors.primary else colors.onSurfaceVariant,
+                    )
                 }
             },
             endActions = {
                 if (showDuration && song.durationMs > 0) {
-                    Text(formatDuration(song.durationMs), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    Text(
+                        formatDuration(song.durationMs),
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant,
+                    )
                 }
                 trailing?.invoke()
             },

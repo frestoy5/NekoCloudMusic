@@ -49,7 +49,10 @@ import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.components.SettingNavWidget
-import top.aryun.cloudmusic.ui.components.segmentedItemShape
+import top.aryun.cloudmusic.ui.components.SegmentedListItemBox
+import top.aryun.cloudmusic.ui.components.miuixTopPadding
+import top.aryun.cloudmusic.ui.components.LocalSegmentedItemShape
+import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.core.cache.rememberPageCache
 import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
@@ -100,12 +103,7 @@ fun AnimeScheduleScreen(nav: NavController) {
                 Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.bangumi_retry))
             }
         },
-    ) { scaffoldPadding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding()),
-        ) {
+        belowTitle = {
             SegmentedGroup(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
             ) {
@@ -147,12 +145,18 @@ fun AnimeScheduleScreen(nav: NavController) {
                     }
                     SettingNavWidget(
                         title = "$year · $currentRange",
+                        description = if (AppTheme.miuix) {
+                            listOfNotNull(
+                                if (selectedDay == -1) stringResource(R.string.bangumi_schedule_today_header) else null,
+                                stringResource(R.string.bangumi_schedule_hot),
+                            ).joinToString(" · ")
+                        } else null,
                         onClick = { seasonSheet = true },
                     )
                 }
             }
 
-            Row(
+            if (!AppTheme.miuix) Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(start = 32.dp, end = 32.dp, top = 4.dp, bottom = 6.dp),
@@ -172,33 +176,34 @@ fun AnimeScheduleScreen(nav: NavController) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-
-            RefreshPage(refresh, Modifier.fillMaxSize()) {
-                when {
-                    error != null && items.isEmpty() -> Column(
-                        Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            stringResource(R.string.bangumi_error, error.orEmpty()),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        TextButton(onClick = refresh::refresh) { Text(stringResource(R.string.bangumi_retry)) }
-                    }
-                    items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.bangumi_schedule_empty))
-                    }
-                    else -> LazyColumn(
-                        Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 180.dp),
-                    ) {
-                        itemsIndexed(items, key = { _, it -> it.id }) { index, subject ->
+        },
+    ) { scaffoldPadding ->
+        RefreshPage(refresh, topPadding = scaffoldPadding.calculateTopPadding()) {
+            when {
+                error != null && items.isEmpty() -> Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.bangumi_error, error.orEmpty()),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = refresh::refresh) { Text(stringResource(R.string.bangumi_retry)) }
+                }
+                items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.bangumi_schedule_empty))
+                }
+                else -> LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = miuixTopPadding() + 4.dp, bottom = 180.dp),
+                ) {
+                    itemsIndexed(items, key = { _, it -> it.id }) { index, subject ->
+                        SegmentedListItemBox(index, items.size) {
                             Surface(
-                                shape = segmentedItemShape(index, items.size),
+                                shape = LocalSegmentedItemShape.current,
                                 color = MaterialTheme.colorScheme.surfaceBright,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 1.dp),
                             ) {
                                 BangumiScheduleCard(subject) {
                                     nav.navigate(Routes.bangumi(subject.id))

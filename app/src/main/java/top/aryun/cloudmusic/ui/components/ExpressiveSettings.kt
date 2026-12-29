@@ -12,10 +12,8 @@ import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.Card as MiCard
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold as MiScaffold
+import top.yukonga.miuix.kmp.basic.CardDefaults as MiCardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TopAppBar as MiTopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateDpAsState
@@ -57,6 +55,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import top.aryun.cloudmusic.ui.widgets.RadioButton
@@ -116,7 +115,13 @@ private val SegmentConnectionRadius = 5.dp
 /** [SegmentedGroup] 为当前条目计算出的圆角形状，供组内行容器读取。 */
 val LocalSegmentedItemShape = compositionLocalOf<Shape> { RoundedCornerShape(SegmentCornerRadius) }
 
-private val LocalInMiuixCard = compositionLocalOf { false }
+internal val LocalInMiuixCard = compositionLocalOf { false }
+
+internal fun miuixRowShape(position: Int, count: Int): RoundedCornerShape {
+    val top = if (position == 0) MiCardDefaults.CornerRadius else 0.dp
+    val bottom = if (position == count - 1) MiCardDefaults.CornerRadius else 0.dp
+    return RoundedCornerShape(top, top, bottom, bottom)
+}
 
 /** 与 [SegmentedGroup] 一致的分段圆角（外侧 16dp、相邻连接处 5dp），供 LazyColumn 列表项使用。 */
 fun segmentedItemShape(position: Int, count: Int): RoundedCornerShape {
@@ -137,6 +142,20 @@ fun SegmentedListItemBox(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    if (AppTheme.miuix) {
+        Box(
+            modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                .clip(miuixRowShape(position, count))
+                .background(MiuixTheme.colorScheme.surfaceContainer),
+        ) {
+            CompositionLocalProvider(
+                LocalInMiuixCard provides true,
+                LocalSegmentedItemShape provides RectangleShape,
+                content = content,
+            )
+        }
+        return
+    }
     CompositionLocalProvider(LocalSegmentedItemShape provides segmentedItemShape(position, count)) {
         Box(
             modifier = modifier
@@ -189,28 +208,23 @@ fun ExpressivePageScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     modifier: Modifier = Modifier,
     bottomBar: @Composable () -> Unit = {},
+    belowTitle: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     if (AppTheme.miuix) {
-        val scroll = MiuixScrollBehavior()
-        MiScaffold(
-            modifier = modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
-            containerColor = MiuixTheme.colorScheme.surface,
-            topBar = {
-                MiTopAppBar(
-                    title = title,
-                    scrollBehavior = scroll,
-                    navigationIcon = {
-                        if (onBack != null) ExpressiveBackButton(onBack)
-                        else if (onMenuClick != null) ExpressiveBackButton(
-                            onMenuClick,
-                            icon = Icons.Rounded.Menu,
-                            contentDescription = stringResource(R.string.app_open_drawer),
-                        )
-                    },
-                    actions = actions,
+        MiuixPageScaffold(
+            title = title,
+            modifier = modifier,
+            navigationIcon = {
+                if (onBack != null) ExpressiveBackButton(onBack)
+                else if (onMenuClick != null) ExpressiveBackButton(
+                    onMenuClick,
+                    icon = Icons.Rounded.Menu,
+                    contentDescription = stringResource(R.string.app_open_drawer),
                 )
             },
+            actions = actions,
+            belowTitle = { Column { belowTitle() } },
             bottomBar = bottomBar,
             content = content,
         )
@@ -235,49 +249,52 @@ fun ExpressivePageScaffold(
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = if (onBack == null && onMenuClick == null) {
-                            Modifier.padding(start = 12.dp)
-                        } else {
-                            Modifier
-                        },
-                    )
-                },
-                navigationIcon = {
-                    when {
-                        onBack != null -> Row {
-                            ExpressiveBackButton(onClick = onBack)
-                            Spacer(Modifier.size(16.dp))
-                        }
+            Column {
+                LargeFlexibleTopAppBar(
+                    title = {
+                        Text(
+                            text = title,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = if (onBack == null && onMenuClick == null) {
+                                Modifier.padding(start = 12.dp)
+                            } else {
+                                Modifier
+                            },
+                        )
+                    },
+                    navigationIcon = {
+                        when {
+                            onBack != null -> Row {
+                                ExpressiveBackButton(onClick = onBack)
+                                Spacer(Modifier.size(16.dp))
+                            }
 
-                        onMenuClick != null -> Row {
-                            ExpressiveBackButton(
-                                onClick = onMenuClick,
-                                icon = Icons.Rounded.Menu,
-                                contentDescription = stringResource(R.string.app_open_drawer),
-                            )
-                            Spacer(Modifier.size(4.dp))
+                            onMenuClick != null -> Row {
+                                ExpressiveBackButton(
+                                    onClick = onMenuClick,
+                                    icon = Icons.Rounded.Menu,
+                                    contentDescription = stringResource(R.string.app_open_drawer),
+                                )
+                                Spacer(Modifier.size(4.dp))
+                            }
                         }
-                    }
-                },
-                actions = actions,
-                windowInsets = if (onBack != null || onMenuClick != null) {
-                    TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp))
-                } else {
-                    TopAppBarDefaults.windowInsets
-                },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
-            )
+                    },
+                    actions = actions,
+                    windowInsets = if (onBack != null || onMenuClick != null) {
+                        TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp))
+                    } else {
+                        TopAppBarDefaults.windowInsets
+                    },
+                    scrollBehavior = scrollBehavior,
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                )
+                belowTitle()
+            }
         },
         bottomBar = bottomBar,
     ) { paddingValues ->
@@ -310,8 +327,11 @@ fun ExpressiveSettingsScaffold(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState()),
+                .then(
+                    if (AppTheme.miuix) Modifier.miuixPageScroll()
+                        .verticalScroll(rememberScrollState()).padding(paddingValues)
+                    else Modifier.padding(paddingValues).verticalScroll(rememberScrollState()),
+                ),
             content = {
                 content()
                 Spacer(Modifier.height(bottomSpacing))
@@ -358,14 +378,14 @@ fun SegmentedGroup(
             if (title.isNotEmpty()) {
                 SmallTitle(
                     text = title,
-                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
-                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    textColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 )
             } else {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
             }
             MiCard(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
                 CompositionLocalProvider(
@@ -522,7 +542,11 @@ fun SettingBaseWidget(
         val leading: (@Composable () -> Unit)? = leadingContent ?: if (icon != null || iconPlaceholder) {
             {
                 Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                    if (icon != null) Icon(imageVector = icon, contentDescription = null, tint = miuixColors.onSurface)
+                    if (icon != null) Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (enabled) iconColor ?: miuixColors.onSurface else miuixColors.disabledOnSurface,
+                    )
                 }
             }
         } else {
@@ -530,7 +554,7 @@ fun SettingBaseWidget(
         }
         val row: @Composable () -> Unit = {
             BasicComponent(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = modifier.fillMaxWidth(),
                 title = title,
                 summary = description,
                 titleColor = BasicComponentColors(
@@ -776,6 +800,8 @@ fun SettingNavWidget(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
+                modifier = if (AppTheme.miuix) Modifier.size(18.dp) else Modifier,
+                tint = if (AppTheme.miuix) MiuixTheme.colorScheme.onSurfaceVariantSummary else LocalContentColor.current,
             )
         }
     }
@@ -823,9 +849,9 @@ fun SettingBlockItem(
 ) {
     if (AppTheme.miuix) {
         val colors = MiuixTheme.colorScheme
-        val block: @Composable () -> Unit = {
+        val block: @Composable (Modifier) -> Unit = { blockModifier ->
             Column(
-                modifier = Modifier.fillMaxWidth().padding(contentPadding),
+                modifier = blockModifier.fillMaxWidth().padding(contentPadding),
                 verticalArrangement = verticalArrangement,
             ) {
                 if (!title.isNullOrEmpty()) {
@@ -842,9 +868,9 @@ fun SettingBlockItem(
             }
         }
         if (LocalInMiuixCard.current) {
-            block()
+            block(modifier)
         } else {
-            MiCard(modifier = modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) { block() }
+            MiCard(modifier = modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) { block(Modifier) }
         }
         return
     }

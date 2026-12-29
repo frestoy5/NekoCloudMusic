@@ -15,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import top.aryun.cloudmusic.ui.theme.Icon
 import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import top.aryun.cloudmusic.ui.widgets.Scaffold
 import androidx.compose.material3.Text
 import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
@@ -89,57 +88,50 @@ fun AnimeHomeScreen(nav: NavController) {
             .onFailure { error = it.message ?: "Bangumi" }
     }
 
-    Scaffold(
-        topBar = {
-            MainSearchBar(
-                nav = nav,
-                actions = {
-                    IconButton(onClick = { nav.navigate(Routes.SCHEDULE) }) {
-                        Icon(Icons.Filled.CalendarMonth, stringResource(R.string.bangumi_schedule_title))
-                    }
-                    IconButton(onClick = refresh::refresh) {
-                        Icon(Icons.Filled.Refresh, stringResource(R.string.lib_refresh))
-                    }
-                },
-            )
+    MainSearchPage(
+        nav = nav,
+        title = R.string.app_tab_anime,
+        actions = {
+            IconButton(onClick = { nav.navigate(Routes.SCHEDULE) }) {
+                Icon(Icons.Filled.CalendarMonth, stringResource(R.string.bangumi_schedule_title))
+            }
+            IconButton(onClick = refresh::refresh) {
+                Icon(Icons.Filled.Refresh, stringResource(R.string.lib_refresh))
+            }
         },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
+        tabs = {
             ChoiceStrip(
                 labels = animeCategories.map { stringResource(it.label) },
                 selectedIndex = category,
                 onSelect = { category = it },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
-            RefreshPage(refresh) {
-                when {
-                    error != null && items.isEmpty() -> Column(
-                        Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            stringResource(R.string.bangumi_error, error.orEmpty()),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        TextButton(onClick = refresh::refresh) { Text(stringResource(R.string.bangumi_retry)) }
-                    }
-                    items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.bangumi_empty))
-                    }
-                    else -> BangumiGrid(
-                        items = items,
-                        columns = columns,
-                        showRating = showRating,
-                        modifier = Modifier.weight(1f),
-                        onClick = { nav.navigate(Routes.bangumi(it.id)) },
+        },
+    ) {
+        RefreshPage(refresh) {
+            when {
+                error != null && items.isEmpty() -> Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.bangumi_error, error.orEmpty()),
+                        color = MaterialTheme.colorScheme.error,
                     )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = refresh::refresh) { Text(stringResource(R.string.bangumi_retry)) }
                 }
+                items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.bangumi_empty))
+                }
+                else -> BangumiGrid(
+                    items = items,
+                    columns = columns,
+                    showRating = showRating,
+                    modifier = Modifier.weight(1f),
+                    onClick = { nav.navigate(Routes.bangumi(it.id)) },
+                )
             }
         }
     }

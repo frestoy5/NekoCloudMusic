@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.aryun.cloudmusic.R
+import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.bangumi.BangumiCollectionEntry
 import top.aryun.cloudmusic.core.bangumi.BangumiStatus
@@ -53,7 +54,7 @@ fun BangumiCollectionPane(
                 entry.subject.name.contains(query.trim(), ignoreCase = true))
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(top = miuixTopPadding())) {
         OutlinedTextField(
             value = query,
             onValueChange = onQuery,

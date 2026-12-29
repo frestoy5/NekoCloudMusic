@@ -103,6 +103,7 @@ import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.LoginPromptCard
 import top.aryun.cloudmusic.ui.components.PlayAllButton
 import top.aryun.cloudmusic.ui.components.RefreshPage
+import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.components.SectionHeader
 import top.aryun.cloudmusic.ui.components.SongRow
 import java.io.File
@@ -412,23 +413,26 @@ fun LibraryScreen(nav: NavController) {
         scope.launch { PlayerController.playQueue(context, list, index) }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        MainSearchBar(nav) {
+    MainSearchPage(
+        nav = nav,
+        title = R.string.app_tab_library,
+        actions = {
             IconButton(onClick = refresh::refresh) {
                 Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.lib_refresh))
             }
-        }
-
-        ChoiceStrip(
-            labels = LibraryTab.entries.map { stringResource(it.label) },
-            selectedIndex = tab.ordinal,
-            onSelect = {
-                exitSelection()
-                tab = LibraryTab.entries[it]
-            },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        )
-
+        },
+        tabs = {
+            ChoiceStrip(
+                labels = LibraryTab.entries.map { stringResource(it.label) },
+                selectedIndex = tab.ordinal,
+                onSelect = {
+                    exitSelection()
+                    tab = LibraryTab.entries[it]
+                },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        },
+    ) {
         RefreshPage(refresh, enabled = !selecting) {
             when (tab) {
                 LibraryTab.RECENT -> SongPane(
@@ -778,7 +782,7 @@ private fun AnimeDownloadsPane(records: List<AnimeDownloadRecord>) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(top = miuixTopPadding())) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -989,7 +993,7 @@ private fun SongPane(
     LazyColumn(
         Modifier.fillMaxSize(),
         state = list,
-        contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
+        contentPadding = PaddingValues(top = miuixTopPadding() + 8.dp, bottom = 220.dp),
     ) {
         item {
             if (selecting && selectionBar != null) {
@@ -1202,7 +1206,7 @@ private fun SourcePane(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
+        contentPadding = PaddingValues(top = miuixTopPadding() + 8.dp, bottom = 220.dp),
     ) {
         topContent?.invoke(this)
         if (!loggedIn) {

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -102,12 +101,7 @@ fun ArtistScreen(nav: NavController, id: String) {
                 }
             }
         },
-    ) { scaffoldPadding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding()),
-        ) {
+        belowTitle = {
             if (AppTheme.miuix) ChoiceStrip(
                 listOf(stringResource(R.string.art_tab_songs), stringResource(R.string.art_tab_albums, albums.size)),
                 tab, { tab = it }, Modifier.padding(horizontal = 16.dp),
@@ -118,10 +112,12 @@ fun ArtistScreen(nav: NavController, id: String) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.art_tab_songs)) })
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.art_tab_albums, albums.size)) })
             }
-
+        },
+    ) { scaffoldPadding ->
+        Column {
             RefreshList(
                 refresh = refresh,
-                modifier = Modifier.fillMaxSize(),
+                topPadding = scaffoldPadding.calculateTopPadding(),
                 contentPadding = PaddingValues(bottom = 160.dp),
             ) {
                 if (tab == 0) {

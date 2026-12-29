@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import top.aryun.cloudmusic.ui.theme.AppTheme
-import top.aryun.cloudmusic.ui.widgets.Button
+import top.yukonga.miuix.kmp.basic.Button as MiButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiButtonDefaults
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -70,16 +73,27 @@ internal fun PlayAllButton(
     Box {
         if (AppTheme.miuix) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { onPlay(songs) }, enabled = songs.isNotEmpty()) {
-                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(20.dp))
-                    Text(stringResource(R.string.lib_play_all), maxLines = 1)
+                MiButton(
+                    onClick = { onPlay(songs) },
+                    enabled = songs.isNotEmpty(),
+                    minHeight = 34.dp,
+                    cornerRadius = 17.dp,
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    colors = MiButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    val color = if (songs.isNotEmpty()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(16.dp), tint = color)
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.lib_play_all), style = MaterialTheme.typography.bodyMedium, color = color, maxLines = 1)
                 }
-                IconButton(onClick = { expanded = !expanded }, enabled = hasOptions) {
-                    Icon(
-                        Icons.Rounded.KeyboardArrowDown,
-                        stringResource(R.string.play_options),
-                        Modifier.graphicsLayer { rotationZ = rotation.value },
-                    )
+                if (hasOptions) {
+                    IconButton(onClick = { expanded = !expanded }) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            stringResource(R.string.play_options),
+                            Modifier.size(16.dp).graphicsLayer { rotationZ = 90f + rotation.value },
+                        )
+                    }
                 }
             }
         } else SplitButtonLayout(

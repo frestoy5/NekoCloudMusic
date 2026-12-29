@@ -172,9 +172,7 @@ fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
             refresh = refresh,
             enabled = !loading,
             state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding()),
+            topPadding = scaffoldPadding.calculateTopPadding(),
             contentPadding = PaddingValues(top = 8.dp, bottom = 140.dp),
         ) {
             if (users.isEmpty() && !loading && error == null) {

@@ -3,7 +3,7 @@ package top.aryun.cloudmusic.ui.screen
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.statusBarsPadding
+import top.aryun.cloudmusic.ui.components.MiuixPageScaffold
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.platform.LocalView
@@ -149,11 +149,14 @@ private const val SOURCE_SEARCH_TIMEOUT_MS = 20_000L
 /** 固定在各主页面的列表之外。热搜和输入框共用同一份搜索状态。 */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun MainSearchBar(
+internal fun MainSearchPage(
     nav: NavController,
+    @StringRes title: Int,
     hotWord: String? = null,
     onWordConsumed: () -> Unit = {},
-    actions: (@Composable RowScope.() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    tabs: @Composable () -> Unit = {},
+    content: @Composable () -> Unit,
 ) {
     val state = rememberContainedSearchBarState()
     val field = rememberTextFieldState()
@@ -176,48 +179,52 @@ internal fun MainSearchBar(
         if (!expanded && hotWord == null) field.setTextAndPlaceCursorAtEnd("")
     }
     if (miuix) {
-        Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = openDrawer) {
-                Icon(Icons.Rounded.Menu, stringResource(R.string.app_open_drawer))
-            }
-            Box(Modifier.weight(1f).padding(horizontal = 6.dp)) {
-                MiInputField(
-                    query = "", onQueryChange = {}, onSearch = {}, expanded = false,
-                    onExpandedChange = {}, label = stringResource(R.string.app_search_hint),
-                    modifier = Modifier.fillMaxWidth(), enabled = false,
-                )
-                Box(Modifier.matchParentSize().clip(RoundedCornerShape(50)).clickable { miExpanded = true })
-            }
-            actions?.invoke(this)
-        }
-    } else AppBarWithSearch(
-        state = state,
-        inputField = {
-            SearchBarDefaults.InputField(
-                textFieldState = field,
-                searchBarState = state,
-                onSearch = { scope.launch { state.animateToExpanded() } },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text(stringResource(R.string.app_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        MiuixPageScaffold(
+            title = stringResource(title),
+            navigationIcon = {
+                IconButton(onClick = openDrawer) {
+                    Icon(Icons.Rounded.Menu, stringResource(R.string.app_open_drawer))
+                }
+            },
+            actions = {
+                IconButton(onClick = { miExpanded = true }) {
+                    Icon(Icons.Filled.Search, stringResource(R.string.app_search_hint))
+                }
+                actions()
+            },
+            belowTitle = tabs,
+        ) { content() }
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            AppBarWithSearch(
+                state = state,
+                inputField = {
+                    SearchBarDefaults.InputField(
+                        textFieldState = field,
+                        searchBarState = state,
+                        onSearch = { scope.launch { state.animateToExpanded() } },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = {
+                            Text(stringResource(R.string.app_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
+                        leadingIcon = {
+                            IconButton(onClick = openDrawer) {
+                                Icon(Icons.Rounded.Menu, stringResource(R.string.app_open_drawer))
+                            }
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
+                                Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
+                            }
+                        },
+                    )
                 },
-                leadingIcon = {
-                    IconButton(onClick = openDrawer) {
-                        Icon(Icons.Rounded.Menu, stringResource(R.string.app_open_drawer))
-                    }
-                },
-                trailingIcon = {
-                    IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
-                        Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
-                    }
-                },
+                actions = actions,
             )
-        },
-        actions = actions,
-    )
+            tabs()
+            content()
+        }
+    }
     if (expanded) {
         PageCacheHost("search") { SearchOverlay(nav, state, field, hotWord) { miExpanded = false } }
     }
@@ -715,6 +722,7 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
                 inputField = {
                     MiInputField(
                         query = query,
+                        label = stringResource(R.string.app_search_hint),
                         onQueryChange = {
                             field.setTextAndPlaceCursorAtEnd(it)
                             if (it.isEmpty()) submitted = ""

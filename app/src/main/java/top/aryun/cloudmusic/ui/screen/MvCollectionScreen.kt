@@ -37,6 +37,7 @@ import top.aryun.cloudmusic.core.data.MvFavorites
 import top.aryun.cloudmusic.core.model.MvFavorite
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
+import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SegmentedListItemBox
@@ -66,12 +67,10 @@ fun MvCollectionScreen(nav: NavController) {
     ) { scaffoldPadding ->
         RefreshPage(
             refresh,
-            Modifier
-                .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding()),
+            topPadding = scaffoldPadding.calculateTopPadding(),
         ) {
             if (items.isEmpty()) {
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().padding(top = miuixTopPadding())) {
                     SegmentedGroup {
                         item(key = "empty") {
                             SettingBlockItem(
@@ -84,7 +83,7 @@ fun MvCollectionScreen(nav: NavController) {
             } else {
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 140.dp),
+                    contentPadding = PaddingValues(top = miuixTopPadding() + 8.dp, bottom = 140.dp),
                 ) {
                     itemsIndexed(items, key = { _, it -> it.bvid }) { index, mv ->
                         SegmentedListItemBox(position = index, count = items.size) {

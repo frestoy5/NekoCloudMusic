@@ -65,6 +65,7 @@ import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.LoginPromptCard
 import top.aryun.cloudmusic.ui.components.RefreshPage
+import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.components.formatCount
 import top.aryun.cloudmusic.core.cache.rememberPageCache
 import top.aryun.cloudmusic.ui.components.rememberPageRefresh
@@ -164,8 +165,10 @@ fun DynamicsScreen(nav: NavController) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        MainSearchBar(nav) {
+    MainSearchPage(
+        nav = nav,
+        title = R.string.app_tab_dynamics,
+        actions = {
             if (loggedIn) {
                 IconButton(onClick = refresh::refresh, enabled = !loading && !liveLoading) {
                     Icon(
@@ -174,21 +177,22 @@ fun DynamicsScreen(nav: NavController) {
                     )
                 }
             }
-        }
-
-        ChoiceStrip(
-            labels = listOf(
-                stringResource(R.string.bili_dyn_tab_follow),
-                stringResource(R.string.bili_dyn_tab_live),
-            ),
-            selectedIndex = tab,
-            onSelect = { tab = it },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        )
-
+        },
+        tabs = {
+            ChoiceStrip(
+                labels = listOf(
+                    stringResource(R.string.bili_dyn_tab_follow),
+                    stringResource(R.string.bili_dyn_tab_live),
+                ),
+                selectedIndex = tab,
+                onSelect = { tab = it },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        },
+    ) {
         if (!loggedIn) {
             Box(
-                Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 28.dp),
+                Modifier.fillMaxSize().padding(top = miuixTopPadding()).padding(horizontal = 16.dp, vertical = 28.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 LoginPromptCard(
@@ -201,7 +205,7 @@ fun DynamicsScreen(nav: NavController) {
                     },
                 )
             }
-            return@Column
+            return@MainSearchPage
         }
 
         RefreshPage(refresh, enabled = !loading && !liveLoading) {
@@ -218,7 +222,7 @@ fun DynamicsScreen(nav: NavController) {
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 220.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = miuixTopPadding() + 8.dp, bottom = 220.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (items.isEmpty() && !loading && error == null) {
@@ -276,7 +280,7 @@ private fun FollowLiveList(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 220.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = miuixTopPadding() + 8.dp, bottom = 220.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (error != null && rooms.isEmpty()) {
