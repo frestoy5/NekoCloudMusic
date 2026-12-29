@@ -1,5 +1,6 @@
 package top.aryun.cloudmusic.ui.screen
 
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.BugReport
@@ -50,6 +51,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
@@ -118,6 +120,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -127,6 +130,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -146,6 +150,8 @@ import kotlinx.coroutines.withContext
 import top.aryun.cloudmusic.BuildConfig
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.appicon.AppIconPreset
+import top.aryun.cloudmusic.core.appicon.LauncherIconEntries
 import top.aryun.cloudmusic.core.update.UpdateCheckOutcome
 import top.aryun.cloudmusic.core.update.UpdateChecker
 import top.aryun.cloudmusic.core.update.UpdateRelease
@@ -486,6 +492,8 @@ private fun ThemeSection() {
     var launchMediaUri by remember { mutableStateOf(store.launchMediaUri) }
     var themeBackgroundUri by remember { mutableStateOf(store.themeBackgroundUri) }
     var liquidGlassNav by remember { mutableStateOf(store.liquidGlassBottomBar) }
+    var appIcon by remember { mutableStateOf(AppIconPreset.fromId(store.appIcon)) }
+    var showIconPicker by remember { mutableStateOf(false) }
 
     val launchMediaPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -821,6 +829,41 @@ private fun ThemeSection() {
                 }
             }
         }
+    }
+
+    SegmentedGroup(title = stringResource(R.string.app_icon_title)) {
+        item(key = "appIcon") {
+            SettingNavWidget(
+                title = stringResource(appIcon.labelRes),
+                description = stringResource(R.string.app_icon_note),
+                icon = Icons.Outlined.Apps,
+                onClick = { showIconPicker = true },
+            )
+        }
+    }
+    if (showIconPicker) {
+        AppIconPickerDialog(
+            current = appIcon,
+            onDismiss = { showIconPicker = false },
+            onSelect = { preset ->
+                scope.launch {
+                    val applied = withContext(Dispatchers.IO) {
+                        LauncherIconEntries.apply(context, preset)
+                    }
+                    if (applied) {
+                        appIcon = preset
+                        store.appIcon = preset.id
+                        showIconPicker = false
+                    } else {
+                        android.widget.Toast.makeText(
+                            context,
+                            context.getString(R.string.app_icon_apply_failed),
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            },
+        )
     }
 }
 
@@ -1825,6 +1868,8 @@ private fun ListenTogetherSection(nav: NavController) {
             )
         }
     }
+
+    ListenTogetherSettingsPanel()
 }
 
 // ==================== Hook（Xposed 拓展） ====================
@@ -2013,8 +2058,9 @@ private fun AboutSection() {
     val scope = rememberCoroutineScope()
     val latestUpdate by UpdateChecker.available.collectAsStateWithLifecycle()
 
-    // 版本更新内容：每次进「关于」都自动弹一次，不给「不再提示」
-    var showChangelog by remember { mutableStateOf(true) }
+    // 版本更新内容改为手动打开，进入「关于」不再自动弹出。
+    var showChangelog by remember { mutableStateOf(false) }
+    val aboutIcon = AppIconPreset.fromId(AppGraph.store.appIcon)
     var updateReminder by remember { mutableStateOf(AppGraph.store.updateReminderEnabled) }
     var checkingUpdate by remember { mutableStateOf(false) }
     var manualRelease by remember { mutableStateOf<UpdateRelease?>(null) }
@@ -2026,6 +2072,46 @@ private fun AboutSection() {
             onNever = { manualRelease = null },
             isAuto = false,
         )
+    }
+
+    SegmentedGroup {
+        item(key = "aboutHero") {
+            SettingBlockItem(contentPadding = PaddingValues(20.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Image(
+                        painter = painterResource(
+                            if (aboutIcon.launcherIconRes != 0) {
+                                aboutIcon.launcherIconRes
+                            } else {
+                                R.mipmap.ic_launcher
+                            },
+                        ),
+                        contentDescription = stringResource(R.string.app_name),
+                        modifier = Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            "v${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(R.string.set_about_sources),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
     }
 
     if (latestUpdate != null) {
@@ -2185,7 +2271,7 @@ private fun splitVersionTag(version: String): Pair<String, String?> {
     return if (at > 0) version.substring(0, at) to version.substring(at) else version to null
 }
 
-/** 版本更新内容弹窗：进「关于」就弹一次，让每次更新的内容都能被看到。 */
+/** 版本更新内容弹窗：由「本版本更新了什么」手动打开。 */
 @Composable
 private fun ChangelogDialog(onDismiss: () -> Unit) {
     AlertDialog(
@@ -2328,4 +2414,64 @@ private fun InfoRow(
             color = color,
         )
     }
+}
+
+@Composable
+private fun AppIconPickerDialog(
+    current: AppIconPreset,
+    onDismiss: () -> Unit,
+    onSelect: (AppIconPreset) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.app_icon_change)) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                AppIconPreset.entries.forEach { preset ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(preset) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(
+                                if (preset.launcherIconRes != 0) preset.launcherIconRes else R.mipmap.ic_launcher,
+                            ),
+                            contentDescription = stringResource(preset.labelRes),
+                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(stringResource(preset.labelRes), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(preset.descriptionRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (preset == current) {
+                            Text("✓", color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+                Text(
+                    stringResource(R.string.app_icon_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.lt_cancel)) }
+        },
+    )
 }

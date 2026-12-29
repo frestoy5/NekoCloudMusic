@@ -106,4 +106,17 @@
     <string name="lt_invite_info">招待情報</string>
     <string name="lt_copy_empty">%1$s が空です</string>
     <string name="lt_copy_done">%1$s をコピーしました</string>
+    <string name="set_lt_settings_title">一緒に聴く設定</string>
+    <string name="set_lt_join_room_disabled">ルームに参加中です。別のルームに参加する前に退出してください</string>
+    <string name="set_lt_join_room_desc">友だちの招待リンクを貼り付けてルームに参加</string>
+    <string name="set_lt_join_room_dialog_desc">友だちから届いた一緒に聴く招待リンクや招待テキストを貼り付けてください。</string>
+    <string name="set_lt_invite_placeholder">yzliyin://listen-together/join?...</string>
+    <string name="set_lt_server_dialog_desc">空欄なら既定のサーバー：%1$s。独自の worker アドレスを入力してテスト・保存することもできます。</string>
+    <string name="set_lt_server_reset">既定に戻す</string>
+    <string name="set_lt_server_test_success">サーバーを利用できます</string>
+    <string name="set_lt_server_test_invalid">有効な一緒に聴くサーバーの応答ではありません</string>
+    <string name="set_lt_server_test_failed">テストに失敗しました：%1$s</string>
+    <string name="set_lt_nickname_disabled">ルーム参加中はニックネームを変更できません</string>
+    <string name="set_lt_nickname_unset">未設定（既定のニックネームを使用）</string>
+    <string name="set_lt_identity_desc">この端末のメンバーIDをリセットします。古いIDは無効になります</string>
 </resources>

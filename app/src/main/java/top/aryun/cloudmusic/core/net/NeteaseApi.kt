@@ -36,6 +36,7 @@ object NeteaseApi {
 
     private val client: NeteaseClient get() = AppGraph.netease
     private val store get() = AppGraph.store
+    private val webLogin = NeteaseWebLoginClient()
 
     /** 评论校验 token：易盾 watchman 业务，与扫码登录 fingerprint 分开。 */
     private val commentTokenProvider by lazy {
@@ -548,39 +549,55 @@ object NeteaseApi {
 
     // ================= 用户 =================
 
+    /** 让网易云登录客户端带上本机已有的设备标识 Cookie，账号凭据由本次登录重新签发。 */
+    private fun seedLoginCookies() {
+        webLogin.reset()
+        webLogin.seed(
+            store.neteaseCookieMap().filterKeys {
+                it != "MUSIC_U" && it != "__csrf" && it != "__remember_me"
+            },
+        )
+    }
+
     /** 发送短信验证码。 */
     suspend fun sendCaptcha(phone: String): Result<String> = runCatching {
         withContext(Dispatchers.IO) {
-            val raw = client.sendCaptcha(phone)
-            val root = JSONObject(raw)
-            if (root.optInt("code", -1) != 200) {
-                throw IllegalStateException(root.optString("msg").ifBlank { AppLocale.string(R.string.net_captcha_send_failed) })
+            seedLoginCookies()
+            val result = webLogin.sendCaptcha(phone)
+            if (!result.success) {
+                throw IllegalStateException(result.message ?: AppLocale.string(R.string.net_captcha_send_failed))
             }
-            root.optString("msg").ifBlank { AppLocale.string(R.string.net_captcha_sent) }
+            AppLocale.string(R.string.net_captcha_sent)
         }
     }
 
-    /**
-     * 验证码登录：verify → login → 落库 Cookie → 刷新账号信息。
-     */
+    /** 验证码登录：网页身份发起登录 → 落库 Cookie → 刷新账号信息。 */
     suspend fun loginByCaptcha(phone: String, captcha: String): Result<Boolean> = runCatching {
         withContext(Dispatchers.IO) {
-            // 登录接口本身会校验验证码；旧的 /sms/captcha/verify 预校验在新接口上
-            // 常返回非 200（或风控），会让正确验证码也登录失败，因此不再预校验。
-            val login = JSONObject(client.loginByCaptcha(phone, captcha))
-            if (login.optInt("code", -1) != 200) {
-                throw IllegalStateException(login.optString("msg").ifBlank { AppLocale.string(R.string.net_login_failed) })
+            seedLoginCookies()
+            val outcome = webLogin.loginBySms(phone, captcha)
+            if (!outcome.success) {
+                throw IllegalStateException(outcome.message ?: AppLocale.string(R.string.net_login_failed))
             }
-            // 登录成功：取回 Cookie（必要时补 __csrf），校验后落库
-            val cookies = client.getCookies().toMutableMap()
-            runCatching { client.ensureWeapiSession() }
-            cookies.putAll(client.getCookies())
-            if (cookies["MUSIC_U"].isNullOrBlank()) {
-                throw IllegalStateException(AppLocale.string(R.string.net_login_no_cookie))
+            store.saveNeteaseCookies(outcome.cookies)
+            syncCookies()
+            runCatching { refreshAccount() }
+            true
+        }
+    }
+
+    /** 手机号 + 密码登录（密码按网易云网页端规则做 MD5）。 */
+    suspend fun loginByPassword(phone: String, password: String): Result<Boolean> = runCatching {
+        withContext(Dispatchers.IO) {
+            seedLoginCookies()
+            val outcome = webLogin.loginByPassword(phone, password)
+            if (!outcome.success) {
+                throw IllegalStateException(outcome.message ?: AppLocale.string(R.string.net_login_failed))
             }
-            store.saveNeteaseCookies(cookies)
-            client.setPersistedCookies(store.neteaseCookieMap())
-            refreshAccount()
+            store.saveNeteaseCookies(outcome.cookies)
+            syncCookies()
+            runCatching { refreshAccount() }
+            true
         }
     }
 

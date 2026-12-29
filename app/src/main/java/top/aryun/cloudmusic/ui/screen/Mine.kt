@@ -427,8 +427,7 @@ internal fun AccountsPane(nav: NavController) {
             },
         )
 
-        // ===== 领取会员（酷狗概念版 / 汽水手动入口） =====
-        MembershipClaimCards()
+        // 领取会员入口已从账号页移除，保留在 设置 → 领取会员。
     }
 }
 

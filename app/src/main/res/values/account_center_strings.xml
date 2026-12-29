@@ -50,4 +50,12 @@
     <string name="acc_year_sources">常用音源</string>
     <string name="acc_year_empty">还没有听歌记录</string>
     <string name="acc_year_note">基于本机最近播放记录生成</string>
+    <string name="acc_level_short">LV</string>
+    <string name="acc_sync_cloud">同步云端时长</string>
+    <string name="acc_syncing">同步中…</string>
+    <string name="acc_sync_failed">同步云端时长失败</string>
+    <string name="acc_user_id">ID %1$s</string>
+    <string name="acc_duration_days">%1$d天%2$d小时%3$d分</string>
+    <string name="acc_duration_hours">%1$d小时%2$d分</string>
+    <string name="acc_duration_minutes">%1$d分钟</string>
 </resources>

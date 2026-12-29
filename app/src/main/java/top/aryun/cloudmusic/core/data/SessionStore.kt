@@ -454,6 +454,11 @@ class SessionStore(context: Context) {
         get() = prefs.getString(KEY_LANGUAGE, KEY_LANGUAGE_DEFAULT) ?: KEY_LANGUAGE_DEFAULT
         set(value) = prefs.edit { putString(KEY_LANGUAGE, value) }
 
+    /** 当前应用图标预设 id（设置 → 主题 → 应用图标）。 */
+    var appIcon: String
+        get() = prefs.getString(KEY_APP_ICON, "classic") ?: "classic"
+        set(value) = prefs.edit { putString(KEY_APP_ICON, value) }
+
     /**
      * 屏幕方向：auto（跟随手机方向传感器，默认）/ portrait（竖屏）/ landscape（横屏）。
      * 手机想用平板那样的横屏排版，或平板上锁竖屏，都从设置 → 主题这里切。
@@ -954,6 +959,16 @@ class SessionStore(context: Context) {
         get() = prefs.getString(KEY_EQ_PRESET, "normal") ?: "normal"
         set(value) = prefs.edit { putString(KEY_EQ_PRESET, value) }
 
+    /** 10 段均衡器曲线（millibel，逗号分隔）；空串时回退到 eqPreset 的预设曲线。 */
+    var eqLevels: String
+        get() = prefs.getString(KEY_EQ_LEVELS, "") ?: ""
+        set(value) = prefs.edit { putString(KEY_EQ_LEVELS, value) }
+
+    /** 当前选中的音效档案 id；空串表示未选档案。 */
+    var eqProfile: String
+        get() = prefs.getString(KEY_EQ_PROFILE, "") ?: ""
+        set(value) = prefs.edit { putString(KEY_EQ_PROFILE, value) }
+
     /** 低频增强强度 0f..1f。 */
     var bassBoost: Float
         get() = prefs.getFloat(KEY_BASS_BOOST, 0f).coerceIn(0f, 1f)
@@ -1163,6 +1178,7 @@ class SessionStore(context: Context) {
 
         /** 界面语言的 pref key 与默认值（跟随系统）。 */
         private const val KEY_LANGUAGE = "language"
+        private const val KEY_APP_ICON = "app_icon"
         private const val KEY_LANGUAGE_DEFAULT = "system"
 
         /** 搜索历史的 key 与存储格式：换行拼接（输入框 singleLine，词条里不会有换行）。 */
@@ -1276,6 +1292,8 @@ class SessionStore(context: Context) {
         private const val KEY_AUDIO_EFFECT = "audio_effect"
         private const val KEY_EQ_ENABLED = "eq_enabled"
         private const val KEY_EQ_PRESET = "eq_preset"
+        private const val KEY_EQ_LEVELS = "eq_levels"
+        private const val KEY_EQ_PROFILE = "eq_profile"
         private const val KEY_BASS_BOOST = "bass_boost"
         private const val KEY_VIRTUALIZER = "virtualizer"
         private const val KEY_REVERB = "reverb"

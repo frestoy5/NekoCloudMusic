@@ -109,4 +109,17 @@
     <string name="lt_invite_info">邀请信息</string>
     <string name="lt_copy_empty">%1$s 为空</string>
     <string name="lt_copy_done">已复制%1$s</string>
+    <string name="set_lt_settings_title">一起听设置</string>
+    <string name="set_lt_join_room_disabled">已经在房间里，先离开再换房间</string>
+    <string name="set_lt_join_room_desc">粘贴好友发来的邀请链接加入房间</string>
+    <string name="set_lt_join_room_dialog_desc">把好友的一起听邀请链接或邀请信息粘贴到这里。</string>
+    <string name="set_lt_invite_placeholder">yzliyin://listen-together/join?...</string>
+    <string name="set_lt_server_dialog_desc">留空使用默认服务器：%1$s。也可以填写自建 worker 地址，测试后再保存。</string>
+    <string name="set_lt_server_reset">恢复默认</string>
+    <string name="set_lt_server_test_success">服务器可用</string>
+    <string name="set_lt_server_test_invalid">这不是有效的一起听服务器响应</string>
+    <string name="set_lt_server_test_failed">测试失败：%1$s</string>
+    <string name="set_lt_nickname_disabled">在房间中时不能修改昵称</string>
+    <string name="set_lt_nickname_unset">未设置，使用默认昵称</string>
+    <string name="set_lt_identity_desc">重置本机在房间成员里的唯一身份，旧身份会失效</string>
 </resources>

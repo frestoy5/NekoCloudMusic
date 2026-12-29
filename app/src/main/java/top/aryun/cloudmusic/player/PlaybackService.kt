@@ -116,21 +116,15 @@ class PlaybackService : MediaSessionService() {
         equalizer?.let { eq ->
             runCatching {
                 if (store.eqEnabled) {
-                    val preset = eqPresetById(store.eqPreset)
+                    val source = parseEqLevels(store.eqLevels)
+                        ?: eqPresetById(store.eqPreset).levels
+                    val count = eq.numberOfBands.toInt()
+                    val levels = resampleEqLevels(source, count)
                     val range = eq.bandLevelRange
                     val low = range[0].toInt()
                     val high = range[1].toInt()
-                    val count = eq.numberOfBands
                     for (i in 0 until count) {
-                        val hz = eq.getCenterFreq(i.toShort()) / 1000f
-                        val zone = when {
-                            hz < 250f -> 0
-                            hz < 500f -> 1
-                            hz < 2000f -> 2
-                            hz < 6000f -> 3
-                            else -> 4
-                        }
-                        val mb = (preset.bands[zone] * 100f).roundToInt().coerceIn(low, high)
+                        val mb = levels.getOrElse(i) { 0 }.coerceIn(low, high)
                         eq.setBandLevel(i.toShort(), mb.toShort())
                     }
                     eq.enabled = true

@@ -30,7 +30,7 @@
     <string name="lgn_page_login_save_fail">ページにはログインできましたが、ログイン状態を保存できませんでした（暗号化ストレージの異常）。もう一度試すか、Cookie の貼り付けを使ってください</string>
 
     <!-- 手机号验证码登录 -->
-    <string name="lgn_phone_title">電話番号で認証コードログイン</string>
+    <string name="lgn_phone_title">電話番号でログイン</string>
     <string name="lgn_phone_hint">電話番号</string>
     <string name="lgn_code_hint">認証コード</string>
     <string name="lgn_phone_invalid">11 桁の電話番号を入力してください</string>
@@ -219,4 +219,21 @@
     <string name="membership_soda_no_app">汽水音楽がインストールされていません</string>
     <string name="lgn_tab_qr">QR ログイン</string>
     <string name="lgn_kugou_web_hint">下のページで酷狗コンセプト版のウェブログインを完了してください。token/userid Cookie を検出したら自動保存します</string>
+    <string name="lgn_tab_cookie">Cookie</string>
+    <string name="lgn_phone_mode_sms">SMS 認証コード</string>
+    <string name="lgn_phone_mode_password">パスワード</string>
+    <string name="lgn_password_hint">パスワード</string>
+    <string name="lgn_password_required">パスワードを入力してください</string>
+    <string name="lgn_password_note">NetEase アカウントのパスワードでログインします。パスワードは端末内で MD5 化されるだけで保存されません。</string>
+    <string name="lgn_cookie_desc">ブラウザでログイン済みのページから Cookie をコピーして貼り付けてください。Cookie はこの端末にのみ保存されます。</string>
+    <string name="lgn_cookie_label">Cookie</string>
+    <string name="lgn_cookie_placeholder">MUSIC_U=...; __csrf=...</string>
+    <string name="lgn_cookie_required">必須：%1$s</string>
+    <string name="lgn_cookie_paste">クリップボードから貼り付け</string>
+    <string name="lgn_cookie_invalid">有効な Cookie が見つかりません</string>
+    <string name="lgn_cookie_missing">Cookie が不足しています：%1$s</string>
+    <string name="lgn_cookie_save_failed">Cookie のインポートに失敗しました</string>
+    <string name="lgn_cookie_import">インポートしてログイン</string>
+    <string name="lgn_cookie_imported">Cookie をインポートしました</string>
+    <string name="lgn_cookie_clipboard_empty">クリップボードが空です</string>
 </resources>

@@ -22,7 +22,7 @@ import top.aryun.cloudmusic.util.AppLocale
 import top.aryun.cloudmusic.util.PictureInPictureState
 import top.aryun.cloudmusic.util.applyScreenOrientation
 
-class MainActivity : ComponentActivity() {
+class AppHostActivity : ComponentActivity() {
 
     /**
      * 界面语言（设置 → 主题）：资源在 Context 建立时就定死了，所以语言必须在这里

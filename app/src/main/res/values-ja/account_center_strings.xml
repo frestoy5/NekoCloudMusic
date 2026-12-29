@@ -50,4 +50,12 @@
     <string name="acc_year_sources">よく使う音源</string>
     <string name="acc_year_empty">まだ再生履歴がありません</string>
     <string name="acc_year_note">この端末の最近の再生履歴から生成</string>
+    <string name="acc_level_short">LV</string>
+    <string name="acc_sync_cloud">クラウド再生時間を同期</string>
+    <string name="acc_syncing">同期中…</string>
+    <string name="acc_sync_failed">クラウド再生時間の同期に失敗しました</string>
+    <string name="acc_user_id">ID %1$s</string>
+    <string name="acc_duration_days">%1$d日%2$d時間%3$d分</string>
+    <string name="acc_duration_hours">%1$d時間%2$d分</string>
+    <string name="acc_duration_minutes">%1$d分</string>
 </resources>

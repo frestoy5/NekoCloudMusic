@@ -219,4 +219,21 @@
     <string name="membership_soda_no_app">Soda Music is not installed</string>
     <string name="lgn_tab_qr">QR sign in</string>
     <string name="lgn_kugou_web_hint">Complete Kugou Concept web sign-in below; token/userid cookies are saved automatically</string>
+    <string name="lgn_tab_cookie">Cookie</string>
+    <string name="lgn_phone_mode_sms">SMS code</string>
+    <string name="lgn_phone_mode_password">Password</string>
+    <string name="lgn_password_hint">Password</string>
+    <string name="lgn_password_required">Enter your password</string>
+    <string name="lgn_password_note">Sign in with your NetEase account password; the password is only hashed on this device and is not stored.</string>
+    <string name="lgn_cookie_desc">Copy cookies from a signed-in browser page or a browser extension and paste them here. The full cookie is stored on this device for this account only.</string>
+    <string name="lgn_cookie_label">Cookie</string>
+    <string name="lgn_cookie_placeholder">MUSIC_U=...; __csrf=...</string>
+    <string name="lgn_cookie_required">Must contain: %1$s</string>
+    <string name="lgn_cookie_paste">Paste from clipboard</string>
+    <string name="lgn_cookie_invalid">No valid cookie found</string>
+    <string name="lgn_cookie_missing">Incomplete cookie, missing: %1$s</string>
+    <string name="lgn_cookie_save_failed">Cookie import failed</string>
+    <string name="lgn_cookie_import">Import and sign in</string>
+    <string name="lgn_cookie_imported">Cookie imported</string>
+    <string name="lgn_cookie_clipboard_empty">Clipboard is empty</string>
 </resources>

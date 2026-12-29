@@ -163,7 +163,7 @@
     <string name="set_effect_kugou_desc">Kugou の曲を再生するときに低域をブースト</string>
     <string name="set_effect_bilibili_desc">bilibili の音声を再生するときに低域をブースト</string>
     <string name="set_audio_effects_title">サウンドエフェクトとイコライザー</string>
-    <string name="set_audio_effects_desc">イコライザープリセット、低音ブースト、仮想サラウンド、リバーブ。端末によっては利用できない場合があります。</string>
+    <string name="set_audio_effects_desc">サウンドプリセット、10バンド EQ プリセット、カスタムイコライザー、低音強調、サラウンド、リバーブ。一部の端末では利用できない場合があります。</string>
     <string name="set_audio_effects_open">サウンドエフェクトとイコライザーを開く</string>
     <string name="set_eq_title">イコライザー</string>
     <string name="set_eq_enabled">イコライザーを有効にする</string>
@@ -253,14 +253,15 @@
     <string name="set_changelog_title">このバージョンの更新内容</string>
     <string name="set_changelog_version">バージョン %1$s</string>
     <string name="set_changelog_ok">わかりました</string>
-    <string name="set_changelog_body">1. 起動アニメーション：付属のアニメ画像を拡大/浮遊/フェードで表示。背景色・透明度・時間をカスタマイズ可能、タップでスキップ
-2. アニメ設定から「更新設定」を削除。更新確認は「アプリについて」に残る
-3. ネットワーク設定を再構成：アニメ項目加速（直結/ミラー）、ルールリポジトリ加速（gh-proxy/ghfast/GitCode/直結）、画像加速（カバーとアバター、wsrv ミラー）
-4. ネットワーク設定にプロキシを追加：有効化、プロキシアドレス、テスト URL、保存してテスト。アプリ通信・WebView・プレイヤーに適用
-5. 再生ページでエピソードを長押しして複数選択ダウンロード。mp4 と HLS（最高ビットレート/AES-128）に対応。解析が必要な話は順番に処理
-6. 履歴に「アニメダウンロード」ページを追加：進捗、再試行、削除、完了分の消去、開く
-7. 更新ダイアログでミラープロキシまたは GitHub 直結を選択可能
-8. 3.2.0 を維持：Bangumi の中国向けミラー、ルール管理、自動ソース検索、クラッシュ修正</string>
+    <string name="set_changelog_body">1. 設定 → 一緒に聴く：ルーム参加、サーバー設定（テスト/保存/既定に戻す）、ニックネーム、ID リセット
+2. NetEase の電話番号/パスワードログインを修正。NetEase、Kugou（Concept 含む）、Bilibili、QQ Music、Kuwo、Migu で Cookie インポートに対応
+3. Migu の Web ログインを passport.migu.cn 経由に変更し、Cookie を取得後に自動ログイン
+4. Kugou「マイ」アカウントページに再生レベル、累計日数/時間、クラウド時間の同期、Concept ニックネームと Kugou ID を表示
+5. 設定 → 音質：E-cells のサウンドプリセット 6 種と 10 バンド EQ プリセット 16 種を移植し、カスタム 10 バンドに対応
+6. アカウントページ下部から Kugou Concept と Soda Music の会員カードを削除。設定 → 会員受け取りの Soda 入口は維持
+7. 設定 → テーマ：8 種類のアプリアイコンを追加し、いつでも変更可能
+8. 設定 → アプリについてを刷新。更新内容は自動表示せず、手動で開くように変更
+9. 3.4.5 を維持：カラオケ機能の削除結果</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">リンクを開けるアプリが見つかりません</string>
@@ -397,4 +398,31 @@
     <string name="ext_float_preview_translation">风吹过 熟悉的街角</string>
     <string name="ext_float_preview_next">あなたの言葉</string>
     <string name="ext_float_preview_next2">今も覚えている</string>
+    <string name="eq_preset_flat">フラット</string>
+    <string name="eq_preset_dance">ダンス</string>
+    <string name="eq_preset_metal">メタル</string>
+    <string name="eq_preset_folk">フォーク</string>
+    <string name="eq_preset_hiphop">ヒップホップ</string>
+    <string name="eq_preset_country">カントリー</string>
+    <string name="eq_preset_blues">ブルース</string>
+    <string name="eq_preset_rnb">R&amp;B</string>
+    <string name="eq_preset_soft">ソフト</string>
+    <string name="eq_profile_title">サウンドプリセット</string>
+    <string name="eq_profile_off">オフ</string>
+    <string name="eq_profile_panorama">パノラマ</string>
+    <string name="eq_profile_panorama_desc">音場を広げ、軽い低音を加える</string>
+    <string name="eq_profile_3d">3D サウンド</string>
+    <string name="eq_profile_3d_desc">バランスの取れた立体的な音場</string>
+    <string name="eq_profile_bass">超重低音</string>
+    <string name="eq_profile_bass_desc">低域を大幅に強化し、リズムに迫力を出す</string>
+    <string name="eq_profile_vocal">ピュアボーカル</string>
+    <string name="eq_profile_vocal_desc">中域を強調し、クリアなボーカルに</string>
+    <string name="eq_profile_live">ライブ</string>
+    <string name="eq_profile_live_desc">ライブ会場の空気感を再現</string>
+    <string name="eq_profile_night">深夜</string>
+    <string name="eq_profile_night_desc">高域を抑え、長時間でも聴きやすい</string>
+    <string name="eq_custom_title">カスタムイコライザー</string>
+    <string name="eq_custom_desc">10バンド。スライダーを動かすとカスタムに切り替わります</string>
+    <string name="set_audio_effects_eq">イコライザー</string>
+    <string name="set_audio_effects_enhance">エンハンス</string>
 </resources>

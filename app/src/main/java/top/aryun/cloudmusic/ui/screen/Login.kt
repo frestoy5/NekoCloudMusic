@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -149,16 +150,17 @@ fun LoginScreen(nav: NavController, method: String = Routes.LOGIN_NETEASE_WEB) {
  *  - 酷狗概念版：手机号 / 扫码网页
  *  - 哔哩哔哩：手机号（网页内完成）/ 扫码
  */
-private enum class LoginTab { PHONE, QR, WEB }
+private enum class LoginTab { PHONE, QR, WEB, COOKIE }
 
 @Composable
 private fun Modifier.loginPadding(insets: PaddingValues, web: Boolean): Modifier =
     if (AppTheme.miuix && !web) padding(bottom = insets.calculateBottomPadding()) else padding(insets)
 
 private fun loginTabsFor(source: Source): List<LoginTab> = when (source) {
-    Source.NETEASE, Source.KUGOU -> listOf(LoginTab.PHONE, LoginTab.QR, LoginTab.WEB)
-    Source.BILIBILI -> listOf(LoginTab.PHONE, LoginTab.QR)
-    Source.QQ, Source.KUWO, Source.YOUTUBE, Source.MIGU -> listOf(LoginTab.WEB)
+    Source.NETEASE, Source.KUGOU -> listOf(LoginTab.PHONE, LoginTab.QR, LoginTab.WEB, LoginTab.COOKIE)
+    Source.BILIBILI -> listOf(LoginTab.PHONE, LoginTab.QR, LoginTab.COOKIE)
+    Source.QQ, Source.KUWO, Source.MIGU -> listOf(LoginTab.WEB, LoginTab.COOKIE)
+    Source.YOUTUBE -> listOf(LoginTab.WEB)
     Source.LOCAL -> emptyList()
 }
 
@@ -190,6 +192,7 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
                             LoginTab.PHONE -> R.string.lgn_tab_phone
                             LoginTab.QR -> R.string.lgn_tab_qr
                             LoginTab.WEB -> R.string.lgn_tab_web
+                            LoginTab.COOKIE -> R.string.lgn_tab_cookie
                         })
                     },
                     tab.coerceIn(0, tabs.lastIndex), { tab = it }, Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -208,6 +211,7 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
                                             LoginTab.PHONE -> R.string.lgn_tab_phone
                                             LoginTab.QR -> R.string.lgn_tab_qr
                                             LoginTab.WEB -> R.string.lgn_tab_web
+                                            LoginTab.COOKIE -> R.string.lgn_tab_cookie
                                         },
                                     ),
                                     maxLines = 1,
@@ -234,6 +238,8 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
                     Source.BILIBILI -> BiliQrLoginContent(onDone = { nav.popBackStack() })
                     else -> Unit
                 }
+
+                LoginTab.COOKIE -> CookieImportContent(nav, source)
 
                 LoginTab.WEB -> when (source) {
                     Source.NETEASE -> NeteaseWebLoginContent(nav)
@@ -423,7 +429,11 @@ private fun KugouWebLoginContent(nav: NavController) {
 
 // ================= 网页登录（咪咕音乐） =================
 
-private const val MIGU_LOGIN_URL = "https://music.migu.cn/v5/"
+private const val MIGU_LOGIN_URL =
+    "https://passport.migu.cn/login?sourceid=100001&display=web&logintype=1&hideps=1&hideqrc=0&hidetitle=0"
+private const val MIGU_MOBILE_UA =
+    "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 " +
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 private val MIGU_COOKIE_URLS = listOf(
     "https://music.migu.cn",
     "https://m.music.migu.cn",
@@ -455,6 +465,7 @@ private fun MiguWebLoginContent(nav: NavController) {
         },
         hint = stringResource(R.string.lgn_migu_web_hint),
         desktopUa = false,
+        mobileUa = MIGU_MOBILE_UA,
         clearDomains = listOf(
             null,
             ".migu.cn",
@@ -789,6 +800,7 @@ private fun WebLoginContent(
     requiredKey: String,
     hint: String,
     desktopUa: Boolean = false,
+    mobileUa: String? = null,
     clearDomains: List<String?> = listOf(null, ".music.163.com"),
     required: (Map<String, String>) -> Boolean = {
         !it[requiredKey].isNullOrBlank()
@@ -840,7 +852,11 @@ private fun WebLoginContent(
                             allowContentAccess = false
                             useWideViewPort = true
                             loadWithOverviewMode = true
-                            if (desktopUa) userAgentString = NETEASE_DESKTOP_UA
+                            if (desktopUa) {
+                                userAgentString = NETEASE_DESKTOP_UA
+                            } else if (mobileUa != null) {
+                                userAgentString = mobileUa
+                            }
                         }
                         val cm = CookieManager.getInstance()
                         cm.setAcceptCookie(true)
@@ -939,8 +955,10 @@ private fun expireCookie(cm: CookieManager, url: String, key: String, domain: St
 private fun NeteaseCaptchaLoginContent(onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var mode by remember { mutableIntStateOf(0) } // 0 = 短信验证码，1 = 密码
     var mobile by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var loggingIn by remember { mutableStateOf(false) }
     var countdown by remember { mutableIntStateOf(0) }
@@ -960,17 +978,27 @@ private fun NeteaseCaptchaLoginContent(onDone: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(top = miuixTopPadding() + 8.dp, bottom = 48.dp),
     ) {
+        ChoiceStrip(
+            labels = listOf(
+                stringResource(R.string.lgn_phone_mode_sms),
+                stringResource(R.string.lgn_phone_mode_password),
+            ),
+            selectedIndex = mode,
+            onSelect = { mode = it; tip = null },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        )
         SegmentedGroup(title = stringResource(R.string.lgn_phone_title)) {
             item(key = "captchaForm") {
                 SettingBlockItem(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = mobile,
-                            onValueChange = { if (it.length <= 11) mobile = it.filter { c -> c.isDigit() } },
-                            label = stringResource(R.string.lgn_phone_hint),
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                    OutlinedTextField(
+                        value = mobile,
+                        onValueChange = { if (it.length <= 11) mobile = it.filter { c -> c.isDigit() } },
+                        label = stringResource(R.string.lgn_phone_hint),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (mode == 0) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(
                                 value = code,
@@ -1003,6 +1031,18 @@ private fun NeteaseCaptchaLoginContent(onDone: () -> Unit) {
                                     else stringResource(R.string.lgn_get_code),
                                 )
                             }
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            label = stringResource(R.string.lgn_password_hint),
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
 
                 tip?.let {
@@ -1014,41 +1054,49 @@ private fun NeteaseCaptchaLoginContent(onDone: () -> Unit) {
                         if (mobile.length != 11) {
                             tip = context.getString(R.string.lgn_phone_invalid)
                             return@Button
-                }
-                if (code.length < 4) {
-                    tip = context.getString(R.string.lgn_code_required)
-                    return@Button
-                }
-                loggingIn = true
-                scope.launch {
-                    NeteaseApi.loginByCaptcha(mobile, code)
-                        .onSuccess {
-                            tip = context.getString(R.string.lgn_login_success)
-                            onDone()
                         }
-                        .onFailure { tip = it.message ?: context.getString(R.string.lgn_login_fail) }
-                    loggingIn = false
+                        if (mode == 0 && code.length < 4) {
+                            tip = context.getString(R.string.lgn_code_required)
+                            return@Button
+                        }
+                        if (mode == 1 && password.isBlank()) {
+                            tip = context.getString(R.string.lgn_password_required)
+                            return@Button
+                        }
+                        loggingIn = true
+                        scope.launch {
+                            val result = if (mode == 0) {
+                                NeteaseApi.loginByCaptcha(mobile, code)
+                            } else {
+                                NeteaseApi.loginByPassword(mobile, password)
+                            }
+                            result
+                                .onSuccess {
+                                    tip = context.getString(R.string.lgn_login_success)
+                                    onDone()
+                                }
+                                .onFailure { tip = it.message ?: context.getString(R.string.lgn_login_fail) }
+                            loggingIn = false
+                        }
+                    },
+                    enabled = !loggingIn,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (loggingIn) {
+                        InlineLoader(
+                            modifier = Modifier.size(18.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    } else {
+                        Text(stringResource(R.string.lgn_sign_in))
+                    }
                 }
-            },
-            enabled = !loggingIn,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            if (loggingIn) {
-                InlineLoader(
-                    modifier = Modifier.size(18.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                )
-            } else {
-                Text(stringResource(R.string.lgn_sign_in))
-            }
-        }
 
-        Text(
-            stringResource(R.string.lgn_captcha_note),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-                }
+                Text(
+                    stringResource(if (mode == 0) R.string.lgn_captcha_note else R.string.lgn_password_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

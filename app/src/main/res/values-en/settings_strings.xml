@@ -163,7 +163,7 @@
     <string name="set_effect_kugou_desc">Boosts the bass when playing Kugou songs</string>
     <string name="set_effect_bilibili_desc">Boosts the bass when playing Bilibili audio</string>
     <string name="set_audio_effects_title">Sound effects &amp; equalizer</string>
-    <string name="set_audio_effects_desc">Equalizer presets, bass boost, virtualizer and reverb; some devices may not support this.</string>
+    <string name="set_audio_effects_desc">Sound profiles, 10-band EQ presets, a custom equalizer, bass boost, surround and reverb; some devices may not support all effects.</string>
     <string name="set_audio_effects_open">Open sound effects &amp; equalizer</string>
     <string name="set_eq_title">Equalizer</string>
     <string name="set_eq_enabled">Enable equalizer</string>
@@ -253,14 +253,15 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Launch animation uses the supplied anime artwork with scale/float/fade; customize background color, opacity and duration; tap to skip
-2. Removed Update settings from anime settings; update checks remain in About
-3. Network settings rebuilt: anime entry acceleration (direct/mirror), rule repository acceleration (gh-proxy/ghfast/GitCode/direct), image acceleration (covers &amp; avatars via wsrv mirror)
-4. Network settings now include proxy: enable, proxy address, test URL, save &amp; test; applies to app network, WebView and player
-5. Long-press episodes in the player for multi-select download; supports mp4 and HLS (highest bitrate and AES-128); episodes needing resolving are queued
-6. New Anime downloads tab in History: progress, retry, delete, clear completed, open
-7. Update dialog lets you choose mirror proxy or direct GitHub download
-8. Kept from 3.2.0: Bangumi China mirrors, rule manager, auto source search, crash fixes</string>
+    <string name="set_changelog_body">1. Settings → Listen Together: join a room, server (test/save/use default), default nickname and reset identity
+2. Fixed NetEase phone/password login; Cookie import for NetEase, Kugou (including Concept), Bilibili, QQ Music, Kuwo and Migu
+3. Migu web login now uses passport.migu.cn and signs in automatically after obtaining cookies
+4. The Kugou "Me" account page shows listening level, total days/duration, cloud-duration sync, Concept nickname and Kugou ID
+5. Settings → Audio quality: ported six E-cells sound profiles and sixteen 10-band EQ presets, plus a custom 10-band equalizer
+6. Removed Kugou Concept and Soda Music membership cards from the bottom of the account page; kept the Soda entry in Settings → Get membership
+7. Settings → Theme: eight app icon presets can be selected at any time
+8. Rebuilt Settings → About; update notes no longer open automatically and are opened manually
+9. Kept from 3.4.5: the karaoke removal cleanup</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
@@ -397,4 +398,31 @@
     <string name="ext_float_preview_translation">风吹过 熟悉的街角</string>
     <string name="ext_float_preview_next">Every word you said</string>
     <string name="ext_float_preview_next2">I still remember</string>
+    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_dance">Dance</string>
+    <string name="eq_preset_metal">Metal</string>
+    <string name="eq_preset_folk">Folk</string>
+    <string name="eq_preset_hiphop">Hip-hop</string>
+    <string name="eq_preset_country">Country</string>
+    <string name="eq_preset_blues">Blues</string>
+    <string name="eq_preset_rnb">R&amp;B</string>
+    <string name="eq_preset_soft">Soft</string>
+    <string name="eq_profile_title">Sound profiles</string>
+    <string name="eq_profile_off">Off</string>
+    <string name="eq_profile_panorama">Panorama</string>
+    <string name="eq_profile_panorama_desc">Wide soundstage with a light low-end lift</string>
+    <string name="eq_profile_3d">3D Sound</string>
+    <string name="eq_profile_3d_desc">Balanced soundstage with clear, airy detail</string>
+    <string name="eq_profile_bass">Heavy Bass</string>
+    <string name="eq_profile_bass_desc">Deep low end with more rhythmic impact</string>
+    <string name="eq_profile_vocal">Pure Vocal</string>
+    <string name="eq_profile_vocal_desc">Forward mids that keep vocals clean</string>
+    <string name="eq_profile_live">Live Concert</string>
+    <string name="eq_profile_live_desc">Surround stage ambience for live recordings</string>
+    <string name="eq_profile_night">Late Night</string>
+    <string name="eq_profile_night_desc">Softer highs for long, fatigue-free listening</string>
+    <string name="eq_custom_title">Custom equalizer</string>
+    <string name="eq_custom_desc">10 bands; moving a slider selects Custom</string>
+    <string name="set_audio_effects_eq">Equalizer</string>
+    <string name="set_audio_effects_enhance">Enhancements</string>
 </resources>

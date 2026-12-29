@@ -40,7 +40,7 @@
     <string name="lgn_page_login_save_fail">页面已登录，但登录态保存失败（加密存储异常），可再试一次；不行就用粘贴 Cookie</string>
 
     <!-- 手机号验证码登录 -->
-    <string name="lgn_phone_title">手机号验证码登录</string>
+    <string name="lgn_phone_title">手机号登录</string>
     <string name="lgn_phone_hint">手机号</string>
     <string name="lgn_code_hint">验证码</string>
     <string name="lgn_phone_invalid">请输入 11 位手机号</string>
@@ -224,4 +224,21 @@
     <string name="membership_soda_no_app">未安装汽水音乐</string>
     <string name="lgn_tab_qr">扫码登录</string>
     <string name="lgn_kugou_web_hint">请在下方页面完成酷狗概念版网页登录；检测到 token/userid Cookie 后会自动保存</string>
+    <string name="lgn_tab_cookie">Cookie 导入</string>
+    <string name="lgn_phone_mode_sms">短信验证码</string>
+    <string name="lgn_phone_mode_password">密码</string>
+    <string name="lgn_password_hint">密码</string>
+    <string name="lgn_password_required">请输入密码</string>
+    <string name="lgn_password_note">使用网易云账号密码登录；密码只在本机做 MD5，不会保存。</string>
+    <string name="lgn_cookie_desc">从浏览器里已登录的页面复制 Cookie，或从浏览器扩展导出后粘贴到这里。整个 Cookie 会保存到本机，仅用于登录对应账号。</string>
+    <string name="lgn_cookie_label">Cookie</string>
+    <string name="lgn_cookie_placeholder">MUSIC_U=...; __csrf=...</string>
+    <string name="lgn_cookie_required">至少需要包含：%1$s</string>
+    <string name="lgn_cookie_paste">从剪贴板粘贴</string>
+    <string name="lgn_cookie_invalid">没有识别到有效的 Cookie</string>
+    <string name="lgn_cookie_missing">Cookie 不完整，缺少：%1$s</string>
+    <string name="lgn_cookie_save_failed">Cookie 导入失败</string>
+    <string name="lgn_cookie_import">导入并登录</string>
+    <string name="lgn_cookie_imported">Cookie 已导入</string>
+    <string name="lgn_cookie_clipboard_empty">剪贴板为空</string>
 </resources>

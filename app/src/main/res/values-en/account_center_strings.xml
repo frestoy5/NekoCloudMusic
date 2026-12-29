@@ -50,4 +50,12 @@
     <string name="acc_year_sources">Top sources</string>
     <string name="acc_year_empty">No listening history yet</string>
     <string name="acc_year_note">Based on recent playback history on this device</string>
+    <string name="acc_level_short">LV</string>
+    <string name="acc_sync_cloud">Sync cloud duration</string>
+    <string name="acc_syncing">Syncing…</string>
+    <string name="acc_sync_failed">Failed to sync cloud duration</string>
+    <string name="acc_user_id">ID %1$s</string>
+    <string name="acc_duration_days">%1$dd %2$dh %3$dm</string>
+    <string name="acc_duration_hours">%1$dh %2$dm</string>
+    <string name="acc_duration_minutes">%1$dm</string>
 </resources>

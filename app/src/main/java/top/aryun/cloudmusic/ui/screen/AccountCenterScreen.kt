@@ -105,7 +105,9 @@ fun AccountCenterScreen(nav: NavController) {
     var loggedIn by remember { mutableStateOf(KugouApi.isLoggedIn) }
     var name by remember { mutableStateOf(store.displayName(Source.KUGOU)) }
     var avatar by remember { mutableStateOf(store.avatar(Source.KUGOU)) }
+    var userId by remember { mutableStateOf(AppGraph.kugou.cookies()["userid"].orEmpty()) }
     var grade by remember { mutableStateOf<KugouGradeInfo?>(null) }
+    var syncing by remember { mutableStateOf(false) }
     var vips by remember { mutableStateOf<List<KugouVipProduct>>(emptyList()) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var showManage by remember { mutableStateOf(false) }
@@ -127,6 +129,7 @@ fun AccountCenterScreen(nav: NavController) {
         loggedIn = KugouApi.isLoggedIn
         name = store.displayName(Source.KUGOU)
         avatar = store.avatar(Source.KUGOU)
+        userId = AppGraph.kugou.cookies()["userid"].orEmpty()
         if (!loggedIn) {
             grade = null
             vips = emptyList()
@@ -140,6 +143,7 @@ fun AccountCenterScreen(nav: NavController) {
         vips = vipJob.await()
         name = store.displayName(Source.KUGOU)
         avatar = store.avatar(Source.KUGOU)
+        userId = AppGraph.kugou.cookies()["userid"].orEmpty()
     }
 
     ExpressivePageScaffold(
@@ -178,8 +182,23 @@ fun AccountCenterScreen(nav: NavController) {
                         }
                     }
                 } else {
-                    ProfileCard(name = name, avatar = avatar)
-                    GradeCard(grade = grade)
+                    ProfileHero(
+                        name = name,
+                        avatar = avatar,
+                        userId = userId,
+                        grade = grade,
+                        syncing = syncing,
+                        onSync = {
+                            if (!syncing) {
+                                syncing = true
+                                scope.launch {
+                                    runCatching { KugouApi.gradeInfo() }
+                                        .onSuccess { if (it != null) grade = it }
+                                    syncing = false
+                                }
+                            }
+                        },
+                    )
                     VipCard(vips = vips)
                     AccountServicesCard(
                         onManage = { showManage = true },
@@ -214,6 +233,138 @@ fun AccountCenterScreen(nav: NavController) {
     if (showBlacklist) BlacklistDialog(onDismiss = { showBlacklist = false })
     if (showPreference) PreferenceDialog(onDismiss = { showPreference = false })
     if (showYear) YearSummaryDialog(onDismiss = { showYear = false })
+}
+
+
+@Composable
+private fun ProfileHero(
+    name: String,
+    avatar: String,
+    userId: String,
+    grade: KugouGradeInfo?,
+    syncing: Boolean,
+    onSync: () -> Unit,
+) {
+    SegmentedGroup {
+        item(key = "profileHero") {
+            SettingBlockItem(contentPadding = PaddingValues(0.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        if (avatar.isNotBlank()) {
+                            AsyncImage(
+                                model = avatar,
+                                contentDescription = name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(CircleShape),
+                            )
+                        } else {
+                            Icon(
+                                Icons.Filled.AccountCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(64.dp),
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(
+                                    stringResource(R.string.acc_level_short),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    (grade?.level?.takeIf { it > 0 } ?: 0).toString(),
+                                    style = MaterialTheme.typography.displaySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                            Text(
+                                listenDurationText(grade?.listenSeconds ?: 0L),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                        TextButton(onClick = onSync, enabled = !syncing) {
+                            Text(
+                                stringResource(if (syncing) R.string.acc_syncing else R.string.acc_sync_cloud),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                    if (grade != null && grade.nextGradePoint > 0) {
+                        val progress = (grade.currentPoint.toFloat() / grade.nextGradePoint.toFloat())
+                            .coerceIn(0f, 1f)
+                        WaveProgress(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            stringResource(
+                                R.string.acc_level_progress,
+                                grade.level,
+                                grade.currentPoint,
+                                grade.nextGradePoint,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            name.ifBlank { stringResource(R.string.src_kugou) },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (userId.isNotBlank()) {
+                            Text(
+                                stringResource(R.string.acc_user_id, userId),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun listenDurationText(seconds: Long): String {
+    val totalMinutes = (seconds / 60L).coerceAtLeast(0L)
+    val days = totalMinutes / (24L * 60L)
+    val hours = (totalMinutes % (24L * 60L)) / 60L
+    val minutes = totalMinutes % 60L
+    return when {
+        days > 0L -> stringResource(R.string.acc_duration_days, days.toInt(), hours.toInt(), minutes.toInt())
+        hours > 0L -> stringResource(R.string.acc_duration_hours, hours.toInt(), minutes.toInt())
+        else -> stringResource(R.string.acc_duration_minutes, minutes.toInt())
+    }
 }
 
 @Composable

@@ -106,4 +106,17 @@
     <string name="lt_invite_info">Invite</string>
     <string name="lt_copy_empty">%1$s is empty</string>
     <string name="lt_copy_done">%1$s copied</string>
+    <string name="set_lt_settings_title">Listen together settings</string>
+    <string name="set_lt_join_room_disabled">You are in a room; leave it before joining another</string>
+    <string name="set_lt_join_room_desc">Paste an invite link from a friend to join a room</string>
+    <string name="set_lt_join_room_dialog_desc">Paste a Listen Together invite link or invite text from a friend here.</string>
+    <string name="set_lt_invite_placeholder">yzliyin://listen-together/join?...</string>
+    <string name="set_lt_server_dialog_desc">Leave empty to use the default server: %1$s. You can also enter your own worker URL, test it, and save.</string>
+    <string name="set_lt_server_reset">Use default</string>
+    <string name="set_lt_server_test_success">Server is available</string>
+    <string name="set_lt_server_test_invalid">This is not a valid Listen Together server response</string>
+    <string name="set_lt_server_test_failed">Test failed: %1$s</string>
+    <string name="set_lt_nickname_disabled">You cannot change your nickname while in a room</string>
+    <string name="set_lt_nickname_unset">Not set; a default nickname is used</string>
+    <string name="set_lt_identity_desc">Resets this device\'s member identity; the old identity stops working</string>
 </resources>
