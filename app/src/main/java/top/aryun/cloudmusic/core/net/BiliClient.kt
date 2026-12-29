@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -618,6 +619,7 @@ class BiliClient {
         const val SPACE_ARCHIVE_CURSOR_URL = "https://app.bilibili.com/x/v2/space/archive/cursor"
         const val PAGELIST_URL = "https://api.bilibili.com/x/player/pagelist"
         const val PLAYER_V2_URL = "https://api.bilibili.com/x/player/v2"
+        const val PLAYER_WBI_V2_URL = "https://api.bilibili.com/x/player/wbi/v2"
         const val FAV_CREATED_LIST_ALL = "https://api.bilibili.com/x/v3/fav/folder/created/list-all"
         const val FAV_CREATED_LIST = "https://api.bilibili.com/x/v3/fav/folder/created/list"
         const val FAV_COLLECTED_LIST = "https://api.bilibili.com/x/v3/fav/folder/collected/list"
@@ -1295,75 +1297,69 @@ class BiliClient {
         )
     }
 
+    // ---------- CC 字幕 ----------
+
+    /** 是否带 B 站登录态：CC 字幕列表只有登录后才会下发。 */
+    fun hasLoginSession(): Boolean = isLoggedIn()
+
     /**
-     * 视频 CC 字幕 → 歌词行（参考 HyperOnlineVideo 的 B 站字幕实现）。
+     * 读取视频分 P 的 CC 字幕轨道（`x/player/wbi/v2` 的 data.subtitle）。
      *
-     * 没有字幕或未登录时返回空；优先选中文轨，其次英文，最后取第一条。
-     * B 站字幕本身带 from/to 秒数，因此转出来的歌词有准确时间轴。
+     * 移植自 NeriPlayer：从旧版 `player/v2` 换成 WBI 版本，未登录时返回空数组。
      */
-    suspend fun subtitleLyrics(
-        bvid: String,
-        cid: String = "",
-        aid: Long = 0L,
-    ): List<LyricLine> = withContext(Dispatchers.IO) {
-        if (bvid.isBlank()) return@withContext emptyList()
-        val resolvedAid = aid.takeIf { it > 0L } ?: videoInfo(bvid).aid
-        val resolvedCid = cid.ifBlank {
-            videoPages(bvid).firstOrNull()?.cid?.toString().orEmpty()
-        }
-        if (resolvedAid <= 0L || resolvedCid.isBlank()) return@withContext emptyList()
-
-        val root = getJson(
-            PLAYER_V2_URL,
-            mapOf("aid" to resolvedAid.toString(), "cid" to resolvedCid),
+    suspend fun getPlayerSubtitlePayload(aid: Long, cid: Long): JSONObject = withContext(Dispatchers.IO) {
+        require(aid > 0L) { "aid must be positive" }
+        require(cid > 0L) { "cid must be positive" }
+        val response = getJsonWbi(
+            PLAYER_WBI_V2_URL,
+            mapOf("aid" to aid.toString(), "cid" to cid.toString()),
         )
-        val subtitles = root.optJSONObject("data")
-            ?.optJSONObject("subtitle")
-            ?.optJSONArray("subtitles")
-            ?: return@withContext emptyList()
-        if (subtitles.length() == 0) return@withContext emptyList()
-
-        val tracks = (0 until subtitles.length()).mapNotNull { i ->
-            val o = subtitles.optJSONObject(i) ?: return@mapNotNull null
-            var url = o.optString("subtitle_url")
-            if (url.isBlank()) return@mapNotNull null
-            if (url.startsWith("//")) url = "https:$url"
-            SubtitleTrack(
-                url = url,
-                lan = o.optString("lan"),
-                lanDoc = o.optString("lan_doc").ifBlank { o.optString("lan") },
-            )
+        val code = response.optInt("code", 0)
+        if (code != 0) {
+            throw BiliException("CC 字幕列表失败 code=$code ${response.optString("message")}")
         }
-        if (tracks.isEmpty()) return@withContext emptyList()
-        val chosen = tracks.firstOrNull {
-            it.lanDoc.contains("中文") || it.lan.startsWith("zh")
-        } ?: tracks.firstOrNull {
-            it.lanDoc.contains("English", ignoreCase = true) || it.lan.startsWith("en")
-        } ?: tracks.first()
-
-        val body = runCatching { JSONObject(fetchText(chosen.url)).optJSONArray("body") }
-            .getOrNull()
-            ?: return@withContext emptyList()
-        val out = ArrayList<LyricLine>(body.length())
-        for (i in 0 until body.length()) {
-            val o = body.optJSONObject(i) ?: continue
-            val content = o.optString("content")
-                .replace(Regex("<[^>]+>"), "")
-                .trim()
-            if (content.isEmpty()) continue
-            val from = (o.optDouble("from", 0.0) * 1000.0).toLong()
-            out.add(LyricLine(from, content))
-        }
-        out.sortedBy { it.timeMs }
+        response.optJSONObject("data")?.optJSONObject("subtitle") ?: JSONObject()
     }
 
-    private data class SubtitleTrack(val url: String, val lan: String, val lanDoc: String)
+    /**
+     * 下载 CC 字幕文件并返回原始 JSON。
+     *
+     * 字幕地址来自服务端响应，只允许 B 站 CDN 域名，避免把登录 Cookie 带到第三方主机；
+     * 人工上传的字幕按视频页判断防盗链，所以由调用方传入当前视频页作为 Referer。
+     */
+    suspend fun getSubtitlePayload(url: String, referer: String? = null): JSONObject = withContext(Dispatchers.IO) {
+        val normalized = normalizeBiliSubtitleUrl(url)
+        if (normalized.isEmpty()) return@withContext JSONObject()
+        val httpUrl = normalized.toHttpUrlOrNull()
+            ?: throw BiliException("invalid subtitle url: $normalized")
+        require(isTrustedSubtitleHost(httpUrl.host)) {
+            "untrusted subtitle host: ${httpUrl.host}"
+        }
+        JSONObject(fetchSubtitleText(httpUrl, referer))
+    }
 
-    private suspend fun fetchText(url: String): String = withContext(Dispatchers.IO) {
+    private fun normalizeBiliSubtitleUrl(rawUrl: String): String {
+        val trimmed = rawUrl.trim()
+        if (trimmed.isEmpty()) return ""
+        return when {
+            trimmed.startsWith("//") -> "https:$trimmed"
+            trimmed.startsWith("http://", ignoreCase = true) -> "https://${trimmed.substring(7)}"
+            trimmed.startsWith("https://", ignoreCase = true) -> trimmed
+            else -> "https://$trimmed"
+        }
+    }
+
+    private fun isTrustedSubtitleHost(host: String): Boolean {
+        val normalized = host.lowercase()
+        return normalized == "hdslb.com" || normalized.endsWith(".hdslb.com") ||
+            normalized == "bilibili.com" || normalized.endsWith(".bilibili.com")
+    }
+
+    private suspend fun fetchSubtitleText(url: HttpUrl, referer: String?): String = withContext(Dispatchers.IO) {
         val builder = Request.Builder()
             .url(url)
             .header("User-Agent", WEB_UA)
-            .header("Referer", REFERER)
+            .header("Referer", referer?.takeIf { it.isNotBlank() } ?: REFERER)
             .header("Accept", "*/*")
         cookieHeader().takeIf { it.isNotBlank() }?.let { builder.header("Cookie", it) }
         throttle()

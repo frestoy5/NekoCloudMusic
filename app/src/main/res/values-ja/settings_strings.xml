@@ -336,4 +336,60 @@
         <item>更新中</item>
         <item>更新完了</item>
     </string-array>
+
+    <!-- 外部アプリ上のフローティング歌詞（NeriPlayer から移植） -->
+    <string name="ext_float_title">外部アプリ上に歌詞を表示</string>
+    <string name="ext_float_enable">外部フローティング歌詞を有効化</string>
+    <string name="ext_float_enable_desc">他のアプリの上に現在の歌詞を表示します。オーバーレイ権限が必要です</string>
+    <string name="ext_float_permission_desc">オーバーレイ権限がありません。システム設定で許可してください</string>
+    <string name="ext_float_permission_grant">権限を付与</string>
+    <string name="ext_float_mode">表示モード</string>
+    <string name="ext_float_mode_text">テキスト</string>
+    <string name="ext_float_mode_island">サイドアイランド</string>
+    <string name="ext_float_island_guide">サイドアイランド：画面端に縦書きで表示。長押しドラッグで上下に移動、反対側へドラッグで左右を切替</string>
+    <string name="ext_float_hide_in_app">アプリ内では非表示</string>
+    <string name="ext_float_hide_in_app_desc">YuefanBox を開いている間は外部フローティング歌詞を隠す</string>
+    <string name="ext_float_long_press_drag">長押しでドラッグ</string>
+    <string name="ext_float_long_press_drag_desc">フローティング表示を長押しして移動。オフにするとタッチを受け付けません</string>
+    <string name="ext_float_click_through">タッチ透過</string>
+    <string name="ext_float_click_through_desc">長押しドラッグをオフにした時に有効。Android 12+ では透過オーバーレイの不透明度が約 80% に制限されます</string>
+    <string name="ext_float_click_through_desc_legacy">長押しドラッグをオフにした時に有効。フローティング表示はタッチを受け付けません</string>
+    <string name="ext_float_style_group">外部歌詞のスタイル</string>
+    <string name="ext_float_position_group">外部歌詞の位置</string>
+    <string name="ext_float_sentence_count">表示行数</string>
+    <string name="ext_float_sentence_one">1 行</string>
+    <string name="ext_float_sentence_two">2 行</string>
+    <string name="ext_float_sentence_three">3 行</string>
+    <string name="ext_float_long_line_mode">長い行の処理</string>
+    <string name="ext_float_long_line_scroll">スクロール</string>
+    <string name="ext_float_long_line_wrap">折り返し</string>
+    <string name="ext_float_show_translation">翻訳を表示</string>
+    <string name="ext_float_reveal_animation">歌詞切替時にアニメーション</string>
+    <string name="ext_float_text_color">文字色</string>
+    <string name="ext_float_render_style">文字効果</string>
+    <string name="ext_float_render_shadow">影</string>
+    <string name="ext_float_render_outline">縁取り</string>
+    <string name="ext_float_effect_color">影 / 縁取りの色</string>
+    <string name="ext_float_font_size">文字サイズ</string>
+    <string name="ext_float_effect_width">影のぼかし / 縁取りの太さ</string>
+    <string name="ext_float_translation_effect_width">翻訳の影 / 縁取りの太さ</string>
+    <string name="ext_float_lyric_alpha">歌詞の不透明度</string>
+    <string name="ext_float_translation_alpha">翻訳の不透明度</string>
+    <string name="ext_float_opacity_capped">Android 12 以降、タッチ透過オーバーレイの不透明度は約 80% に制限されます</string>
+    <string name="ext_float_orientation">調整する向き</string>
+    <string name="ext_float_portrait">縦持ち</string>
+    <string name="ext_float_landscape">横持ち</string>
+    <string name="ext_float_max_width">縦持ちの最大幅</string>
+    <string name="ext_float_landscape_max_width">横持ちの最大幅</string>
+    <string name="ext_float_position_x">左右の位置</string>
+    <string name="ext_float_position_y">上下の位置</string>
+    <string name="ext_float_alignment">揃え</string>
+    <string name="ext_float_align_left">左</string>
+    <string name="ext_float_align_center">中央</string>
+    <string name="ext_float_align_right">右</string>
+    <string name="ext_float_island_side">画面端</string>
+    <string name="ext_float_island_left">左</string>
+    <string name="ext_float_island_right">右</string>
+    <string name="ext_float_island_position_y">上下の位置</string>
+
 </resources>

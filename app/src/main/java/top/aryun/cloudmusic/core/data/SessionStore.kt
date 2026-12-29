@@ -882,6 +882,21 @@ class SessionStore(context: Context) {
         get() = prefs.getFloat(KEY_FLOATING_LYRIC_Y, 0.68f).coerceIn(0f, 1f)
         set(value) = prefs.edit { putFloat(KEY_FLOATING_LYRIC_Y, value.coerceIn(0f, 1f)) }
 
+    /** 是否把 B 站视频的 CC 字幕当歌词（默认开启，移植自 NeriPlayer）。 */
+    var biliCcSubtitleEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BILI_CC_SUBTITLE_ENABLED, true)
+        set(value) = prefs.edit { putBoolean(KEY_BILI_CC_SUBTITLE_ENABLED, value) }
+
+    /** CC 字幕轨道：空串表示自动（中文优先）。 */
+    var biliCcSubtitleLanguage: String
+        get() = prefs.getString(KEY_BILI_CC_SUBTITLE_LANGUAGE, "") ?: ""
+        set(value) = prefs.edit { putString(KEY_BILI_CC_SUBTITLE_LANGUAGE, value) }
+
+    /** 没有人工字幕时是否用 AI 自动生成的字幕兜底。 */
+    var biliCcSubtitleAiFallback: Boolean
+        get() = prefs.getBoolean(KEY_BILI_CC_SUBTITLE_AI_FALLBACK, true)
+        set(value) = prefs.edit { putBoolean(KEY_BILI_CC_SUBTITLE_AI_FALLBACK, value) }
+
     /** 非当前行透明度（0.2..1）。 */
     var lyricNonActiveAlpha: Float
         get() = prefs.getFloat(KEY_LYRIC_NONACTIVE_ALPHA, 0.68f).coerceIn(0.2f, 1f)
@@ -891,6 +906,21 @@ class SessionStore(context: Context) {
     var lyricActiveScale: Float
         get() = prefs.getFloat(KEY_LYRIC_ACTIVE_SCALE, 1f).coerceIn(0.9f, 1.4f)
         set(value) = prefs.edit { putFloat(KEY_LYRIC_ACTIVE_SCALE, value.coerceIn(0.9f, 1.4f)) }
+
+    /** 歌词页是否使用移植自 NeriPlayer 的沉浸歌词（可与 YuefanBox 原歌词视图切换）。 */
+    var neriImmersiveLyrics: Boolean
+        get() = prefs.getBoolean(KEY_NERI_IMMERSIVE_LYRICS, false)
+        set(value) = prefs.edit { putBoolean(KEY_NERI_IMMERSIVE_LYRICS, value) }
+
+    /** 「悬浮于外部歌词」的全部偏好（JSON，字段见 FloatingLyricsSettings）。 */
+    var floatingLyricsConfig: String
+        get() = prefs.getString(KEY_FLOATING_LYRICS_CONFIG, "") ?: ""
+        set(value) = prefs.edit { putString(KEY_FLOATING_LYRICS_CONFIG, value) }
+
+    /** 卡拉 OK 偏好（JSON，字段见 KaraokeSettings，移植自 NeriPlayer）。 */
+    var karaokeSettings: String
+        get() = prefs.getString(KEY_KARAOKE_SETTINGS, "") ?: ""
+        set(value) = prefs.edit { putString(KEY_KARAOKE_SETTINGS, value) }
 
     /** 「收藏的 MV」本地清单（JSON 数组）；收藏的是视频信息，不依赖登录账号。 */
     var mvFavoritesJson: String
@@ -1231,11 +1261,17 @@ class SessionStore(context: Context) {
         private const val KEY_LYRIC_ANIMATE = "lyric_animate"
         private const val KEY_LYRIC_NONACTIVE_ALPHA = "lyric_nonactive_alpha"
         private const val KEY_LYRIC_ACTIVE_SCALE = "lyric_active_scale"
+        private const val KEY_NERI_IMMERSIVE_LYRICS = "neri_immersive_lyrics"
+        private const val KEY_FLOATING_LYRICS_CONFIG = "floating_lyrics_config"
+        private const val KEY_KARAOKE_SETTINGS = "karaoke_settings"
         private const val KEY_FLOATING_LYRIC_ENABLED = "floating_lyric_enabled"
         private const val KEY_FLOATING_LYRIC_SIZE = "floating_lyric_size"
         private const val KEY_FLOATING_LYRIC_COLOR = "floating_lyric_color"
         private const val KEY_FLOATING_LYRIC_X = "floating_lyric_x"
         private const val KEY_FLOATING_LYRIC_Y = "floating_lyric_y"
+        private const val KEY_BILI_CC_SUBTITLE_ENABLED = "bili_cc_subtitle_enabled"
+        private const val KEY_BILI_CC_SUBTITLE_LANGUAGE = "bili_cc_subtitle_language"
+        private const val KEY_BILI_CC_SUBTITLE_AI_FALLBACK = "bili_cc_subtitle_ai_fallback"
         private const val KEY_MV_FAVORITES = "mv_favorites"
         private val LYRIC_ALIGNMENTS = setOf("left", "center", "right")
         private val PLAYER_STYLES = setOf("classic", "immersive", "apple")

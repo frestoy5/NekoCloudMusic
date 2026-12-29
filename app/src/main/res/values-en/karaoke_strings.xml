@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Karaoke vocal / accompaniment separation (ported from NeriPlayer) -->
+    <string name="karaoke_title">Karaoke</string>
+    <string name="karaoke_hero_desc">Vocals %1$d%%, accompaniment %2$d%%</string>
+    <string name="karaoke_voice">Vocals</string>
+    <string name="karaoke_accompaniment">Accompaniment</string>
+    <string name="karaoke_preset_accompaniment">Accompaniment only</string>
+    <string name="karaoke_preset_guide">Sing along</string>
+    <string name="karaoke_preset_vocals">Vocals only</string>
+    <string name="karaoke_preset_original">Original mix</string>
+    <string name="karaoke_performance">Performance &amp; resource use</string>
+    <string name="karaoke_performance_summary">%1$d threads · %2$d%% overlap · %3$d%% CPU cap</string>
+    <string name="karaoke_performance_auto">Auto</string>
+    <string name="karaoke_performance_efficient">Efficient</string>
+    <string name="karaoke_performance_balanced">Balanced</string>
+    <string name="karaoke_performance_quality">Quality</string>
+    <string name="karaoke_performance_custom">Custom</string>
+    <string name="karaoke_tuning_threads">Threads</string>
+    <string name="karaoke_tuning_overlap">Overlap</string>
+    <string name="karaoke_tuning_lookahead">Lookahead</string>
+    <string name="karaoke_tuning_cpu">CPU cap</string>
+    <string name="karaoke_tuning_seconds">%1$ds</string>
+    <string name="karaoke_custom_tuning_hint">These values are adjustable in the Custom mode only</string>
+    <string name="karaoke_models">Models</string>
+    <string name="karaoke_model_standard">Standard</string>
+    <string name="karaoke_model_ultra">Ultra</string>
+    <string name="karaoke_model_installed_size">Installed · %1$s</string>
+    <string name="karaoke_model_download_size">Download %1$s</string>
+    <string name="karaoke_model_memory">Uses about %1$d MB of memory</string>
+    <string name="karaoke_download">Download</string>
+    <string name="karaoke_import">Import from file</string>
+    <string name="karaoke_in_use">In use</string>
+    <string name="karaoke_delete">Delete</string>
+    <string name="karaoke_refresh">Refresh model list</string>
+    <string name="karaoke_no_models">No model list yet — refresh to load it</string>
+    <string name="karaoke_need_model">Download and select a model first</string>
+    <string name="karaoke_downloading">Downloading %1$d%%</string>
+    <string name="karaoke_download_failed">Download failed</string>
+    <string name="karaoke_status_preparing">Loading the model or processing the first chunk…</string>
+    <string name="karaoke_status_active">Mixing as configured</string>
+    <string name="karaoke_status_catching_up">Processing is lagging behind; playing the original for now</string>
+    <string name="karaoke_status_off">Separates vocals and accompaniment live when enabled</string>
+    <string name="karaoke_blocked_unsupported">Unsupported on this device</string>
+    <string name="karaoke_blocked_format">Unsupported audio format</string>
+    <string name="karaoke_blocked_not_installed">No model installed yet</string>
+    <string name="karaoke_blocked_load_failed">Model failed to load</string>
+    <string name="karaoke_blocked_low_memory">Not enough free memory</string>
+    <string name="karaoke_blocked_thermal">Device is overheating; separation paused</string>
+    <string name="pl_karaoke">Karaoke</string>
+</resources>

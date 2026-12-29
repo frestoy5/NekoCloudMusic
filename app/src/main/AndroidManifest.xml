@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 设置 → 歌词 →「悬浮于外部歌词」：系统级悬浮窗（需要用户在系统里授予悬浮窗权限） -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- 曲库 → 本地 →「扫描歌曲」：列出手机里已有的音乐（Android 13+ 用 READ_MEDIA_AUDIO，
          更老的系统用 READ_EXTERNAL_STORAGE，故给它一个 32 的上限避免在新系统上多余申请） -->

@@ -336,4 +336,60 @@
         <item>Refreshing…</item>
         <item>Refresh complete</item>
     </string-array>
+
+    <!-- Floating lyrics over other apps (ported from NeriPlayer) -->
+    <string name="ext_float_title">Floating lyrics over other apps</string>
+    <string name="ext_float_enable">Enable floating lyrics</string>
+    <string name="ext_float_enable_desc">Show lyrics over other apps; requires overlay permission</string>
+    <string name="ext_float_permission_desc">Overlay permission is missing — grant it in system settings</string>
+    <string name="ext_float_permission_grant">Grant</string>
+    <string name="ext_float_mode">Display mode</string>
+    <string name="ext_float_mode_text">Text</string>
+    <string name="ext_float_mode_island">Side island</string>
+    <string name="ext_float_island_guide">Side island: vertical lyrics pinned to the screen edge. Long-press and drag to move vertically; drag to the other side to switch edges.</string>
+    <string name="ext_float_hide_in_app">Hide inside the app</string>
+    <string name="ext_float_hide_in_app_desc">Hide floating lyrics while YuefanBox is open</string>
+    <string name="ext_float_long_press_drag">Long-press to drag</string>
+    <string name="ext_float_long_press_drag_desc">Long-press the overlay to drag it; when off, the overlay ignores touch</string>
+    <string name="ext_float_click_through">Click-through</string>
+    <string name="ext_float_click_through_desc">Works when long-press drag is off; on Android 12+ click-through overlays are capped at about 80% opacity</string>
+    <string name="ext_float_click_through_desc_legacy">Works when long-press drag is off; the overlay ignores touch</string>
+    <string name="ext_float_style_group">Floating lyrics style</string>
+    <string name="ext_float_position_group">Floating lyrics position</string>
+    <string name="ext_float_sentence_count">Lines shown</string>
+    <string name="ext_float_sentence_one">1 line</string>
+    <string name="ext_float_sentence_two">2 lines</string>
+    <string name="ext_float_sentence_three">3 lines</string>
+    <string name="ext_float_long_line_mode">Long line handling</string>
+    <string name="ext_float_long_line_scroll">Scroll</string>
+    <string name="ext_float_long_line_wrap">Wrap</string>
+    <string name="ext_float_show_translation">Show translation</string>
+    <string name="ext_float_reveal_animation">Animate lyric changes</string>
+    <string name="ext_float_text_color">Text color</string>
+    <string name="ext_float_render_style">Text effect</string>
+    <string name="ext_float_render_shadow">Shadow</string>
+    <string name="ext_float_render_outline">Outline</string>
+    <string name="ext_float_effect_color">Shadow / outline color</string>
+    <string name="ext_float_font_size">Font size</string>
+    <string name="ext_float_effect_width">Shadow blur / outline width</string>
+    <string name="ext_float_translation_effect_width">Translation shadow / outline width</string>
+    <string name="ext_float_lyric_alpha">Lyric opacity</string>
+    <string name="ext_float_translation_alpha">Translation opacity</string>
+    <string name="ext_float_opacity_capped">Since Android 12, click-through overlays are capped at 80% opacity by the system</string>
+    <string name="ext_float_orientation">Edit orientation</string>
+    <string name="ext_float_portrait">Portrait</string>
+    <string name="ext_float_landscape">Landscape</string>
+    <string name="ext_float_max_width">Portrait max width</string>
+    <string name="ext_float_landscape_max_width">Landscape max width</string>
+    <string name="ext_float_position_x">Horizontal position</string>
+    <string name="ext_float_position_y">Vertical position</string>
+    <string name="ext_float_alignment">Alignment</string>
+    <string name="ext_float_align_left">Left</string>
+    <string name="ext_float_align_center">Center</string>
+    <string name="ext_float_align_right">Right</string>
+    <string name="ext_float_island_side">Screen edge</string>
+    <string name="ext_float_island_left">Left</string>
+    <string name="ext_float_island_right">Right</string>
+    <string name="ext_float_island_position_y">Vertical position</string>
+
 </resources>

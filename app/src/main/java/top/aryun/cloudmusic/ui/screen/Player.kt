@@ -52,14 +52,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MicExternalOn
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Movie
@@ -168,6 +171,7 @@ import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.rememberWindowWidthDp
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.ui.components.BiliQuadButton
+import top.aryun.cloudmusic.ui.components.BiliCcSubtitleDialog
 import top.aryun.cloudmusic.ui.components.DlnaCastDialog
 import top.aryun.cloudmusic.ui.components.formatDuration
 import top.aryun.cloudmusic.ui.components.labelText
@@ -336,8 +340,13 @@ fun PlayerScreen(nav: NavController) {
     var showLyricStyle by remember { mutableStateOf(false) }
     var lyricLoading by remember { mutableStateOf(false) }
     var floatingLyric by remember { mutableStateOf(AppGraph.store.floatingLyricEnabled) }
+    var immersiveLyrics by remember { mutableStateOf(AppGraph.store.neriImmersiveLyrics) }
 
-    LaunchedEffect(song?.key, lyricsRevision) {
+    // CC 字幕相关设置变化后也要重新取词（设置页改完返回播放页时生效）
+    val ccSubtitleEnabled = AppGraph.store.biliCcSubtitleEnabled
+    val ccSubtitleLanguage = AppGraph.store.biliCcSubtitleLanguage
+    val ccSubtitleAiFallback = AppGraph.store.biliCcSubtitleAiFallback
+    LaunchedEffect(song?.key, lyricsRevision, ccSubtitleEnabled, ccSubtitleLanguage, ccSubtitleAiFallback) {
         lyrics = emptyList()
         lyricTip = null
         lyricLoading = false
@@ -536,6 +545,11 @@ fun PlayerScreen(nav: NavController) {
                 floatingLyric = !floatingLyric
                 AppGraph.store.floatingLyricEnabled = floatingLyric
             },
+            immersiveLyrics = immersiveLyrics,
+            onToggleImmersive = {
+                immersiveLyrics = !immersiveLyrics
+                AppGraph.store.neriImmersiveLyrics = immersiveLyrics
+            },
         )
     }
 
@@ -691,21 +705,39 @@ fun PlayerScreen(nav: NavController) {
 
                     VerticalDivider(Modifier.fillMaxHeight().padding(vertical = 8.dp))
 
-                    LyricsPane(
-                        lyrics = lyrics,
-                        tip = lyricTip,
-                        activeIndex = activeIndex,
-                        listState = listState,
-                        style = lyricStyle,
-                        loading = lyricLoading,
-                        onLineClick = { PlayerController.seekTo(it) },
-                        verticalPadding = lyricPanePadding,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .padding(horizontal = 16.dp)
-                            .onSizeChanged { lyricPaneHeightPx = it.height },
-                    )
+                    if (immersiveLyrics) {
+                        NeriImmersiveLyrics(
+                            songKey = song.key,
+                            lyrics = lyrics,
+                            activeIndex = activeIndex,
+                            positionMs = state.positionMs,
+                            style = lyricStyle,
+                            autoScroll = AppGraph.store.lyricAutoScroll,
+                            loading = lyricLoading,
+                            tip = lyricTip,
+                            onSeek = { PlayerController.seekTo(it) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .padding(horizontal = 16.dp),
+                        )
+                    } else {
+                        LyricsPane(
+                            lyrics = lyrics,
+                            tip = lyricTip,
+                            activeIndex = activeIndex,
+                            listState = listState,
+                            style = lyricStyle,
+                            loading = lyricLoading,
+                            onLineClick = { PlayerController.seekTo(it) },
+                            verticalPadding = lyricPanePadding,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .padding(horizontal = 16.dp)
+                                .onSizeChanged { lyricPaneHeightPx = it.height },
+                        )
+                    }
                 }
             } else {
                 // 手机竖屏：封面页 / 歌词页左右滑动（对齐 E-cells-Music 的播放页）。
@@ -763,24 +795,44 @@ fun PlayerScreen(nav: NavController) {
                                     .fillMaxWidth()
                                     .padding(horizontal = 18.dp),
                             ) {
-                                LyricsPane(
-                                    lyrics = lyrics,
-                                    tip = lyricTip,
-                                    activeIndex = activeIndex,
-                                    listState = listState,
-                                    style = lyricStyle,
-                                    loading = lyricLoading,
-                                    onLineClick = { PlayerController.seekTo(it) },
-                                    verticalPadding = lyricPanePadding,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .onSizeChanged { lyricPaneHeightPx = it.height },
-                                )
+                                if (immersiveLyrics) {
+                                    NeriImmersiveLyrics(
+                                        songKey = song.key,
+                                        lyrics = lyrics,
+                                        activeIndex = activeIndex,
+                                        positionMs = state.positionMs,
+                                        style = lyricStyle,
+                                        autoScroll = AppGraph.store.lyricAutoScroll,
+                                        loading = lyricLoading,
+                                        tip = lyricTip,
+                                        onSeek = { PlayerController.seekTo(it) },
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    LyricsPane(
+                                        lyrics = lyrics,
+                                        tip = lyricTip,
+                                        activeIndex = activeIndex,
+                                        listState = listState,
+                                        style = lyricStyle,
+                                        loading = lyricLoading,
+                                        onLineClick = { PlayerController.seekTo(it) },
+                                        verticalPadding = lyricPanePadding,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .onSizeChanged { lyricPaneHeightPx = it.height },
+                                    )
+                                }
                             }
                             LyricBottomBar(
                                 song = song,
                                 onOpenStyle = { showLyricStyle = true },
                                 onComment = { openComments(song) },
+                                immersive = immersiveLyrics,
+                                onToggleImmersive = {
+                                    immersiveLyrics = !immersiveLyrics
+                                    AppGraph.store.neriImmersiveLyrics = immersiveLyrics
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -899,6 +951,8 @@ private fun LyricBottomBar(
     song: Song,
     onOpenStyle: () -> Unit,
     onComment: () -> Unit,
+    immersive: Boolean,
+    onToggleImmersive: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by PlayerController.state.collectAsStateWithLifecycle()
@@ -915,6 +969,19 @@ private fun LyricBottomBar(
             )
         }
         Spacer(Modifier.weight(1f))
+        IconButton(onClick = onToggleImmersive) {
+            Icon(
+                Icons.Filled.AutoAwesome,
+                contentDescription = stringResource(R.string.pl_immersive_lyrics),
+                tint = if (immersive) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(Modifier.width(4.dp))
         OutlinedButton(
             onClick = onOpenStyle,
             shape = RoundedCornerShape(10.dp),
@@ -1453,6 +1520,8 @@ private fun PlayerMoreMenu(
     onArtistClick: () -> Unit,
     floatingLyricEnabled: Boolean,
     onToggleFloatingLyric: () -> Unit,
+    immersiveLyrics: Boolean,
+    onToggleImmersive: () -> Unit,
 ) {
     val songSource = song.source
     var showQuality by remember { mutableStateOf(false) }
@@ -1460,6 +1529,8 @@ private fun PlayerMoreMenu(
     var showEditInfo by remember { mutableStateOf(false) }
     var showLyricMatch by remember { mutableStateOf(false) }
     var showMv by remember { mutableStateOf(false) }
+    var showKaraoke by remember { mutableStateOf(false) }
+    var showBiliCcSubtitle by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
     var showCastOutput by remember { mutableStateOf(false) }
     var showDlna by remember { mutableStateOf(false) }
@@ -1506,10 +1577,12 @@ private fun PlayerMoreMenu(
                     PlayerAction(R.string.pl_quality, Icons.Filled.HighQuality, currentQualityLabel(songSource), enabled = qualities.isNotEmpty()) { showQuality = true },
                     PlayerAction(R.string.pl_speed, Icons.Filled.Speed, currentSpeedLabel()) { showSpeed = true },
                     PlayerAction(R.string.pl_sound_effect, Icons.Filled.GraphicEq) { nav.navigate(Routes.AUDIO_EFFECTS) },
+                    PlayerAction(R.string.pl_karaoke, Icons.Filled.MicExternalOn) { showKaraoke = true },
                     PlayerAction(R.string.pl_sleep_timer, Icons.Filled.Timer) { showSleepTimer = true },
                     PlayerAction(R.string.pl_listen_together, Icons.Filled.Groups) { nav.navigate(Routes.LISTEN_TOGETHER) },
                     PlayerAction(R.string.pl_cast_output, Icons.Filled.Cast) { showCastOutput = true },
                     PlayerAction(R.string.pl_floating_lyric, Icons.Filled.Subtitles, active = floatingLyricEnabled, run = onToggleFloatingLyric),
+                    PlayerAction(R.string.pl_immersive_lyrics, Icons.Filled.AutoAwesome, active = immersiveLyrics, run = onToggleImmersive),
                     PlayerAction(R.string.pl_lyric_style, Icons.Filled.FormatSize, styleSummary(style), run = onOpenLyricStyle),
                     PlayerAction(R.string.pl_artist, Icons.Filled.Person, run = onArtistClick),
                     PlayerAction(R.string.pl_album, Icons.Filled.Album, run = ::openAlbum),
@@ -1518,7 +1591,15 @@ private fun PlayerMoreMenu(
                     PlayerAction(R.string.pl_match_lyrics, Icons.Filled.Search) { showLyricMatch = true },
                     PlayerAction(R.string.pl_replace_audio, Icons.Filled.SwapHoriz, run = onReplaceAudio),
                     PlayerAction(R.string.pl_edit_info, Icons.Filled.Edit) { showEditInfo = true },
-                ),
+                ) + if (song.source == Source.BILIBILI) {
+                    listOf(
+                        PlayerAction(R.string.pl_cc_subtitle, Icons.Filled.ClosedCaption) {
+                            showBiliCcSubtitle = true
+                        },
+                    )
+                } else {
+                    emptyList()
+                },
                 onDismiss,
             )
         }
@@ -1604,6 +1685,18 @@ private fun PlayerMoreMenu(
 
     if (showSleepTimer) {
         SleepTimerDialog(onDismiss = { showSleepTimer = false })
+    }
+
+    if (showKaraoke) {
+        KaraokeSheet(onDismiss = { showKaraoke = false })
+    }
+
+    if (showBiliCcSubtitle) {
+        BiliCcSubtitleDialog(
+            song = song,
+            onDismiss = { showBiliCcSubtitle = false },
+            onChanged = onLyricsChanged,
+        )
     }
 
     if (showCastOutput) {

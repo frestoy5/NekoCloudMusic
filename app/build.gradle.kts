@@ -16,8 +16,8 @@ android {
         // versionCode 由 versionName 去点编码：3.3.0 → 3300000，
         // major*100万 + minor*10万 + patch（patch 需小于 10 万），保证版本号单调递增；
         // versionName 末尾的 beta 之类后缀只写进 name，不参与 versionCode 计算
-        versionCode = 3402000
-        versionName = "3.4.2"
+        versionCode = 3403000
+        versionName = "3.4.3"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -68,6 +68,10 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+        jniLibs {
+            // 卡拉 OK 的推理运行库由安装器下载并校验后加载，安装包里只保留它的 Java 接口
+            excludes += setOf("**/libexecutorch.so", "**/libfbjni.so", "**/libc++_shared.so")
         }
     }
 
@@ -153,4 +157,9 @@ dependencies {
     // YouTube 直链/HLS 播放（media3 版本与本项目既有 1.9.0 对齐，避免版本分裂）
     implementation("androidx.media3:media3-exoplayer-hls:1.9.0")
     implementation("androidx.media3:media3-datasource-okhttp:1.9.0")
+
+    // 卡拉 OK 人声分离（移植自 NeriPlayer）：ExecuTorch 的 Java 接口与 Soloader。
+    // 原生 libexecutorch.so 由模型安装器下载校验后再加载，安装包里不内置。
+    implementation("org.pytorch:executorch-android:1.5.1")
+    implementation("com.facebook.soloader:nativeloader:0.10.5")
 }

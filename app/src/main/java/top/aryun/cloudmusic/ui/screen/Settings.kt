@@ -81,6 +81,7 @@ import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Info
@@ -114,13 +115,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -154,10 +160,13 @@ import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import top.aryun.cloudmusic.ui.components.ExpressiveSwitch
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.UpdateDialog
+import top.aryun.cloudmusic.ui.components.biliCcLanguageLabel
 import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.PageLayer
 import top.aryun.cloudmusic.ui.theme.miuixPageMotion
+import top.aryun.cloudmusic.ui.theme.reveal.findHostActivity
+import top.aryun.cloudmusic.ui.theme.reveal.requestThemeModeChange
 import top.aryun.cloudmusic.util.AppLocale
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.util.applyScreenOrientation
@@ -457,6 +466,13 @@ private fun ThemeSection() {
     val context = LocalContext.current
     val textColor = MaterialTheme.colorScheme.onSurface
     val activity = context as? Activity
+    val scope = rememberCoroutineScope()
+    val rootView = LocalView.current
+    val currentDark = AppTheme.isDark()
+    val systemDark = isSystemInDarkTheme()
+    val currentBackground = MaterialTheme.colorScheme.background
+    var appearanceOrigin by remember { mutableStateOf(Offset.Zero) }
+    var appearanceSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     var orientation by remember { mutableStateOf(store.screenOrientation) }
     var language by remember { mutableStateOf(store.language) }
     var uiScale by remember { mutableStateOf(AppTheme.uiScale) }
@@ -521,7 +537,36 @@ private fun ThemeSection() {
                 ChoiceStrip(
                     labels = appearances.map { stringResource(it.label) },
                     selectedIndex = appearances.indexOfFirst { it.id == AppTheme.mode },
-                    onSelect = { AppTheme.applyMode(appearances[it].id) },
+                    onSelect = { index ->
+                        val target = appearances[index].id
+                        val nextDark = when (target) {
+                            AppTheme.LIGHT -> false
+                            AppTheme.DARK -> true
+                            else -> systemDark
+                        }
+                        // 先截下旧画面再切换，新主题在旧快照的圆形范围里显现
+                        // 以被点中的那个选项中心作为圆形揭示的原点
+                        val itemWidth = appearanceSize.width.toFloat() / appearances.size.coerceAtLeast(1)
+                        val origin = Offset(
+                            appearanceOrigin.x + itemWidth * (index + 0.5f),
+                            appearanceOrigin.y + appearanceSize.height / 2f,
+                        )
+                        requestThemeModeChange(
+                            scope = scope,
+                            activity = context.findHostActivity(),
+                            rootView = rootView.rootView,
+                            originWindow = origin,
+                            startRadiusPx = appearanceSize.height / 2f,
+                            targetMode = target,
+                            nextDark = nextDark,
+                            currentDark = currentDark,
+                            fallbackColor = currentBackground,
+                        )
+                    },
+                    modifier = Modifier.onGloballyPositioned { coordinates ->
+                        appearanceOrigin = coordinates.positionInWindow()
+                        appearanceSize = coordinates.size
+                    },
                 )
             }
         }
@@ -1162,6 +1207,9 @@ private fun LyricsSection() {
     var floatingSize by remember { mutableStateOf(store.floatingLyricSize) }
     var floatingColor by remember { mutableStateOf(store.floatingLyricColor) }
     var floatingHex by remember { mutableStateOf(store.floatingLyricColor) }
+    var ccEnabled by remember { mutableStateOf(store.biliCcSubtitleEnabled) }
+    var ccLanguage by remember { mutableStateOf(store.biliCcSubtitleLanguage) }
+    var ccAiFallback by remember { mutableStateOf(store.biliCcSubtitleAiFallback) }
 
     SegmentedGroup(title = stringResource(R.string.set_lyric_style_title)) {
         item(key = "lyricFont") {
@@ -1397,6 +1445,64 @@ private fun LyricsSection() {
             }
         }
     }
+
+    // Bilibili CC 字幕（移植自 NeriPlayer）：视频字幕作为歌词的开关、默认轨道与 AI 后备
+    SegmentedGroup(title = stringResource(R.string.bili_cc_group)) {
+        item(key = "ccEnabled") {
+            SwitchRow(
+                title = R.string.bili_cc_enabled,
+                desc = R.string.bili_cc_enabled_desc,
+                checked = ccEnabled,
+                textColor = textColor,
+                icon = Icons.Outlined.ClosedCaption,
+                onCheckedChange = {
+                    ccEnabled = it
+                    store.biliCcSubtitleEnabled = it
+                },
+            )
+        }
+        item(key = "ccLanguage") {
+            SettingBlockItem(
+                title = stringResource(R.string.bili_cc_language),
+                description = stringResource(R.string.bili_cc_language_desc),
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    top.aryun.cloudmusic.core.lyric.BILI_SUBTITLE_LANGUAGES.forEach { language ->
+                        FilterChip(
+                            selected = ccLanguage == language,
+                            enabled = ccEnabled,
+                            onClick = {
+                                ccLanguage = language
+                                store.biliCcSubtitleLanguage = language
+                            },
+                            label = { Text(biliCcLanguageLabel(language)) },
+                        )
+                    }
+                }
+            }
+        }
+        item(key = "ccAiFallback") {
+            SwitchRow(
+                title = R.string.bili_cc_ai_fallback,
+                desc = R.string.bili_cc_ai_fallback_desc,
+                checked = ccAiFallback,
+                textColor = textColor,
+                icon = Icons.Outlined.ClosedCaption,
+                onCheckedChange = {
+                    ccAiFallback = it
+                    store.biliCcSubtitleAiFallback = it
+                },
+            )
+        }
+    }
+
+    // 悬浮于外部歌词（系统悬浮窗）的全部设置，移植自 NeriPlayer
+    ExternalFloatingLyricsSettings(store)
 }
 
 @Composable

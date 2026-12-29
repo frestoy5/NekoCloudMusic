@@ -14,6 +14,7 @@ import top.aryun.cloudmusic.core.net.KugouVipManager
 import top.aryun.cloudmusic.core.net.NetworkSettings
 import top.aryun.cloudmusic.core.net.NetworkStatus
 import top.aryun.cloudmusic.player.AudioCache
+import top.aryun.cloudmusic.player.ExternalFloatingLyrics
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.util.AppLocale
 import top.aryun.cloudmusic.util.NPLogger
@@ -47,6 +48,7 @@ class YzliyinApp : Application() {
         AppGraph.init(this)
         AnimeDownloadManager.init(this)
         PlayerController.init(this)
+        ExternalFloatingLyrics.init(this)
         AudioCache.init(this)
         NetworkStatus.start(this)
         KugouVipManager.scheduleAutoClaim()

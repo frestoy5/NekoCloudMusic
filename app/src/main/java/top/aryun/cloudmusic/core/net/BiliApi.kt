@@ -8,6 +8,8 @@ import org.json.JSONObject
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.data.JsonCodecs
+import top.aryun.cloudmusic.core.lyric.BiliSubtitleLyricsLoader
+import top.aryun.cloudmusic.core.lyric.BiliSubtitleTracks
 import top.aryun.cloudmusic.core.model.Comment
 import top.aryun.cloudmusic.core.model.LyricLine
 import top.aryun.cloudmusic.core.model.Paged
@@ -125,17 +127,29 @@ object BiliApi {
     /** 单集弹幕 XML。 */
     suspend fun danmakuXml(cid: Long): String = client.danmakuXml(cid)
 
-    /** 取 B 站视频 CC 字幕作为歌词（没有字幕/未登录返回空）。 */
+    /**
+     * 取 B 站视频 CC 字幕作为歌词（没有字幕 / 未登录 / 在设置里关闭时返回空）。
+     *
+     * 轨道、AI 后备和翻译行由 [top.aryun.cloudmusic.core.lyric.BiliSubtitleLyricsLoader] 处理，
+     * 设置与播放页的 CC 字幕面板共用同一份偏好。
+     */
     suspend fun lyric(song: Song): List<LyricLine> = withContext(Dispatchers.IO) {
+        if (!store.biliCcSubtitleEnabled) return@withContext emptyList()
         runCatching {
-            client.subtitleLyrics(
-                bvid = song.playId.ifBlank { song.id },
-                cid = song.playSubId,
-                aid = song.videoAid,
-            )
+            BiliSubtitleLyricsLoader.load(
+                song = song,
+                client = client,
+                preferredLanguage = store.biliCcSubtitleLanguage,
+                aiSubtitleAllowed = store.biliCcSubtitleAiFallback,
+            ).lyrics
         }.onFailure {
             NPLogger.w(TAG, "获取字幕歌词失败 ${song.key}：${it.message}")
         }.getOrDefault(emptyList())
+    }
+
+    /** 播放页 CC 字幕面板要展示的字幕轨道列表。 */
+    suspend fun ccSubtitleTracks(song: Song): BiliSubtitleTracks = withContext(Dispatchers.IO) {
+        BiliSubtitleLyricsLoader.loadTracks(song, client)
     }
 
     /**

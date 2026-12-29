@@ -195,4 +195,5 @@
     <string name="pl_match_confidence_low">確度が低いので要確認</string>
     <string name="pl_match_has_translation">訳文あり</string>
     <string name="pl_floating_lyric">フローティング歌詞</string>
+    <string name="pl_immersive_lyrics">没入歌詞</string>
 </resources>

@@ -4,6 +4,8 @@ import android.app.Activity
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -26,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -37,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.ui.theme.reveal.ThemeRevealHost
 import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
@@ -314,13 +318,17 @@ fun YZLiYinTheme(
                 shapes = AppShapes,
                 typography = if (miuix) MiuixTypography else AppTypography,
             ) {
-                CompositionLocalProvider(
-                    top.yukonga.miuix.kmp.theme.LocalContentColor provides palette.onBackground,
-                    LocalDeviceCornerRadius provides if (miuix) deviceCornerRadius() else 0.dp,
-                    LocalIndication provides if (miuix) LocalIndication.current else outerIndication,
-                    LocalOverscrollFactory provides if (miuix) LocalOverscrollFactory.current else outerOverscroll,
-                    content = content,
-                )
+                Box(Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(
+                        top.yukonga.miuix.kmp.theme.LocalContentColor provides palette.onBackground,
+                        LocalDeviceCornerRadius provides if (miuix) deviceCornerRadius() else 0.dp,
+                        LocalIndication provides if (miuix) LocalIndication.current else outerIndication,
+                        LocalOverscrollFactory provides if (miuix) LocalOverscrollFactory.current else outerOverscroll,
+                        content = content,
+                    )
+                    // 深浅色切换的圆形揭示：盖在整个应用最上层，包括各页面与弹窗
+                    ThemeRevealHost()
+                }
             }
         }
     }

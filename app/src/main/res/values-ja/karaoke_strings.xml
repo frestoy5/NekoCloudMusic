@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- カラオケのボーカル / 伴奏分離（NeriPlayer から移植） -->
+    <string name="karaoke_title">カラオケ</string>
+    <string name="karaoke_hero_desc">ボーカル %1$d%%、伴奏 %2$d%%</string>
+    <string name="karaoke_voice">ボーカル</string>
+    <string name="karaoke_accompaniment">伴奏</string>
+    <string name="karaoke_preset_accompaniment">伴奏のみ</string>
+    <string name="karaoke_preset_guide">歌練習</string>
+    <string name="karaoke_preset_vocals">ボーカルのみ</string>
+    <string name="karaoke_preset_original">原曲</string>
+    <string name="karaoke_performance">性能と使用量</string>
+    <string name="karaoke_performance_summary">%1$d スレッド · オーバーラップ %2$d%% · CPU 上限 %3$d%%</string>
+    <string name="karaoke_performance_auto">自動</string>
+    <string name="karaoke_performance_efficient">省電力</string>
+    <string name="karaoke_performance_balanced">バランス</string>
+    <string name="karaoke_performance_quality">高画質</string>
+    <string name="karaoke_performance_custom">カスタム</string>
+    <string name="karaoke_tuning_threads">スレッド数</string>
+    <string name="karaoke_tuning_overlap">オーバーラップ</string>
+    <string name="karaoke_tuning_lookahead">先読み</string>
+    <string name="karaoke_tuning_cpu">CPU 上限</string>
+    <string name="karaoke_tuning_seconds">%1$d 秒</string>
+    <string name="karaoke_custom_tuning_hint">これらの値はカスタムでのみ調整できます</string>
+    <string name="karaoke_models">モデル</string>
+    <string name="karaoke_model_standard">標準</string>
+    <string name="karaoke_model_ultra">最高</string>
+    <string name="karaoke_model_installed_size">インストール済み · %1$s</string>
+    <string name="karaoke_model_download_size">ダウンロード %1$s</string>
+    <string name="karaoke_model_memory">メモリ使用量 約 %1$d MB</string>
+    <string name="karaoke_download">ダウンロード</string>
+    <string name="karaoke_import">ファイルからインポート</string>
+    <string name="karaoke_in_use">使用中</string>
+    <string name="karaoke_delete">削除</string>
+    <string name="karaoke_refresh">モデル一覧を更新</string>
+    <string name="karaoke_no_models">モデル一覧がありません。更新してください</string>
+    <string name="karaoke_need_model">先にモデルをダウンロードして選択してください</string>
+    <string name="karaoke_downloading">ダウンロード中 %1$d%%</string>
+    <string name="karaoke_download_failed">ダウンロードに失敗しました</string>
+    <string name="karaoke_status_preparing">モデルを読み込むか最初の区間を処理中…</string>
+    <string name="karaoke_status_active">設定どおりにミックス中</string>
+    <string name="karaoke_status_catching_up">処理が追いつかないため原音を再生中</string>
+    <string name="karaoke_status_off">有効にするとボーカル / 伴奏をリアルタイムで分離します</string>
+    <string name="karaoke_blocked_unsupported">この端末では利用できません</string>
+    <string name="karaoke_blocked_format">この音声形式には対応していません</string>
+    <string name="karaoke_blocked_not_installed">モデルがまだインストールされていません</string>
+    <string name="karaoke_blocked_load_failed">モデルの読み込みに失敗しました</string>
+    <string name="karaoke_blocked_low_memory">空きメモリが不足しています</string>
+    <string name="karaoke_blocked_thermal">端末が高温のため分離を停止しました</string>
+    <string name="pl_karaoke">カラオケ</string>
+</resources>

@@ -269,4 +269,32 @@
     <string name="bili_relation_title_following">Following</string>
     <string name="bili_relation_title_followers">Followers</string>
     <string name="bili_relation_empty">No users</string>
+
+    <!-- Bilibili CC subtitles (ported from NeriPlayer) -->
+    <string name="bili_cc_manage">CC subtitles</string>
+    <string name="bili_cc_off">Turn off CC subtitles</string>
+    <string name="bili_cc_off_desc">Don\'t use video subtitles as lyrics</string>
+    <string name="bili_cc_auto">Auto (Chinese first)</string>
+    <string name="bili_cc_auto_desc">Pick automatically from the subtitles the video provides</string>
+    <string name="bili_cc_ai_fallback">AI subtitle fallback</string>
+    <string name="bili_cc_ai_fallback_desc">Use auto-generated subtitles when no manual subtitles exist; when off, use manual subtitles only</string>
+    <string name="bili_cc_ai_badge">AI subtitles</string>
+    <string name="bili_cc_empty">This video provides no CC subtitles</string>
+    <string name="bili_cc_login_required">Sign in to Bilibili to load CC subtitles</string>
+    <string name="bili_cc_load_failed">Failed to load subtitle tracks</string>
+    <string name="bili_cc_retry">Retry</string>
+    <string name="bili_cc_group">Bilibili CC subtitles</string>
+    <string name="bili_cc_enabled">Video subtitles as lyrics</string>
+    <string name="bili_cc_enabled_desc">Use the video\'s CC subtitles as lyrics; requires Bilibili sign-in</string>
+    <string name="bili_cc_language">CC subtitle track</string>
+    <string name="bili_cc_language_desc">Auto prefers manual Chinese subtitles; you can also switch from the player\'s More menu</string>
+    <string name="bili_cc_lang_zh_hans">Chinese (Simplified)</string>
+    <string name="bili_cc_lang_zh_hant">Chinese (Traditional)</string>
+    <string name="bili_cc_lang_zh_ai">Chinese AI subtitles</string>
+    <string name="bili_cc_lang_en">English</string>
+    <string name="bili_cc_lang_ja">日本語</string>
+    <string name="bili_cc_lang_ko">한국어</string>
+    <string name="bili_cc_loading">Loading…</string>
+    <string name="pl_cc_subtitle">CC subtitles</string>
+
 </resources>

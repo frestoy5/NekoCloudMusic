@@ -339,4 +339,60 @@
         <item>正在刷新</item>
         <item>刷新结束</item>
     </string-array>
+
+    <!-- 悬浮于外部歌词（移植自 NeriPlayer） -->
+    <string name="ext_float_title">悬浮于外部歌词</string>
+    <string name="ext_float_enable">启用外部悬浮歌词</string>
+    <string name="ext_float_enable_desc">在其它应用上方显示当前歌词，需要授予悬浮窗权限</string>
+    <string name="ext_float_permission_desc">还没有悬浮窗权限，点击右侧按钮去系统设置里授予</string>
+    <string name="ext_float_permission_grant">授予权限</string>
+    <string name="ext_float_mode">显示模式</string>
+    <string name="ext_float_mode_text">文字</string>
+    <string name="ext_float_mode_island">侧边岛</string>
+    <string name="ext_float_island_guide">侧边岛模式：贴在屏幕边缘的竖排歌词。长按拖动可上下移动，拖到另一侧可换边。</string>
+    <string name="ext_float_hide_in_app">在应用内隐藏</string>
+    <string name="ext_float_hide_in_app_desc">打开 YuefanBox 时隐藏外部悬浮歌词</string>
+    <string name="ext_float_long_press_drag">长按拖动</string>
+    <string name="ext_float_long_press_drag_desc">长按悬浮窗后拖动位置；关闭后悬浮窗不接收触摸</string>
+    <string name="ext_float_click_through">点击穿透</string>
+    <string name="ext_float_click_through_desc">关闭长按拖动后生效；Android 12+ 可穿透悬浮窗会被限制在约 80% 不透明度</string>
+    <string name="ext_float_click_through_desc_legacy">关闭长按拖动后生效；悬浮窗不接收触摸</string>
+    <string name="ext_float_style_group">外部歌词样式</string>
+    <string name="ext_float_position_group">外部歌词位置</string>
+    <string name="ext_float_sentence_count">显示句数</string>
+    <string name="ext_float_sentence_one">1 句</string>
+    <string name="ext_float_sentence_two">2 句</string>
+    <string name="ext_float_sentence_three">3 句</string>
+    <string name="ext_float_long_line_mode">长句处理</string>
+    <string name="ext_float_long_line_scroll">滚动</string>
+    <string name="ext_float_long_line_wrap">换行</string>
+    <string name="ext_float_show_translation">显示译文</string>
+    <string name="ext_float_reveal_animation">切换歌词时显示动效</string>
+    <string name="ext_float_text_color">文字颜色</string>
+    <string name="ext_float_render_style">文字效果</string>
+    <string name="ext_float_render_shadow">阴影</string>
+    <string name="ext_float_render_outline">描边</string>
+    <string name="ext_float_effect_color">阴影 / 描边颜色</string>
+    <string name="ext_float_font_size">字号</string>
+    <string name="ext_float_effect_width">阴影模糊 / 描边宽度</string>
+    <string name="ext_float_translation_effect_width">译文阴影 / 描边宽度</string>
+    <string name="ext_float_lyric_alpha">歌词不透明度</string>
+    <string name="ext_float_translation_alpha">译文不透明度</string>
+    <string name="ext_float_opacity_capped">Android 12 起，可穿透的悬浮窗会被系统限制在 80% 不透明度</string>
+    <string name="ext_float_orientation">调整方向</string>
+    <string name="ext_float_portrait">竖屏</string>
+    <string name="ext_float_landscape">横屏</string>
+    <string name="ext_float_max_width">竖屏最大宽度</string>
+    <string name="ext_float_landscape_max_width">横屏最大宽度</string>
+    <string name="ext_float_position_x">横向位置</string>
+    <string name="ext_float_position_y">纵向位置</string>
+    <string name="ext_float_alignment">对齐</string>
+    <string name="ext_float_align_left">左</string>
+    <string name="ext_float_align_center">中</string>
+    <string name="ext_float_align_right">右</string>
+    <string name="ext_float_island_side">贴边位置</string>
+    <string name="ext_float_island_left">左侧</string>
+    <string name="ext_float_island_right">右侧</string>
+    <string name="ext_float_island_position_y">纵向位置</string>
+
 </resources>

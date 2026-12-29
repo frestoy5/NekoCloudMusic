@@ -14,11 +14,16 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionResult
+import top.aryun.cloudmusic.karaoke.KaraokeRuntime
+import top.aryun.cloudmusic.karaoke.sink.KaraokeAudioSink
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.util.NPLogger
@@ -31,6 +36,7 @@ import kotlin.math.roundToInt
  * 服务负责播放、音效、媒体会话，以及按源给数据源补请求头
  * （B 站 CDN 要求 `Referer` + 浏览器 UA，否则 403）。
  */
+@androidx.annotation.OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
@@ -66,7 +72,25 @@ class PlaybackService : MediaSessionService() {
             }
         }
 
+        // 人声分离处理级排在音频输出之前；关闭卡拉 OK 时原样转发 PCM，不增加延迟
+        val renderersFactory = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink {
+                val delegate = super.buildAudioSink(
+                    context,
+                    enableFloatOutput,
+                    enableAudioTrackPlaybackParams,
+                ) ?: return androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .build()
+                return KaraokeAudioSink(delegate, KaraokeRuntime)
+            }
+        }
         val exo = ExoPlayer.Builder(this)
+            .setRenderersFactory(renderersFactory)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)

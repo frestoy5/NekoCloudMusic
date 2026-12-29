@@ -268,4 +268,32 @@
     <string name="bili_relation_title_following">フォロー中</string>
     <string name="bili_relation_title_followers">ファン</string>
     <string name="bili_relation_empty">ユーザーはいません</string>
+
+    <!-- Bilibili CC 字幕（NeriPlayer から移植） -->
+    <string name="bili_cc_manage">CC 字幕</string>
+    <string name="bili_cc_off">CC 字幕をオフ</string>
+    <string name="bili_cc_off_desc">動画の字幕を歌詞として使わない</string>
+    <string name="bili_cc_auto">自動（中国語優先）</string>
+    <string name="bili_cc_auto_desc">動画が提供する字幕から自動で選択</string>
+    <string name="bili_cc_ai_fallback">AI 字幕フォールバック</string>
+    <string name="bili_cc_ai_fallback_desc">手動字幕がない場合、自動生成字幕を使用。オフにすると手動字幕のみ</string>
+    <string name="bili_cc_ai_badge">AI 字幕</string>
+    <string name="bili_cc_empty">この動画には CC 字幕がありません</string>
+    <string name="bili_cc_login_required">CC 字幕を読み込むには Bilibili にログインしてください</string>
+    <string name="bili_cc_load_failed">字幕リストの読み込みに失敗しました</string>
+    <string name="bili_cc_retry">再試行</string>
+    <string name="bili_cc_group">Bilibili CC 字幕</string>
+    <string name="bili_cc_enabled">動画字幕を歌詞として使う</string>
+    <string name="bili_cc_enabled_desc">動画の CC 字幕を歌詞として使用（Bilibili ログインが必要）</string>
+    <string name="bili_cc_language">CC 字幕トラック</string>
+    <string name="bili_cc_language_desc">自動は中国語の手動字幕を優先。再生画面の「その他」メニューからも切り替え可能</string>
+    <string name="bili_cc_lang_zh_hans">中国語（簡体）</string>
+    <string name="bili_cc_lang_zh_hant">中国語（繁体）</string>
+    <string name="bili_cc_lang_zh_ai">中国語 AI 字幕</string>
+    <string name="bili_cc_lang_en">English</string>
+    <string name="bili_cc_lang_ja">日本語</string>
+    <string name="bili_cc_lang_ko">한국어</string>
+    <string name="bili_cc_loading">読み込み中…</string>
+    <string name="pl_cc_subtitle">CC 字幕</string>
+
 </resources>
