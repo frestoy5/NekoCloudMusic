@@ -130,7 +130,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -2045,6 +2044,24 @@ private fun drawableToBitmap(drawable: Drawable, size: Int): Bitmap {
     return bitmap
 }
 
+/**
+ * 自适应图标（mipmap-anydpi-v26 的 <adaptive-icon>）不能直接交给
+ * `painterResource`，否则 XML 解析会抛异常导致设置页闪退。
+ * 这里先用系统 Drawable 解析，再画成 Bitmap 交给 Compose。
+ */
+@Composable
+private fun rememberAppIconBitmap(resId: Int, size: Int = APP_ICON_SIZE): ImageBitmap? {
+    val context = LocalContext.current
+    val icon by produceState<ImageBitmap?>(initialValue = null, resId, size) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                context.getDrawable(resId)?.let { drawableToBitmap(it, size).asImageBitmap() }
+            }.getOrNull()
+        }
+    }
+    return icon
+}
+
 /** Hook 节里 Xposed 作用域的推荐应用包名：系统设置。 */
 private const val PKG_SETTINGS = "com.android.settings"
 
@@ -2061,6 +2078,8 @@ private fun AboutSection() {
     // 版本更新内容改为手动打开，进入「关于」不再自动弹出。
     var showChangelog by remember { mutableStateOf(false) }
     val aboutIcon = AppIconPreset.fromId(AppGraph.store.appIcon)
+    val aboutIconRes = if (aboutIcon.launcherIconRes != 0) aboutIcon.launcherIconRes else R.mipmap.ic_launcher
+    val aboutIconBitmap = rememberAppIconBitmap(aboutIconRes)
     var updateReminder by remember { mutableStateOf(AppGraph.store.updateReminderEnabled) }
     var checkingUpdate by remember { mutableStateOf(false) }
     var manualRelease by remember { mutableStateOf<UpdateRelease?>(null) }
@@ -2081,17 +2100,29 @@ private fun AboutSection() {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Image(
-                        painter = painterResource(
-                            if (aboutIcon.launcherIconRes != 0) {
-                                aboutIcon.launcherIconRes
-                            } else {
-                                R.mipmap.ic_launcher
-                            },
-                        ),
-                        contentDescription = stringResource(R.string.app_name),
-                        modifier = Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)),
-                    )
+                    val bitmap = aboutIconBitmap
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap,
+                            contentDescription = stringResource(R.string.app_name),
+                            modifier = Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)),
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Rounded.MusicNote,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(32.dp),
+                            )
+                        }
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             stringResource(R.string.app_name),
@@ -2422,6 +2453,17 @@ private fun AppIconPickerDialog(
     onDismiss: () -> Unit,
     onSelect: (AppIconPreset) -> Unit,
 ) {
+    val context = LocalContext.current
+    val bitmaps by produceState<Map<AppIconPreset, ImageBitmap>>(initialValue = emptyMap()) {
+        value = withContext(Dispatchers.IO) {
+            AppIconPreset.entries.mapNotNull { preset ->
+                val res = if (preset.launcherIconRes != 0) preset.launcherIconRes else R.mipmap.ic_launcher
+                runCatching {
+                    context.getDrawable(res)?.let { preset to drawableToBitmap(it, APP_ICON_SIZE).asImageBitmap() }
+                }.getOrNull()
+            }.toMap()
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.app_icon_change)) },
@@ -2439,13 +2481,29 @@ private fun AppIconPickerDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Image(
-                            painter = painterResource(
-                                if (preset.launcherIconRes != 0) preset.launcherIconRes else R.mipmap.ic_launcher,
-                            ),
-                            contentDescription = stringResource(preset.labelRes),
-                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
-                        )
+                        val bitmap = bitmaps[preset]
+                        if (bitmap != null) {
+                            Image(
+                                bitmap = bitmap,
+                                contentDescription = stringResource(preset.labelRes),
+                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Rounded.MusicNote,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),

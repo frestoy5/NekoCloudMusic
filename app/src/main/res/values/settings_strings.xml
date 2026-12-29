@@ -256,15 +256,10 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 设置 → 一起听：加入房间、服务端地址（测试/保存/恢复默认）、默认昵称与重置身份
-2. 网易云手机号/密码登录修复；网易云、酷狗（含概念版）、哔哩哔哩、QQ 音乐、酷我、咪咕支持 Cookie 导入
-3. 咪咕网页登录改走 passport.migu.cn，获取 Cookie 后自动登录
-4. 「我的」酷狗账号页显示听歌等级、累计天数/时长、云端时长同步、概念版昵称与酷狗 ID
-5. 设置 → 音质：移植 E-cells 的 6 个音效档案和 16 个 10 段 EQ 预设，支持自定义 10 段均衡器
-6. 账号页底部移除酷狗概念版会员与汽水音乐领取入口；设置 → 领取会员的汽水入口保留
-7. 设置 → 主题：新增 8 套应用图标，可随时更换
-8. 设置 → 关于重做，进入不再自动弹出版本更新说明，改为手动打开
-9. 保留 3.4.5：移除卡拉 OK 的清理结果</string>
+    <string name="set_changelog_body">1. 修复：设置 → 主题 → 应用图标弹窗点击后闪退
+2. 修复：设置 → 关于页面进入后闪退
+3. 以上两处改为先把自适应图标画成位图再显示，不再用 XML 矢量方式解析
+4. 保留 3.5.0 新增：一起听云端设置、Cookie 导入、网易云登录修复、酷狗听歌统计、E-cells 音效、8 套应用图标和关于页改版</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>

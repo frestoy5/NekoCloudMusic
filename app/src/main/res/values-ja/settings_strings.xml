@@ -253,15 +253,10 @@
     <string name="set_changelog_title">このバージョンの更新内容</string>
     <string name="set_changelog_version">バージョン %1$s</string>
     <string name="set_changelog_ok">わかりました</string>
-    <string name="set_changelog_body">1. 設定 → 一緒に聴く：ルーム参加、サーバー設定（テスト/保存/既定に戻す）、ニックネーム、ID リセット
-2. NetEase の電話番号/パスワードログインを修正。NetEase、Kugou（Concept 含む）、Bilibili、QQ Music、Kuwo、Migu で Cookie インポートに対応
-3. Migu の Web ログインを passport.migu.cn 経由に変更し、Cookie を取得後に自動ログイン
-4. Kugou「マイ」アカウントページに再生レベル、累計日数/時間、クラウド時間の同期、Concept ニックネームと Kugou ID を表示
-5. 設定 → 音質：E-cells のサウンドプリセット 6 種と 10 バンド EQ プリセット 16 種を移植し、カスタム 10 バンドに対応
-6. アカウントページ下部から Kugou Concept と Soda Music の会員カードを削除。設定 → 会員受け取りの Soda 入口は維持
-7. 設定 → テーマ：8 種類のアプリアイコンを追加し、いつでも変更可能
-8. 設定 → アプリについてを刷新。更新内容は自動表示せず、手動で開くように変更
-9. 3.4.5 を維持：カラオケ機能の削除結果</string>
+    <string name="set_changelog_body">1. 修正：設定 → テーマ → アプリアイコンのダイアログをタップするとクラッシュ
+2. 修正：設定 → アプリについてを開くとクラッシュ
+3. アダプティブアイコンを XML ベクターとして解析せず、ビットマップに描画して表示するよう変更
+4. 3.5.0 の内容を維持：一緒に聴くクラウド設定、Cookie インポート、NetEase ログイン修正、Kugou 再生統計、E-cells 音效、8 種類のアイコン、アプリについての刷新</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">リンクを開けるアプリが見つかりません</string>

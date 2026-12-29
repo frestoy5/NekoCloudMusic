@@ -253,15 +253,10 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Settings → Listen Together: join a room, server (test/save/use default), default nickname and reset identity
-2. Fixed NetEase phone/password login; Cookie import for NetEase, Kugou (including Concept), Bilibili, QQ Music, Kuwo and Migu
-3. Migu web login now uses passport.migu.cn and signs in automatically after obtaining cookies
-4. The Kugou "Me" account page shows listening level, total days/duration, cloud-duration sync, Concept nickname and Kugou ID
-5. Settings → Audio quality: ported six E-cells sound profiles and sixteen 10-band EQ presets, plus a custom 10-band equalizer
-6. Removed Kugou Concept and Soda Music membership cards from the bottom of the account page; kept the Soda entry in Settings → Get membership
-7. Settings → Theme: eight app icon presets can be selected at any time
-8. Rebuilt Settings → About; update notes no longer open automatically and are opened manually
-9. Kept from 3.4.5: the karaoke removal cleanup</string>
+    <string name="set_changelog_body">1. Fixed: Settings → Theme → App icon dialog crashed after tapping
+2. Fixed: Settings → About crashed on entry
+3. Both screens now render adaptive icons as bitmaps instead of parsing them as XML vectors
+4. Kept from 3.5.0: cloud Listen Together settings, Cookie import, NetEase login fix, Kugou listening stats, E-cells effects, eight app icon presets and the redesigned About page</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
