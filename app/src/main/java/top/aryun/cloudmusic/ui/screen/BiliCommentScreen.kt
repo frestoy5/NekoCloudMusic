@@ -12,13 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ThumbDown
@@ -31,9 +31,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +56,9 @@ import top.aryun.cloudmusic.core.model.Comment
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.RefreshList
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.components.formatCount
 import top.aryun.cloudmusic.core.cache.rememberPageCache
 import top.aryun.cloudmusic.ui.components.rememberPageRefresh
@@ -158,41 +160,141 @@ fun BiliCommentScreen(nav: NavController, bvid: String, name: String = "") {
         load(1, append = false)
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .imePadding(),
-    ) {
-        TopAppBar(
-            title = {
-                Text(
-                    buildString {
-                        append(stringResource(R.string.bili_comments_title))
-                        if (comments.isNotEmpty()) append(" ${formatCount(comments.size.toLong())}")
-                        if (title.isNotBlank()) append(" · $title")
-                    },
-                    maxLines = 1,
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = { nav.popBackStack() }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.bili_back),
-                    )
-                }
-            },
-        )
+    ExpressivePageScaffold(
+        title = buildString {
+            append(stringResource(R.string.bili_comments_title))
+            if (comments.isNotEmpty()) append(" ${formatCount(comments.size.toLong())}")
+            if (title.isNotBlank()) append(" · $title")
+        },
+        onBack = { nav.popBackStack() },
+        modifier = Modifier.imePadding(),
+        bottomBar = {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(bottom = 4.dp),
+                ) {
+                    // 回复目标提示条
+                    replyTarget?.let { target ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                stringResource(R.string.bili_comments_reply_to, target.user),
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                            IconButton(onClick = { replyTarget = null }, modifier = Modifier.size(20.dp)) {
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.bili_comments_cancel_reply),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
 
+                    // 输入栏
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = {
+                                Text(
+                                    if (BiliApi.isLoggedIn) stringResource(R.string.bili_comments_hint)
+                                    else stringResource(R.string.bili_comments_hint_not_login),
+                                )
+                            },
+                            enabled = !sending,
+                            maxLines = 3,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                if (draft.isBlank()) return@Button
+                                if (!requireLogin()) return@Button
+                                sending = true
+                                val target = replyTarget
+                                scope.launch {
+                                    runCatching {
+                                        BiliApi.sendComment(
+                                            bvid = bvid,
+                                            message = draft.trim(),
+                                            root = target?.id?.toLongOrNull() ?: 0L,
+                                            parent = target?.id?.toLongOrNull() ?: 0L,
+                                        )
+                                    }.onSuccess {
+                                        draft = ""
+                                        replyTarget = null
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.bili_comments_sent),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                        load(1, append = false)
+                                    }.onFailure {
+                                        Toast.makeText(
+                                            context,
+                                            it.message ?: context.getString(R.string.bili_comments_send_fail),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                    sending = false
+                                }
+                            },
+                            enabled = draft.isNotBlank() && !sending,
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    }
+
+                    if (!BiliApi.isLoggedIn) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                stringResource(R.string.bili_comments_not_login),
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = {
+                                nav.navigate(Routes.loginSource(Source.BILIBILI)) { launchSingleTop = true }
+                            }) { Text(stringResource(R.string.bili_comments_go_login)) }
+                        }
+                    }
+                }
+            }
+        },
+    ) { scaffoldPadding ->
         RefreshList(
             refresh = refresh,
             enabled = !loading,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(scaffoldPadding),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             error?.let { msg ->
-                item {
+                item(key = "error") {
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -208,7 +310,7 @@ fun BiliCommentScreen(nav: NavController, bvid: String, name: String = "") {
             }
 
             if (comments.isEmpty() && !loading && error == null) {
-                item {
+                item(key = "empty") {
                     Text(
                         stringResource(R.string.bili_comments_empty),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -218,18 +320,22 @@ fun BiliCommentScreen(nav: NavController, bvid: String, name: String = "") {
             }
 
             itemsIndexed(comments, key = { _, c -> c.id }) { _, c ->
-                BiliCommentItem(
-                    comment = c,
-                    onLike = { doAction(c, like = true) },
-                    onDislike = { doAction(c, like = false) },
-                    onReply = {
-                        if (requireLogin()) replyTarget = c
-                    },
-                )
+                SettingBlockItem(
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    BiliCommentItem(
+                        comment = c,
+                        onLike = { doAction(c, like = true) },
+                        onDislike = { doAction(c, like = false) },
+                        onReply = {
+                            if (requireLogin()) replyTarget = c
+                        },
+                    )
+                }
             }
 
             if (loading && !refresh.refreshing) {
-                item {
+                item(key = "loading") {
                     Text(
                         stringResource(R.string.bili_comments_loading),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -239,118 +345,13 @@ fun BiliCommentScreen(nav: NavController, bvid: String, name: String = "") {
             }
 
             if (comments.isNotEmpty() && hasMore) {
-                item {
+                item(key = "loadMore") {
                     Button(
                         onClick = { scope.launch { load(page + 1, append = true) } },
                         enabled = !loading,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(R.string.bili_comments_load_more)) }
                 }
-            }
-        }
-
-        // 回复目标提示条
-        replyTarget?.let { target ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.bili_comments_reply_to, target.user),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-                IconButton(onClick = { replyTarget = null }, modifier = Modifier.size(20.dp)) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.bili_comments_cancel_reply),
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-        }
-
-        // 输入栏
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                modifier = Modifier.weight(1f),
-                placeholder = {
-                    Text(
-                        if (BiliApi.isLoggedIn) stringResource(R.string.bili_comments_hint)
-                        else stringResource(R.string.bili_comments_hint_not_login),
-                    )
-                },
-                enabled = !sending,
-                maxLines = 3,
-            )
-            Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = {
-                    if (draft.isBlank()) return@Button
-                    if (!requireLogin()) return@Button
-                    sending = true
-                    val target = replyTarget
-                    scope.launch {
-                        runCatching {
-                            BiliApi.sendComment(
-                                bvid = bvid,
-                                message = draft.trim(),
-                                root = target?.id?.toLongOrNull() ?: 0L,
-                                parent = target?.id?.toLongOrNull() ?: 0L,
-                            )
-                        }.onSuccess {
-                            draft = ""
-                            replyTarget = null
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.bili_comments_sent),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                            load(1, append = false)
-                        }.onFailure {
-                            Toast.makeText(
-                                context,
-                                it.message ?: context.getString(R.string.bili_comments_send_fail),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                        sending = false
-                    }
-                },
-                enabled = draft.isNotBlank() && !sending,
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
-        }
-
-        if (!BiliApi.isLoggedIn) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.bili_comments_not_login),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(onClick = {
-                    nav.navigate(Routes.loginSource(Source.BILIBILI)) { launchSingleTop = true }
-                }) { Text(stringResource(R.string.bili_comments_go_login)) }
             }
         }
     }

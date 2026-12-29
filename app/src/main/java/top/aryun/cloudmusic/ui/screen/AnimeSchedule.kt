@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,10 +24,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +44,12 @@ import top.aryun.cloudmusic.core.bangumi.BangumiApi
 import top.aryun.cloudmusic.core.bangumi.BangumiSubject
 import top.aryun.cloudmusic.ui.Routes
 import java.util.Calendar
+import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.RefreshPage
+import top.aryun.cloudmusic.ui.components.SegmentedGroup
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
+import top.aryun.cloudmusic.ui.components.SettingNavWidget
+import top.aryun.cloudmusic.ui.components.segmentedItemShape
 import top.aryun.cloudmusic.core.cache.rememberPageCache
 import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
@@ -88,58 +92,62 @@ fun AnimeScheduleScreen(nav: NavController) {
             .onFailure { error = it.message ?: "Bangumi" }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.bangumi_schedule_title),
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = { nav.popBackStack() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.bangumi_detail_back),
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = refresh::refresh) {
-                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.bangumi_retry))
-                    }
-                },
-            )
+    ExpressivePageScaffold(
+        title = stringResource(R.string.bangumi_schedule_title),
+        onBack = { nav.popBackStack() },
+        actions = {
+            IconButton(onClick = refresh::refresh) {
+                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.bangumi_retry))
+            }
         },
-    ) { padding ->
+    ) { scaffoldPadding ->
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(top = scaffoldPadding.calculateTopPadding()),
         ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            SegmentedGroup(
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
             ) {
-                FilterChip(
-                    selected = selectedDay == -1,
-                    onClick = { selectedDay = -1 },
-                    label = { Text(stringResource(R.string.bangumi_schedule_today)) },
-                )
-                FilterChip(
-                    selected = selectedDay == 0,
-                    onClick = { selectedDay = 0 },
-                    label = { Text(stringResource(R.string.bangumi_schedule_all_dates)) },
-                )
-                for (day in 1..7) {
-                    FilterChip(
-                        selected = selectedDay == day,
-                        onClick = { selectedDay = day },
-                        label = { Text(stringResource(weekdayLabel(day))) },
+                item(key = "dayFilter") {
+                    SettingBlockItem(
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilterChip(
+                                selected = selectedDay == -1,
+                                onClick = { selectedDay = -1 },
+                                label = { Text(stringResource(R.string.bangumi_schedule_today)) },
+                            )
+                            FilterChip(
+                                selected = selectedDay == 0,
+                                onClick = { selectedDay = 0 },
+                                label = { Text(stringResource(R.string.bangumi_schedule_all_dates)) },
+                            )
+                            for (day in 1..7) {
+                                FilterChip(
+                                    selected = selectedDay == day,
+                                    onClick = { selectedDay = day },
+                                    label = { Text(stringResource(weekdayLabel(day))) },
+                                )
+                            }
+                        }
+                    }
+                }
+                item(key = "seasonPicker") {
+                    val currentRange = if (season == 0) {
+                        stringResource(R.string.bangumi_schedule_season_all)
+                    } else {
+                        stringResource(seasonLabel(season))
+                    }
+                    SettingNavWidget(
+                        title = "$year · $currentRange",
+                        onClick = { seasonSheet = true },
                     )
                 }
             }
@@ -147,23 +155,7 @@ fun AnimeScheduleScreen(nav: NavController) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val currentRange = if (season == 0) {
-                    stringResource(R.string.bangumi_schedule_season_all)
-                } else {
-                    stringResource(seasonLabel(season))
-                }
-                TextButton(onClick = { seasonSheet = true }) {
-                    Text("$year · $currentRange")
-                }
-            }
-
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 2.dp),
+                    .padding(start = 32.dp, end = 32.dp, top = 4.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (selectedDay == -1) {
@@ -181,7 +173,7 @@ fun AnimeScheduleScreen(nav: NavController) {
                 )
             }
 
-            RefreshPage(refresh) {
+            RefreshPage(refresh, Modifier.fillMaxSize()) {
                 when {
                     error != null && items.isEmpty() -> Column(
                         Modifier.fillMaxSize(),
@@ -200,11 +192,17 @@ fun AnimeScheduleScreen(nav: NavController) {
                     }
                     else -> LazyColumn(
                         Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 220.dp),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 180.dp),
                     ) {
-                        items(items, key = { it.id }) { subject ->
-                            BangumiScheduleCard(subject) {
-                                nav.navigate(Routes.bangumi(subject.id))
+                        itemsIndexed(items, key = { _, it -> it.id }) { index, subject ->
+                            Surface(
+                                shape = segmentedItemShape(index, items.size),
+                                color = MaterialTheme.colorScheme.surfaceBright,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 1.dp),
+                            ) {
+                                BangumiScheduleCard(subject) {
+                                    nav.navigate(Routes.bangumi(subject.id))
+                                }
                             }
                         }
                     }

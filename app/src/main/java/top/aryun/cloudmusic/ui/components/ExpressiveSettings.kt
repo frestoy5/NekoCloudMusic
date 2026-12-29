@@ -105,6 +105,35 @@ private val SegmentConnectionRadius = 5.dp
 /** [SegmentedGroup] 为当前条目计算出的圆角形状，供组内行容器读取。 */
 val LocalSegmentedItemShape = compositionLocalOf<Shape> { RoundedCornerShape(SegmentCornerRadius) }
 
+/** 与 [SegmentedGroup] 一致的分段圆角（外侧 16dp、相邻连接处 5dp），供 LazyColumn 列表项使用。 */
+fun segmentedItemShape(position: Int, count: Int): RoundedCornerShape {
+    val lastIndex = (count - 1).coerceAtLeast(0)
+    val top = if (position <= 0) SegmentCornerRadius else SegmentConnectionRadius
+    val bottom = if (position >= lastIndex) SegmentCornerRadius else SegmentConnectionRadius
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
+/**
+ * LazyColumn 里的分段行容器：复刻 [SegmentedGroup] 的水平 16dp 外边距、上下各 1dp（相邻共 2dp）间距
+ * 与圆角分配，内部直接放 [SettingBaseWidget] / [SettingNavWidget] 等条目即可。
+ */
+@Composable
+fun SegmentedListItemBox(
+    position: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalSegmentedItemShape provides segmentedItemShape(position, count)) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 1.dp),
+            content = { content() },
+        )
+    }
+}
+
 /** 圆形 Expressive 返回按钮（对应 InstallerX-Revived 的 AppExpressiveBackButton）。 */
 @Composable
 fun ExpressiveBackButton(
@@ -140,6 +169,7 @@ fun ExpressivePageScaffold(
     onMenuClick: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     modifier: Modifier = Modifier,
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val topAppBarState = rememberTopAppBarState()
@@ -205,6 +235,7 @@ fun ExpressivePageScaffold(
                 ),
             )
         },
+        bottomBar = bottomBar,
     ) { paddingValues ->
         content(paddingValues)
     }

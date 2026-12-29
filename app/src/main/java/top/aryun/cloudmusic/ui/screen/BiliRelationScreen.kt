@@ -13,19 +13,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,9 +50,12 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.BiliRelationUser
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.LoginPromptCard
 import top.aryun.cloudmusic.ui.components.RefreshList
+import top.aryun.cloudmusic.ui.components.SegmentedListItemBox
+import top.aryun.cloudmusic.ui.components.SettingBaseWidget
 import top.aryun.cloudmusic.ui.components.formatCount
 import top.aryun.cloudmusic.core.cache.rememberPageCache
 import top.aryun.cloudmusic.ui.components.rememberPageRefresh
@@ -131,36 +131,26 @@ fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
         }
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        TopAppBar(
-            title = {
-                Text(
-                    stringResource(
-                        if (followers) R.string.bili_relation_title_followers
-                        else R.string.bili_relation_title_following,
-                    ),
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = { nav.popBackStack() }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.bili_back),
-                    )
+    ExpressivePageScaffold(
+        title = stringResource(
+            if (followers) R.string.bili_relation_title_followers
+            else R.string.bili_relation_title_following,
+        ),
+        onBack = { nav.popBackStack() },
+        actions = {
+            if (loggedIn) {
+                TextButton(onClick = refresh::refresh, enabled = !loading) {
+                    Text(stringResource(R.string.bili_retry))
                 }
-            },
-            actions = {
-                if (loggedIn) {
-                    TextButton(onClick = refresh::refresh, enabled = !loading) {
-                        Text(stringResource(R.string.bili_retry))
-                    }
-                }
-            },
-        )
-
+            }
+        },
+    ) { scaffoldPadding ->
         if (!loggedIn) {
             Box(
-                Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 28.dp),
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = scaffoldPadding.calculateTopPadding())
+                    .padding(horizontal = 16.dp, vertical = 20.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 LoginPromptCard(
@@ -171,20 +161,24 @@ fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
                     onClick = {
                         nav.navigate(Routes.loginSource(Source.BILIBILI)) { launchSingleTop = true }
                     },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    containerColor = MaterialTheme.colorScheme.surfaceBright,
                 )
             }
-            return@Column
+            return@ExpressivePageScaffold
         }
 
         RefreshList(
             refresh = refresh,
             enabled = !loading,
             state = listState,
-            contentPadding = PaddingValues(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = scaffoldPadding.calculateTopPadding()),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 140.dp),
         ) {
             if (users.isEmpty() && !loading && error == null) {
-                item {
+                item(key = "empty") {
                     Text(
                         stringResource(R.string.bili_relation_empty),
                         Modifier.fillMaxWidth().padding(vertical = 48.dp),
@@ -194,9 +188,9 @@ fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
                 }
             }
             error?.let { message ->
-                item {
+                item(key = "error") {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 32.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -211,54 +205,39 @@ fun BiliRelationScreen(nav: NavController, mid: Long, followers: Boolean) {
                     }
                 }
             }
-            items(users, key = { it.mid }) { user ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { nav.navigate(Routes.biliUp(user.mid.toString())) }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (user.face.isNotBlank()) {
-                        AsyncImage(
-                            model = user.face,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(46.dp).clip(CircleShape),
-                        )
-                    } else {
-                        Box(Modifier.size(46.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.AccountCircle, contentDescription = null)
-                        }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            user.name,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (user.sign.isNotBlank()) {
+            itemsIndexed(users, key = { _, user -> user.mid }) { index, user ->
+                SegmentedListItemBox(position = index, count = users.size) {
+                    SettingBaseWidget(
+                        title = user.name,
+                        description = user.sign.ifBlank { null },
+                        onClick = { nav.navigate(Routes.biliUp(user.mid.toString())) },
+                        leadingContent = {
+                            if (user.face.isNotBlank()) {
+                                AsyncImage(
+                                    model = user.face,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(46.dp).clip(CircleShape),
+                                )
+                            } else {
+                                Box(Modifier.size(46.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Outlined.AccountCircle, contentDescription = null)
+                                }
+                            }
+                        },
+                        trailingContent = {
+                            Spacer(Modifier.width(8.dp))
                             Text(
-                                user.sign,
-                                style = MaterialTheme.typography.bodySmall,
+                                "UID ${user.mid}",
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
                             )
-                        }
-                    }
-                    Text(
-                        "UID ${user.mid}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        },
                     )
                 }
             }
             if (users.isNotEmpty() && loading && !refresh.refreshing) {
-                item {
+                item(key = "loadingMore") {
                     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                         InlineLoader(Modifier.size(20.dp))
                     }

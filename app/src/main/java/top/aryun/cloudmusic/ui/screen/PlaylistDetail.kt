@@ -28,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,8 +73,11 @@ import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.player.downloadSong
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.RefreshList
+import top.aryun.cloudmusic.ui.components.SegmentedGroup
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.components.SongRow
 import top.aryun.cloudmusic.ui.components.formatCount
 import top.aryun.cloudmusic.ui.components.labelText
@@ -260,189 +262,185 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                if (selecting) {
-                    Text(stringResource(R.string.pld_selected, selected.size))
-                } else {
-                    Text(detail?.name ?: source.labelText(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            },
-            navigationIcon = {
-                if (selecting) {
-                    IconButton(onClick = { exitSelection() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.pld_exit_select))
-                    }
-                } else {
-                    IconButton(onClick = { nav.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.pld_back))
-                    }
-                }
-            },
-            actions = {
-                if (selecting) {
-                    TextButton(onClick = {
-                        if (selected.size == songs.size) selected.clear()
-                        else songs.forEach { selected[it.key] = it }
-                    }) {
-                        Text(
-                            if (selected.size == songs.size && songs.isNotEmpty()) stringResource(R.string.pld_unselect_all)
-                            else stringResource(R.string.pld_select_all),
-                        )
-                    }
-                    TextButton(
-                        onClick = { downloadSongs(selected.values.toList()) },
-                        enabled = selected.isNotEmpty() && !downloading,
-                    ) {
-                        Text(
-                            if (downloading) stringResource(R.string.pld_downloading)
-                            else stringResource(R.string.pld_download),
-                        )
-                    }
-                } else {
-                    IconButton(onClick = {
-                        searching = !searching
-                        if (!searching) query = ""
-                    }) {
-                        Icon(
-                            if (searching) Icons.Filled.Close else Icons.Filled.Search,
-                            contentDescription = stringResource(R.string.pld_search),
-                        )
-                    }
-                    if (songs.isNotEmpty()) {
-                        IconButton(onClick = { play(0) }) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.pld_play_all))
-                        }
-                    }
-                }
-            },
-        )
+    val listState = rememberLazyListState()
 
-        val listState = rememberLazyListState()
-
-        // 滚到接近底部时自动续下一页，不再要求手动点「加载更多」。
-        // 必须用 snapshotFlow 持续观察滚动；只写 LaunchedEffect(listState, hasMore, loading)
-        // 会在首屏检查一次后停住，导致永远只显示第一页（50/100/19 首）。
-        LaunchedEffect(listState) {
-            snapshotFlow {
-                val info = listState.layoutInfo
-                val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
-                lastVisible to info.totalItemsCount
-            }.collect { (lastVisible, totalItemsCount) ->
-                if (hasMore && !loading && !refresh.refreshing && totalItemsCount > 0 &&
-                    lastVisible >= totalItemsCount - 6
-                ) {
-                    loadPage(page + 1)
-                }
+    // 滚到接近底部时自动续下一页，不再要求手动点「加载更多」。
+    // 必须用 snapshotFlow 持续观察滚动；只写 LaunchedEffect(listState, hasMore, loading)
+    // 会在首屏检查一次后停住，导致永远只显示第一页（50/100/19 首）。
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+            lastVisible to info.totalItemsCount
+        }.collect { (lastVisible, totalItemsCount) ->
+            if (hasMore && !loading && !refresh.refreshing && totalItemsCount > 0 &&
+                lastVisible >= totalItemsCount - 6
+            ) {
+                loadPage(page + 1)
             }
         }
+    }
 
+    ExpressivePageScaffold(
+        title = if (selecting) {
+            stringResource(R.string.pld_selected, selected.size)
+        } else {
+            detail?.name ?: source.labelText()
+        },
+        onBack = {
+            if (selecting) exitSelection() else nav.popBackStack()
+        },
+        actions = {
+            if (selecting) {
+                TextButton(onClick = {
+                    if (selected.size == songs.size) selected.clear()
+                    else songs.forEach { selected[it.key] = it }
+                }) {
+                    Text(
+                        if (selected.size == songs.size && songs.isNotEmpty()) stringResource(R.string.pld_unselect_all)
+                        else stringResource(R.string.pld_select_all),
+                    )
+                }
+                TextButton(
+                    onClick = { downloadSongs(selected.values.toList()) },
+                    enabled = selected.isNotEmpty() && !downloading,
+                ) {
+                    Text(
+                        if (downloading) stringResource(R.string.pld_downloading)
+                        else stringResource(R.string.pld_download),
+                    )
+                }
+            } else {
+                IconButton(onClick = {
+                    searching = !searching
+                    if (!searching) query = ""
+                }) {
+                    Icon(
+                        if (searching) Icons.Filled.Close else Icons.Filled.Search,
+                        contentDescription = stringResource(R.string.pld_search),
+                    )
+                }
+                if (songs.isNotEmpty()) {
+                    IconButton(onClick = { play(0) }) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.pld_play_all))
+                    }
+                }
+            }
+        },
+    ) { scaffoldPadding ->
         RefreshList(
             refresh = refresh,
             enabled = !selecting && !loading,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = scaffoldPadding.calculateTopPadding()),
             state = listState,
-            contentPadding = PaddingValues(bottom = 90.dp),
+            contentPadding = PaddingValues(bottom = 160.dp),
         ) {
-            item {
-                Row(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AsyncImage(
-                        model = detail?.cover.orEmpty(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(120.dp)
-                            .clip(RoundedCornerShape(14.dp)),
-                    )
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            detail?.name ?: source.labelText(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.size(6.dp))
-                        val author = detail?.author.orEmpty()
-                        if (author.isNotBlank()) {
-                            Text(
-                                "by $author",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        val count = if (total > 0) total else detail?.songCount ?: 0
-                        val playCount = detail?.playCount ?: 0L
-                        Text(
-                            if (playCount > 0L) {
-                                stringResource(R.string.pld_meta_play, formatCount(playCount), count)
-                            } else {
-                                stringResource(R.string.pld_meta_count, count)
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (detail?.tags?.isNotEmpty() == true) {
-                            Text(
-                                detail?.tags?.joinToString(" / ").orEmpty(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Spacer(Modifier.size(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = { play(0) },
-                                enabled = songs.isNotEmpty(),
+            item(key = "playlistHeader") {
+                SegmentedGroup {
+                    item(key = "heroCard") {
+                        SettingBlockItem(
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(
-                                    Icons.Filled.PlayArrow,
+                                AsyncImage(
+                                    model = detail?.cover.orEmpty(),
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(112.dp)
+                                        .clip(RoundedCornerShape(14.dp)),
                                 )
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.pld_play_all))
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        detail?.name ?: source.labelText(),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Spacer(Modifier.size(4.dp))
+                                    val author = detail?.author.orEmpty()
+                                    if (author.isNotBlank()) {
+                                        Text(
+                                            "by $author",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    val count = if (total > 0) total else detail?.songCount ?: 0
+                                    val playCount = detail?.playCount ?: 0L
+                                    Text(
+                                        if (playCount > 0L) {
+                                            stringResource(R.string.pld_meta_play, formatCount(playCount), count)
+                                        } else {
+                                            stringResource(R.string.pld_meta_count, count)
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    if (detail?.tags?.isNotEmpty() == true) {
+                                        Text(
+                                            detail?.tags?.joinToString(" / ").orEmpty(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
                             }
-                            Spacer(Modifier.width(8.dp))
-                            FilledTonalButton(onClick = refresh::refresh, enabled = !loading) {
-                                Text(stringResource(R.string.pld_refresh))
+                            val intro = detail?.intro.orEmpty()
+                            if (intro.isNotBlank()) {
+                                Text(
+                                    intro,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 4,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { play(0) },
+                                    enabled = songs.isNotEmpty(),
+                                ) {
+                                    Icon(
+                                        Icons.Filled.PlayArrow,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(stringResource(R.string.pld_play_all))
+                                }
+                                FilledTonalButton(onClick = refresh::refresh, enabled = !loading) {
+                                    Text(stringResource(R.string.pld_refresh))
+                                }
                             }
                         }
                     }
-                }
-                val intro = detail?.intro.orEmpty()
-                if (intro.isNotBlank()) {
-                    Text(
-                        intro,
-                        Modifier.padding(horizontal = 16.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
             }
 
             error?.let { msg ->
-                item { Text(msg, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error) }
+                item(key = "error") { Text(msg, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error) }
             }
 
             downloadTip?.let { msg ->
-                item {
+                item(key = "downloadTip") {
                     Text(
                         msg,
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                            .padding(horizontal = 32.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -450,24 +448,32 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
             }
 
             if (searching) {
-                item {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        placeholder = { Text(stringResource(R.string.pld_search_hint)) },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (query.isNotEmpty()) {
-                                IconButton(onClick = { query = "" }) {
-                                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.pld_search_clear))
-                                }
+                item(key = "searchField") {
+                    SegmentedGroup(
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                    ) {
+                        item(key = "field") {
+                            SettingBlockItem(
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                OutlinedTextField(
+                                    value = query,
+                                    onValueChange = { query = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = { Text(stringResource(R.string.pld_search_hint)) },
+                                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                                    trailingIcon = {
+                                        if (query.isNotEmpty()) {
+                                            IconButton(onClick = { query = "" }) {
+                                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.pld_search_clear))
+                                            }
+                                        }
+                                    },
+                                    singleLine = true,
+                                )
                             }
-                        },
-                        singleLine = true,
-                    )
+                        }
+                    }
                 }
             }
 
@@ -476,6 +482,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                     song = song,
                     position = index,
                     count = displayedSongs.size,
+                    expressive = true,
                     onClick = {
                         if (selecting) toggleSelect(song) else play(index, displayedSongs)
                     },
@@ -506,7 +513,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
             }
 
             if (loading && !refresh.refreshing && page > 1) {
-                item {
+                item(key = "loadingMore") {
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -519,7 +526,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
             }
 
             if (searching && query.isNotBlank() && displayedSongs.isEmpty()) {
-                item {
+                item(key = "searchEmpty") {
                     Text(
                         stringResource(R.string.pld_search_empty),
                         Modifier.padding(24.dp),
@@ -529,7 +536,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
             }
 
             if (songs.isEmpty() && error == null && !loading) {
-                item {
+                item(key = "empty") {
                     Text(
                         stringResource(R.string.pld_empty),
                         Modifier.padding(24.dp),

@@ -97,6 +97,9 @@ data class BiliFavItem(
     val publishTimeText: String = "",
     /** 发布时间 Unix 秒；没有则为 0。 */
     val pubTs: Long = 0L,
+    val danmakuCount: Long = 0L,
+    val firstCid: Long = 0L,
+    val badgeText: String = "",
 )
 
 data class BiliFavPage(
@@ -121,6 +124,8 @@ data class BiliUpPage(
     val items: List<BiliFavItem>,
     val hasMore: Boolean,
     val nextCursor: String = "",
+    val nextOffset: Int = 0,
+    val totalCount: Int = 0,
 )
 
 /**
@@ -170,6 +175,76 @@ data class BiliUpCollection(
 data class BiliUpContentPage(
     val items: List<BiliUpCollection>,
     val hasMore: Boolean,
+)
+
+data class BiliSpaceBangumiItem(
+    val seasonId: Long,
+    val title: String,
+    val cover: String,
+    val subtitle: String,
+    val progress: String,
+    val score: String,
+    val badge: String,
+)
+
+data class BiliSpaceTag(
+    val type: String,
+    val title: String,
+    val uri: String,
+)
+
+data class BiliSpaceLive(
+    val roomId: Long,
+    val roomStatus: Int,
+    val liveStatus: Int,
+    val title: String,
+    val cover: String,
+    val online: Int,
+)
+
+data class BiliSpaceTabItem(
+    val title: String,
+    val param: String,
+    val seasonId: Long = 0L,
+    val seriesId: Long = 0L,
+)
+
+data class BiliSpaceTab(
+    val title: String,
+    val param: String,
+    val items: List<BiliSpaceTabItem> = emptyList(),
+)
+
+data class BiliSpaceInfo(
+    val card: BiliUpCard,
+    val pendant: String = "",
+    val vipStatus: Int = 0,
+    val vipType: Int = 0,
+    val vipLabel: String = "",
+    val silence: Int = 0,
+    val relation: Int = 0,
+    val topImage: String = "",
+    val nightTopImage: String = "",
+    val live: BiliSpaceLive? = null,
+    val spaceTags: List<BiliSpaceTag> = emptyList(),
+    val chargeFaces: List<String> = emptyList(),
+    val guardFaces: List<String> = emptyList(),
+    val followUpNames: List<String> = emptyList(),
+    val followUpFaces: List<String> = emptyList(),
+    val followUpTotal: Int = 0,
+    val prInfoContent: String = "",
+    val prInfoUrl: String = "",
+    val prInfoIcon: String = "",
+    val prInfoBg: String = "",
+    val prInfoBgNight: String = "",
+    val prInfoText: String = "",
+    val prInfoTextNight: String = "",
+    val tabs: List<BiliSpaceTab> = emptyList(),
+    val defaultTab: String = "",
+    val hasSeasonOrSeries: Boolean = false,
+    val homeArchivesCount: Int = 0,
+    val homeArchives: List<BiliFavItem> = emptyList(),
+    val homeFavFolders: List<BiliFavFolder> = emptyList(),
 )
 
 /**
@@ -1298,19 +1373,24 @@ class BiliClient {
         }
     }
 
-    suspend fun searchVideos(keyword: String, page: Int, pageSize: Int = 30): Pair<List<BiliFavItem>, Boolean> =
+    suspend fun searchVideos(
+        keyword: String,
+        page: Int,
+        pageSize: Int = 30,
+        mid: Long? = null,
+    ): Pair<List<BiliFavItem>, Boolean> =
         withContext(Dispatchers.IO) {
-            val data = getJsonWbi(
-                SEARCH_TYPE_URL,
-                mapOf(
-                    "search_type" to "video",
-                    "keyword" to keyword,
-                    "order" to "totalrank",
-                    "duration" to "0",
-                    "tids" to "0",
-                    "page" to page.toString(),
-                ),
-            ).requireData("search/type")
+            val params = mutableMapOf(
+                "search_type" to "video",
+                "keyword" to keyword,
+                "order" to "totalrank",
+                "duration" to "0",
+                "tids" to "0",
+                "page" to page.toString(),
+            )
+            if (mid != null && mid > 0L) params["mid"] = mid.toString()
+            val data = getJsonWbi(SEARCH_TYPE_URL, params)
+                .requireData("search/type")
             val arr = data.optJSONArray("result") ?: JSONArray()
             val items = (0 until arr.length()).mapNotNull { i ->
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
@@ -1328,6 +1408,7 @@ class BiliClient {
                     playCount = o.optLong("play", o.optLong("view", 0L)),
                     publishTimeText = o.optString("pubdate_text"),
                     pubTs = o.optLong("pubdate", 0L),
+                    danmakuCount = o.optLong("video_review", 0L),
                 )
             }
             val numPages = data.optInt("numPages", 1)
@@ -1478,13 +1559,23 @@ class BiliClient {
      * 传上一页最后一条的 aid（条目里的 `param`），首页传空串。
      * 返回的条目复用 [BiliFavItem]，`upper*` 一律填这位 UP 主自己。
      */
-    suspend fun upVideos(mid: Long, cursor: String = "", pageSize: Int = 20): BiliUpPage =
+    suspend fun upVideos(
+        mid: Long,
+        cursor: String = "",
+        pageSize: Int = 20,
+        order: String = "pubdate",
+        next: Int = 0,
+        keyword: String = "",
+        page: Int? = null,
+        path: String = SPACE_ARCHIVE_CURSOR_URL,
+    ): BiliUpPage =
         withContext(Dispatchers.IO) {
             val params = mutableMapOf(
                 "vmid" to mid.toString(),
                 "ps" to pageSize.toString(),
                 "qn" to "80",
-                "order" to "pubdate",
+                "order" to order,
+                "sort" to "desc",
                 "mobi_app" to "android",
                 "platform" to "android",
                 "channel" to "master",
@@ -1495,13 +1586,17 @@ class BiliClient {
                 "statistics" to APP_STATISTICS,
             )
             if (cursor.isNotBlank()) params["aid"] = cursor
-            val data = getJsonApp(SPACE_ARCHIVE_CURSOR_URL, params)
+            if (next > 0) params["next"] = next.toString()
+            if (keyword.isNotBlank()) params["keyword"] = keyword
+            if (page != null) params["pn"] = page.toString()
+            val data = getJsonApp(path, params)
                 .requireData("space/archive/cursor")
 
             val arr = data.optJSONArray("item") ?: JSONArray()
             val items = (0 until arr.length()).mapNotNull { i ->
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
                 val bvid = o.optString("bvid").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val stat = o.optJSONObject("stat")
                 BiliFavItem(
                     type = 2,
                     id = o.optLong("param", o.optLong("aid")),
@@ -1511,18 +1606,282 @@ class BiliClient {
                     durationSec = o.optInt("duration").coerceAtLeast(0),
                     upperName = o.optString("author"),
                     upperMid = mid,
-                    playCount = o.optLong("play", o.optJSONObject("stat")?.optLong("view", 0L) ?: 0L),
+                    playCount = o.optLong("play", stat?.optLong("view", 0L) ?: 0L),
                     publishTimeText = o.optString("publish_time_text"),
                     pubTs = o.optLong("ctime", o.optLong("pubdate", o.optLong("pubtime", 0L))),
+                    danmakuCount = if (!o.isNull("danmaku") && o.has("danmaku")) {
+                        o.optLong("danmaku")
+                    } else {
+                        stat?.optLong("danmaku", o.optLong("video_review", 0L)) ?: o.optLong("video_review", 0L)
+                    },
+                    firstCid = o.optLong("first_cid", 0L),
+                    badgeText = o.optJSONArray("badges")?.optJSONObject(0)?.optString("text").orEmpty(),
                 )
             }
             val nextCursor = items.lastOrNull()?.id?.takeIf { it > 0L }?.toString().orEmpty()
+            val nextOffset = data.optInt("next", 0)
             BiliUpPage(
                 items = items,
-                hasMore = data.optBoolean("has_next", false) && nextCursor.isNotBlank(),
+                hasMore = (data.optBoolean("has_next", false) || nextOffset != 0) && items.isNotEmpty(),
                 nextCursor = nextCursor,
+                nextOffset = nextOffset,
+                totalCount = data.optInt("count", 0),
             )
         }
+
+    suspend fun upChargingVideos(mid: Long, page: Int, order: String = "pubdate"): BiliUpPage {
+        return upVideos(
+            mid = mid,
+            pageSize = 20,
+            order = order,
+            page = page,
+            path = "https://app.bilibili.com/x/v2/space/archive/charging",
+        )
+    }
+
+    suspend fun spaceBangumiList(mid: Long, page: Int = 1, pageSize: Int = 15): Pair<List<BiliSpaceBangumiItem>, Int> =
+        withContext(Dispatchers.IO) {
+            val root = getJson(
+                "https://api.bilibili.com/x/space/bangumi/follow/list",
+                mapOf(
+                    "type" to "1",
+                    "vmid" to mid.toString(),
+                    "pn" to page.toString(),
+                    "ps" to pageSize.toString(),
+                ),
+            )
+            val code = root.optInt("code", -1)
+            if (code != 0) {
+                throw BiliException(root.optString("message").ifBlank { "code=$code" })
+            }
+            val data = root.optJSONObject("data") ?: JSONObject()
+            val arr = data.optJSONArray("list") ?: JSONArray()
+            val items = (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val title = o.optString("title")
+                if (title.isBlank()) return@mapNotNull null
+                val scoreNum = o.optJSONObject("rating")?.optDouble("score", 0.0) ?: 0.0
+                BiliSpaceBangumiItem(
+                    seasonId = o.optLong("season_id", 0L),
+                    title = title,
+                    cover = httpsUrl(o.optString("cover")),
+                    subtitle = o.optString("subtitle"),
+                    progress = o.optString("progress"),
+                    score = if (scoreNum > 0.0) String.format(java.util.Locale.US, "%.1f", scoreNum) else "",
+                    badge = o.optString("badge"),
+                )
+            }
+            val total = data.optInt("total", items.size)
+            items to total
+        }
+
+    suspend fun upSpace(mid: Long): BiliSpaceInfo = withContext(Dispatchers.IO) {
+        val data = getJsonApp(
+            SPACE_URL,
+            mapOf(
+                "build" to APP_BUILD,
+                "version" to APP_VERSION,
+                "c_locale" to "zh_CN",
+                "channel" to "master",
+                "mobi_app" to "android",
+                "platform" to "android",
+                "s_locale" to "zh_CN",
+                "statistics" to APP_STATISTICS,
+                "vmid" to mid.toString(),
+            ),
+        ).requireData("space")
+        parseSpaceInfo(mid, data)
+    }
+
+    private fun parseSpaceInfo(mid: Long, data: JSONObject): BiliSpaceInfo {
+        val cardObj = data.optJSONObject("card") ?: throw BiliException("缺少 card")
+        val baseCard = parseSpaceCard(mid, data)
+        val vip = cardObj.optJSONObject("vip") ?: JSONObject()
+        val vipType = vip.optInt("vipType", vip.optInt("type", 0))
+        val vipStatus = vip.optInt("vipStatus", vip.optInt("status", if (vipType > 0) 1 else 0))
+        val vipLabel = vip.optJSONObject("label")?.optString("text").orEmpty()
+        val relationObj = cardObj.optJSONObject("relation")
+        val relSpecial = data.optInt("relSpecial", 0)
+        val relationRaw = data.optInt("relation", 0)
+        val relation = when (relationRaw) {
+            -1 -> 128
+            -999 -> if (data.optInt("guest_relation", 0) == -1) -1 else 0
+            else -> if (relationObj?.optInt("is_follow", 0) == 1) {
+                if (relSpecial == 1) -10 else relationObj.optInt("status", 2)
+            } else {
+                relationRaw
+            }
+        }
+
+        val tags = mutableListOf<BiliSpaceTag>()
+        cardObj.optJSONArray("space_tag")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val t = arr.optJSONObject(i) ?: continue
+                val title = t.optString("title").ifBlank { t.optString("text") }
+                if (title.isNotBlank()) {
+                    tags += BiliSpaceTag(
+                        type = t.optString("type"),
+                        title = title,
+                        uri = t.optString("uri"),
+                    )
+                }
+            }
+        }
+        val location = tags.firstOrNull { it.type == "location" }?.title
+            ?.removePrefix("IP属地")
+            ?.trim()
+            .orEmpty()
+            .ifBlank { baseCard.ipLocation }
+
+        val images = data.optJSONObject("images")
+        val liveObj = data.optJSONObject("live")
+        val live = if (liveObj != null && liveObj.optLong("roomid", 0L) > 0L) {
+            BiliSpaceLive(
+                roomId = liveObj.optLong("roomid"),
+                roomStatus = liveObj.optInt("roomStatus", liveObj.optInt("room_status", 1)),
+                liveStatus = liveObj.optInt("liveStatus", liveObj.optInt("live_status", 0)),
+                title = liveObj.optString("title"),
+                cover = httpsUrl(liveObj.optString("cover")),
+                online = liveObj.optInt("online", 0),
+            )
+        } else {
+            null
+        }
+
+        val tabs = mutableListOf<BiliSpaceTab>()
+        data.optJSONArray("tab2")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val t = arr.optJSONObject(i) ?: continue
+                val param = t.optString("param")
+                if (param.isBlank()) continue
+                val subItems = mutableListOf<BiliSpaceTabItem>()
+                t.optJSONArray("items")?.let { ia ->
+                    for (j in 0 until ia.length()) {
+                        val it = ia.optJSONObject(j) ?: continue
+                        subItems += BiliSpaceTabItem(
+                            title = it.optString("title"),
+                            param = it.optString("param"),
+                            seasonId = it.optLong("season_id", 0L),
+                            seriesId = it.optLong("series_id", 0L),
+                        )
+                    }
+                }
+                tabs += BiliSpaceTab(
+                    title = t.optString("title"),
+                    param = param,
+                    items = subItems,
+                )
+            }
+        }
+
+        fun parseItemArray(container: JSONObject?): List<BiliFavItem> {
+            val arr = container?.optJSONArray("item") ?: return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val bvid = o.optString("bvid").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val stat = o.optJSONObject("stat")
+                BiliFavItem(
+                    type = 2,
+                    id = o.optLong("param", o.optLong("aid", o.optLong("id", 0L))),
+                    bvid = bvid,
+                    title = o.optString("title"),
+                    cover = httpsUrl(o.optString("cover")),
+                    durationSec = o.optInt("duration", 0).coerceAtLeast(0),
+                    upperName = o.optString("author").ifBlank { baseCard.name },
+                    upperMid = mid,
+                    playCount = o.optLong("play", stat?.optLong("view", 0L) ?: 0L),
+                    publishTimeText = o.optString("publish_time_text"),
+                    pubTs = o.optLong("ctime", o.optLong("pubdate", 0L)),
+                    danmakuCount = o.optLong("video_review", stat?.optLong("danmaku", 0L) ?: 0L),
+                    firstCid = o.optLong("first_cid", 0L),
+                    badgeText = o.optJSONArray("badges")?.optJSONObject(0)?.optString("text").orEmpty(),
+                )
+            }
+        }
+
+        val favArr = data.optJSONObject("favourite2")?.optJSONArray("item")
+        val favFolders = mutableListOf<BiliFavFolder>()
+        if (favArr != null) {
+            for (i in 0 until favArr.length()) {
+                val f = favArr.optJSONObject(i) ?: continue
+                val mediaId = f.optLong("media_id", f.optLong("id", 0L))
+                if (mediaId <= 0L) continue
+                favFolders += BiliFavFolder(
+                    mediaId = mediaId,
+                    fid = f.optLong("fid", 0L),
+                    mid = f.optLong("mid", mid),
+                    title = f.optString("title"),
+                    cover = httpsUrl(f.optString("cover")),
+                    intro = f.optString("intro"),
+                    count = f.optInt("count", f.optInt("media_count", 0)),
+                    attr = f.optInt("attr", 0),
+                )
+            }
+        }
+
+        val elecList = data.optJSONObject("elec")?.optJSONArray("list")
+        val chargeFaces = mutableListOf<String>()
+        if (elecList != null) {
+            for (i in 0 until minOf(elecList.length(), 3)) {
+                val face = elecList.optJSONObject(i)?.optString("avatar")
+                    ?: elecList.optJSONObject(i)?.optString("face") ?: ""
+                if (face.isNotBlank()) chargeFaces += httpsUrl(face)
+            }
+        }
+
+        val followUpper = cardObj.optJSONObject("followings_followed_upper")
+        val followNames = mutableListOf<String>()
+        val followFaces = mutableListOf<String>()
+        var followTotal = 0
+        followUpper?.optJSONArray("items")?.let { arr ->
+            followTotal = arr.length()
+            for (i in 0 until minOf(arr.length(), 3)) {
+                val it = arr.optJSONObject(i) ?: continue
+                followNames += it.optString("name")
+                it.optString("face").takeIf { f -> f.isNotBlank() }?.let { f -> followFaces += httpsUrl(f) }
+            }
+        }
+
+        val ugcCount = data.optJSONObject("ugc_season")?.optInt("count", 0) ?: 0
+        val seriesCount = data.optJSONObject("series")?.optJSONArray("item")?.length() ?: 0
+        val archiveObj = data.optJSONObject("archive")
+
+        val prInfo = cardObj.optJSONObject("pr_info")
+        return BiliSpaceInfo(
+            card = baseCard.copy(
+                ipLocation = location,
+                chargingCount = data.optJSONObject("elec")?.optLong("total", baseCard.chargingCount)
+                    ?: baseCard.chargingCount,
+            ),
+            pendant = httpsUrl(cardObj.optJSONObject("pendant")?.optString("image").orEmpty()),
+            vipStatus = vipStatus,
+            vipType = vipType,
+            vipLabel = vipLabel,
+            silence = cardObj.optInt("silence", 0),
+            relation = relation,
+            topImage = httpsUrl(images?.optString("imgUrl").orEmpty()),
+            nightTopImage = httpsUrl(images?.optString("night_imgurl").orEmpty()),
+            live = live,
+            spaceTags = tags,
+            chargeFaces = chargeFaces,
+            followUpNames = followNames,
+            followUpFaces = followFaces,
+            followUpTotal = followTotal,
+            prInfoContent = prInfo?.optString("content").orEmpty(),
+            prInfoUrl = prInfo?.optString("url").orEmpty(),
+            prInfoIcon = httpsUrl(prInfo?.optString("icon").orEmpty()),
+            prInfoBg = prInfo?.optString("bg_color", "#E7E7E7") ?: "#E7E7E7",
+            prInfoBgNight = prInfo?.optString("bg_color_night", "#2A2A2A") ?: "#2A2A2A",
+            prInfoText = prInfo?.optString("text_color", "#666666") ?: "#666666",
+            prInfoTextNight = prInfo?.optString("text_color_night", "#A0A0A0") ?: "#A0A0A0",
+            tabs = tabs,
+            defaultTab = data.optString("default_tab"),
+            hasSeasonOrSeries = ugcCount > 0 || seriesCount > 0,
+            homeArchivesCount = archiveObj?.optInt("count", 0) ?: 0,
+            homeArchives = parseItemArray(archiveObj),
+            homeFavFolders = favFolders,
+        )
+    }
 
     // ---------- UP 主资料卡 ----------
 

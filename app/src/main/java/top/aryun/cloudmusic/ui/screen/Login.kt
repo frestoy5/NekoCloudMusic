@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,10 +85,13 @@ import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.core.model.QrStatus
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.ManualRefreshIndicator
 import top.aryun.cloudmusic.ui.components.PageLoader
 import top.aryun.cloudmusic.ui.components.RefreshPage
+import top.aryun.cloudmusic.ui.components.SegmentedGroup
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.components.WaveProgress
 import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 import top.aryun.cloudmusic.youtube.auth.YouTubeAuthBundle
@@ -106,35 +110,30 @@ import top.aryun.cloudmusic.youtube.auth.parseYouTubeAuthBundleFromRaw
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(nav: NavController, method: String = Routes.LOGIN_NETEASE_WEB) {
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Text(
-                    when (method) {
-                        Routes.LOGIN_NETEASE_CAPTCHA -> stringResource(R.string.lgn_title_captcha)
-                        Routes.LOGIN_NETEASE_WEB -> stringResource(R.string.lgn_title_netease)
-                        Routes.LOGIN_KUGOU_QR -> stringResource(R.string.lgn_title_kugou)
-                        Routes.LOGIN_BILIBILI_QR -> stringResource(R.string.lgn_title_bili)
-                        Routes.LOGIN_YOUTUBE_WEB -> stringResource(R.string.lgn_title_youtube)
-                        else -> stringResource(R.string.lgn_title_qr)
-                    },
-                    fontWeight = FontWeight.Bold,
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = { nav.popBackStack() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.lgn_back))
-                }
-            },
-        )
-
-        when (method) {
-            Routes.LOGIN_NETEASE_WEB -> NeteaseWebLoginContent(nav)
-            Routes.LOGIN_NETEASE_CAPTCHA -> NeteaseCaptchaLoginContent(onDone = { nav.popBackStack() })
-            Routes.LOGIN_KUGOU_QR -> KugouQrLoginContent(onDone = { nav.popBackStack() })
-            Routes.LOGIN_BILIBILI_QR -> BiliQrLoginContent(onDone = { nav.popBackStack() })
-            Routes.LOGIN_YOUTUBE_WEB -> YouTubeLoginContent(nav)
-            else -> NeteaseQrLoginContent(onDone = { nav.popBackStack() })
+    ExpressivePageScaffold(
+        title = when (method) {
+            Routes.LOGIN_NETEASE_CAPTCHA -> stringResource(R.string.lgn_title_captcha)
+            Routes.LOGIN_NETEASE_WEB -> stringResource(R.string.lgn_title_netease)
+            Routes.LOGIN_KUGOU_QR -> stringResource(R.string.lgn_title_kugou)
+            Routes.LOGIN_BILIBILI_QR -> stringResource(R.string.lgn_title_bili)
+            Routes.LOGIN_YOUTUBE_WEB -> stringResource(R.string.lgn_title_youtube)
+            else -> stringResource(R.string.lgn_title_qr)
+        },
+        onBack = { nav.popBackStack() },
+    ) { scaffoldPadding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(scaffoldPadding),
+        ) {
+            when (method) {
+                Routes.LOGIN_NETEASE_WEB -> NeteaseWebLoginContent(nav)
+                Routes.LOGIN_NETEASE_CAPTCHA -> NeteaseCaptchaLoginContent(onDone = { nav.popBackStack() })
+                Routes.LOGIN_KUGOU_QR -> KugouQrLoginContent(onDone = { nav.popBackStack() })
+                Routes.LOGIN_BILIBILI_QR -> BiliQrLoginContent(onDone = { nav.popBackStack() })
+                Routes.LOGIN_YOUTUBE_WEB -> YouTubeLoginContent(nav)
+                else -> NeteaseQrLoginContent(onDone = { nav.popBackStack() })
+            }
         }
     }
 }
@@ -172,63 +171,67 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
         Source.MIGU -> stringResource(R.string.lgn_title_migu)
         Source.LOCAL -> stringResource(R.string.lgn_sign_in)
     }
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(title, fontWeight = FontWeight.Bold, maxLines = 1) },
-            navigationIcon = {
-                IconButton(onClick = { nav.popBackStack() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.lgn_back))
-                }
-            },
-        )
-        if (tabs.isNotEmpty()) {
-            TabRow(selectedTabIndex = tab.coerceIn(0, tabs.lastIndex)) {
-                tabs.forEachIndexed { index, item ->
-                    Tab(
-                        selected = tab == index,
-                        onClick = { tab = index },
-                        text = {
-                            Text(
-                                stringResource(
-                                    when (item) {
-                                        LoginTab.PHONE -> R.string.lgn_tab_phone
-                                        LoginTab.QR -> R.string.lgn_tab_qr
-                                        LoginTab.WEB -> R.string.lgn_tab_web
-                                    },
-                                ),
-                                maxLines = 1,
-                            )
-                        },
-                    )
+    ExpressivePageScaffold(
+        title = title,
+        onBack = { nav.popBackStack() },
+    ) { scaffoldPadding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(scaffoldPadding),
+        ) {
+            if (tabs.isNotEmpty()) {
+                TabRow(
+                    selectedTabIndex = tab.coerceIn(0, tabs.lastIndex),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
+                    tabs.forEachIndexed { index, item ->
+                        Tab(
+                            selected = tab == index,
+                            onClick = { tab = index },
+                            text = {
+                                Text(
+                                    stringResource(
+                                        when (item) {
+                                            LoginTab.PHONE -> R.string.lgn_tab_phone
+                                            LoginTab.QR -> R.string.lgn_tab_qr
+                                            LoginTab.WEB -> R.string.lgn_tab_web
+                                        },
+                                    ),
+                                    maxLines = 1,
+                                )
+                            },
+                        )
+                    }
                 }
             }
-        }
-        Box(Modifier.weight(1f)) {
-            when (tabs.getOrNull(tab) ?: LoginTab.WEB) {
-                LoginTab.PHONE -> when (source) {
-                    Source.NETEASE -> NeteaseCaptchaLoginContent(onDone = { nav.popBackStack() })
-                    Source.KUGOU -> KugouPhoneLoginContent(onDone = { nav.popBackStack() })
-                    // B 站的「手机号」入口走网页，页面内可扫码或验证码
-                    Source.BILIBILI -> BiliWebLoginContent(nav)
-                    else -> Unit
-                }
+            Box(Modifier.weight(1f)) {
+                when (tabs.getOrNull(tab) ?: LoginTab.WEB) {
+                    LoginTab.PHONE -> when (source) {
+                        Source.NETEASE -> NeteaseCaptchaLoginContent(onDone = { nav.popBackStack() })
+                        Source.KUGOU -> KugouPhoneLoginContent(onDone = { nav.popBackStack() })
+                        // B 站的「手机号」入口走网页，页面内可扫码或验证码
+                        Source.BILIBILI -> BiliWebLoginContent(nav)
+                        else -> Unit
+                    }
 
-                LoginTab.QR -> when (source) {
-                    Source.NETEASE -> NeteaseQrLoginContent(onDone = { nav.popBackStack() })
-                    Source.KUGOU -> KugouQrLoginContent(onDone = { nav.popBackStack() })
-                    Source.BILIBILI -> BiliQrLoginContent(onDone = { nav.popBackStack() })
-                    else -> Unit
-                }
+                    LoginTab.QR -> when (source) {
+                        Source.NETEASE -> NeteaseQrLoginContent(onDone = { nav.popBackStack() })
+                        Source.KUGOU -> KugouQrLoginContent(onDone = { nav.popBackStack() })
+                        Source.BILIBILI -> BiliQrLoginContent(onDone = { nav.popBackStack() })
+                        else -> Unit
+                    }
 
-                LoginTab.WEB -> when (source) {
-                    Source.NETEASE -> NeteaseWebLoginContent(nav)
-                    Source.KUGOU -> KugouWebLoginContent(nav)
-                    Source.BILIBILI -> BiliWebLoginContent(nav)
-                    Source.YOUTUBE -> YouTubeLoginContent(nav)
-                    Source.QQ -> QQWebLoginContent(nav)
-                    Source.KUWO -> KuwoWebLoginContent(nav)
-                    Source.MIGU -> MiguWebLoginContent(nav)
-                    Source.LOCAL -> Unit
+                    LoginTab.WEB -> when (source) {
+                        Source.NETEASE -> NeteaseWebLoginContent(nav)
+                        Source.KUGOU -> KugouWebLoginContent(nav)
+                        Source.BILIBILI -> BiliWebLoginContent(nav)
+                        Source.YOUTUBE -> YouTubeLoginContent(nav)
+                        Source.QQ -> QQWebLoginContent(nav)
+                        Source.KUWO -> KuwoWebLoginContent(nav)
+                        Source.MIGU -> MiguWebLoginContent(nav)
+                        Source.LOCAL -> Unit
+                    }
                 }
             }
         }
@@ -942,61 +945,62 @@ private fun NeteaseCaptchaLoginContent(onDone: () -> Unit) {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(top = 8.dp, bottom = 48.dp),
     ) {
-        Text(stringResource(R.string.lgn_phone_title), style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(
-            value = mobile,
-            onValueChange = { if (it.length <= 11) mobile = it.filter { c -> c.isDigit() } },
-            label = { Text(stringResource(R.string.lgn_phone_hint)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = code,
-                onValueChange = { if (it.length <= 8) code = it.filter { c -> c.isDigit() } },
-                label = { Text(stringResource(R.string.lgn_code_hint)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(10.dp))
-            OutlinedButton(
-                onClick = {
-                    if (mobile.length != 11) {
-                        tip = context.getString(R.string.lgn_phone_invalid)
-                        return@OutlinedButton
-                    }
-                    sending = true
-                    scope.launch {
-                        NeteaseApi.sendCaptcha(mobile)
-                            .onSuccess { tip = it; countdown = 60 }
-                            .onFailure { tip = it.message ?: context.getString(R.string.lgn_send_fail) }
-                        sending = false
-                    }
-                },
-                enabled = countdown == 0 && !sending,
-            ) {
-                Text(
-                    if (countdown > 0) stringResource(R.string.lgn_send_countdown, countdown)
-                    else if (sending) stringResource(R.string.lgn_sending)
-                    else stringResource(R.string.lgn_get_code),
-                )
-            }
-        }
+        SegmentedGroup(title = stringResource(R.string.lgn_phone_title)) {
+            item(key = "captchaForm") {
+                SettingBlockItem(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(
+                            value = mobile,
+                            onValueChange = { if (it.length <= 11) mobile = it.filter { c -> c.isDigit() } },
+                            label = { Text(stringResource(R.string.lgn_phone_hint)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = code,
+                                onValueChange = { if (it.length <= 8) code = it.filter { c -> c.isDigit() } },
+                                label = { Text(stringResource(R.string.lgn_code_hint)) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    if (mobile.length != 11) {
+                                        tip = context.getString(R.string.lgn_phone_invalid)
+                                        return@OutlinedButton
+                                    }
+                                    sending = true
+                                    scope.launch {
+                                        NeteaseApi.sendCaptcha(mobile)
+                                            .onSuccess { tip = it; countdown = 60 }
+                                            .onFailure { tip = it.message ?: context.getString(R.string.lgn_send_fail) }
+                                        sending = false
+                                    }
+                                },
+                                enabled = countdown == 0 && !sending,
+                            ) {
+                                Text(
+                                    if (countdown > 0) stringResource(R.string.lgn_send_countdown, countdown)
+                                    else if (sending) stringResource(R.string.lgn_sending)
+                                    else stringResource(R.string.lgn_get_code),
+                                )
+                            }
+                }
 
-        tip?.let {
-            Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-        }
+                tip?.let {
+                    Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                }
 
-        Button(
-            onClick = {
-                if (mobile.length != 11) {
-                    tip = context.getString(R.string.lgn_phone_invalid)
-                    return@Button
+                Button(
+                    onClick = {
+                        if (mobile.length != 11) {
+                            tip = context.getString(R.string.lgn_phone_invalid)
+                            return@Button
                 }
                 if (code.length < 4) {
                     tip = context.getString(R.string.lgn_code_required)
@@ -1031,6 +1035,9 @@ private fun NeteaseCaptchaLoginContent(onDone: () -> Unit) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+                }
+            }
+        }
     }
 }
 
@@ -1059,59 +1066,60 @@ private fun KugouPhoneLoginContent(onDone: () -> Unit) {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(top = 8.dp, bottom = 48.dp),
     ) {
-        Text(stringResource(R.string.lgn_kugou_phone_title), style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(
-            value = mobile,
-            onValueChange = { if (it.length <= 11) mobile = it.filter { c -> c.isDigit() } },
-            label = { Text(stringResource(R.string.lgn_phone_hint)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = code,
-                onValueChange = { if (it.length <= 8) code = it.filter { c -> c.isDigit() } },
-                label = { Text(stringResource(R.string.lgn_code_hint)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(10.dp))
-            OutlinedButton(
-                onClick = {
-                    if (mobile.length != 11) {
-                        tip = context.getString(R.string.lgn_phone_invalid)
-                        return@OutlinedButton
-                    }
-                    sending = true
-                    scope.launch {
-                        KugouApi.sendLoginCode(mobile)
-                            .onSuccess { tip = it; countdown = 60 }
-                            .onFailure { tip = it.message ?: context.getString(R.string.lgn_send_fail) }
-                        sending = false
-                    }
-                },
-                enabled = countdown == 0 && !sending,
-            ) {
-                Text(
-                    if (countdown > 0) stringResource(R.string.lgn_send_countdown, countdown)
-                    else if (sending) stringResource(R.string.lgn_sending)
-                    else stringResource(R.string.lgn_get_code),
-                )
-            }
-        }
-        tip?.let {
-            Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-        }
-        Button(
-            onClick = {
-                if (mobile.length != 11) {
-                    tip = context.getString(R.string.lgn_phone_invalid)
-                    return@Button
+        SegmentedGroup(title = stringResource(R.string.lgn_kugou_phone_title)) {
+            item(key = "phoneForm") {
+                SettingBlockItem(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(
+                            value = mobile,
+                            onValueChange = { if (it.length <= 11) mobile = it.filter { c -> c.isDigit() } },
+                            label = { Text(stringResource(R.string.lgn_phone_hint)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = code,
+                                onValueChange = { if (it.length <= 8) code = it.filter { c -> c.isDigit() } },
+                                label = { Text(stringResource(R.string.lgn_code_hint)) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    if (mobile.length != 11) {
+                                        tip = context.getString(R.string.lgn_phone_invalid)
+                                        return@OutlinedButton
+                                    }
+                                    sending = true
+                                    scope.launch {
+                                        KugouApi.sendLoginCode(mobile)
+                                            .onSuccess { tip = it; countdown = 60 }
+                                            .onFailure { tip = it.message ?: context.getString(R.string.lgn_send_fail) }
+                                        sending = false
+                                    }
+                                },
+                                enabled = countdown == 0 && !sending,
+                            ) {
+                                Text(
+                                    if (countdown > 0) stringResource(R.string.lgn_send_countdown, countdown)
+                                    else if (sending) stringResource(R.string.lgn_sending)
+                                    else stringResource(R.string.lgn_get_code),
+                                )
+                            }
+                }
+                tip?.let {
+                    Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                }
+                Button(
+                    onClick = {
+                        if (mobile.length != 11) {
+                            tip = context.getString(R.string.lgn_phone_invalid)
+                            return@Button
                 }
                 if (code.length < 4) {
                     tip = context.getString(R.string.lgn_code_required)
@@ -1145,6 +1153,9 @@ private fun KugouPhoneLoginContent(onDone: () -> Unit) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+                }
+            }
+        }
     }
 }
 
@@ -1212,64 +1223,72 @@ private fun QrLoginContent(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(top = 8.dp, bottom = 48.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            androidx.compose.material3.Card(
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.size(240.dp),
-            ) {
-                when {
-                    refresh.refreshing && qrBitmap == null -> Spacer(Modifier.fillMaxSize())
-                    qrBitmap == null -> Column(
-                        Modifier.fillMaxSize().padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+            SegmentedGroup {
+                item(key = "qrCard") {
+                    SettingBlockItem(
+                        title = title,
+                        description = subtitle,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Text(
-                            stringResource(R.string.lgn_qr_render_fail),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        Column(
+                            Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            androidx.compose.material3.Card(
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.size(240.dp),
+                            ) {
+                                when {
+                                    refresh.refreshing && qrBitmap == null -> Spacer(Modifier.fillMaxSize())
+                                    qrBitmap == null -> Column(
+                                        Modifier.fillMaxSize().padding(16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center,
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.lgn_qr_render_fail),
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                        )
+                                    }
+
+                                    else -> androidx.compose.foundation.Image(
+                                        bitmap = qrBitmap!!.asImageBitmap(),
+                                        contentDescription = stringResource(R.string.lgn_qr_desc),
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.fillMaxSize().padding(12.dp),
+                                    )
+                                }
+                            }
+
+                            val statusText = when (val s = status) {
+                                is QrStatus.Waiting -> waitingText
+                                is QrStatus.Scanned -> scannedText
+                                is QrStatus.Failed -> s.reason
+                                is QrStatus.Success -> stringResource(R.string.lgn_login_success)
+                            }
+                            Text(
+                                statusText,
+                                color = when (status) {
+                                    is QrStatus.Failed -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.primary
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+
+                            if (status is QrStatus.Failed) {
+                                OutlinedButton(onClick = refresh::refresh) {
+                                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(R.string.lgn_qr_refresh))
+                                }
+                            }
+                        }
                     }
-
-                    else -> androidx.compose.foundation.Image(
-                        bitmap = qrBitmap!!.asImageBitmap(),
-                        contentDescription = stringResource(R.string.lgn_qr_desc),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize().padding(12.dp),
-                    )
-                }
-            }
-
-            val statusText = when (val s = status) {
-                is QrStatus.Waiting -> waitingText
-                is QrStatus.Scanned -> scannedText
-                is QrStatus.Failed -> s.reason
-                is QrStatus.Success -> stringResource(R.string.lgn_login_success)
-            }
-            Text(
-                statusText,
-                color = when (status) {
-                    is QrStatus.Failed -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.primary
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-
-            if (status is QrStatus.Failed) {
-                OutlinedButton(onClick = refresh::refresh) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.lgn_qr_refresh))
                 }
             }
         }

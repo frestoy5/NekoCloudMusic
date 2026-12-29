@@ -1,5 +1,6 @@
 package top.aryun.cloudmusic.ui.screen
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,14 +13,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,7 +41,10 @@ import top.aryun.cloudmusic.core.model.Album
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.player.PlayerController
+import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.RefreshList
+import top.aryun.cloudmusic.ui.components.SegmentedGroup
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.components.SongRow
 import top.aryun.cloudmusic.core.cache.rememberPageCache
 import top.aryun.cloudmusic.ui.components.rememberPageRefresh
@@ -75,74 +77,79 @@ fun AlbumScreen(nav: NavController, id: String) {
         scope.launch { PlayerController.playQueue(context, songs, index) }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(album?.name ?: stringResource(R.string.alb_fallback_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = {
-                IconButton(onClick = { nav.popBackStack() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.alb_back))
+    ExpressivePageScaffold(
+        title = album?.name ?: stringResource(R.string.alb_fallback_title),
+        onBack = { nav.popBackStack() },
+        actions = {
+            if (songs.isNotEmpty()) {
+                IconButton(onClick = { play(0) }) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.alb_play_all))
                 }
-            },
-            actions = {
-                if (songs.isNotEmpty()) {
-                    IconButton(onClick = { play(0) }) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.alb_play_all))
-                    }
-                }
-            },
-        )
-
+            }
+        },
+    ) { scaffoldPadding ->
         RefreshList(
             refresh = refresh,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 90.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = scaffoldPadding.calculateTopPadding()),
+            contentPadding = PaddingValues(bottom = 160.dp),
         ) {
             album?.let { d ->
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AsyncImage(
-                            model = d.cover,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(110.dp)
-                                .clip(RoundedCornerShape(12.dp)),
-                        )
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                d.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Spacer(Modifier.size(4.dp))
-                            if (d.artist.isNotBlank()) {
-                                Text(
-                                    d.artist,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                item(key = "albumInfo") {
+                    SegmentedGroup {
+                        item(key = "card") {
+                            SettingBlockItem(
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    AsyncImage(
+                                        model = d.cover,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(110.dp)
+                                            .clip(RoundedCornerShape(12.dp)),
+                                    )
+                                    Spacer(Modifier.width(14.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            d.name,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Spacer(Modifier.size(4.dp))
+                                        if (d.artist.isNotBlank()) {
+                                            Text(
+                                                d.artist,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        Text(
+                                            buildString {
+                                                if (d.publishDate.isNotEmpty()) append(d.publishDate)
+                                                append(" · ")
+                                                append(stringResource(R.string.alb_count_unit, songs.size))
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
                             }
-                            Text(
-                                buildString {
-                                    if (d.publishDate.isNotEmpty()) append(d.publishDate)
-                                    append(" · ")
-                                    append(stringResource(R.string.alb_count_unit, songs.size))
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
                         }
                     }
                 }
             }
             error?.let { msg ->
-                item { Text(msg, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error) }
+                item(key = "error") { Text(msg, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error) }
             }
             itemsIndexed(songs, key = { i, s -> "$i:${s.id}" }) { i, song ->
                 SongRow(
@@ -151,6 +158,7 @@ fun AlbumScreen(nav: NavController, id: String) {
                     count = songs.size,
                     onClick = { play(i) },
                     playing = playState.current?.id == song.id,
+                    expressive = true,
                 )
             }
         }

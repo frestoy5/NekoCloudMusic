@@ -1,6 +1,5 @@
 package top.aryun.cloudmusic.ui.screen
 
-import top.aryun.cloudmusic.ui.components.PinnedHeaderColumn
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -10,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,9 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -74,8 +71,11 @@ import top.aryun.cloudmusic.listentogether.validation.validateListenTogetherRoom
 import top.aryun.cloudmusic.listentogether.validation.validateListenTogetherRoomId
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.ExpressiveSettingsScaffold
 import top.aryun.cloudmusic.ui.components.InlineLoader
-import top.aryun.cloudmusic.ui.components.StateTip
+import top.aryun.cloudmusic.ui.components.SegmentedGroup
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
+import top.aryun.cloudmusic.ui.components.SettingSwitchWidget
 import top.aryun.cloudmusic.util.AppLocale
 
 /**
@@ -123,58 +123,36 @@ fun ListenTogetherScreen(nav: NavController) {
         }
     }
 
-    PinnedHeaderColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            // 全站根页面统一避让状态栏；本页没有底栏/迷你播放条，只需处理导航栏与键盘
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp)
-            .imePadding()
-            .navigationBarsPadding(),
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = { nav.popBackStack() }) {
-                    Icon(
-                        Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = stringResource(R.string.lt_back),
-                        tint = textColor,
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.lt_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = textColor,
-                    modifier = Modifier.weight(1f),
-                )
-                if (busy) {
-                    InlineLoader(modifier = Modifier.width(22.dp).height(22.dp))
-                }
-                TextButton(onClick = { nav.navigate(Routes.LISTEN_TOGETHER_DEBUG) }) {
-                    Text(stringResource(R.string.lt_debug), color = MaterialTheme.colorScheme.primary)
-                }
+    ExpressiveSettingsScaffold(
+        title = stringResource(R.string.lt_title),
+        onBack = { nav.popBackStack() },
+        modifier = Modifier.imePadding(),
+        bottomSpacing = 56.dp,
+        actions = {
+            if (busy) {
+                InlineLoader(modifier = Modifier.width(22.dp).height(22.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            TextButton(onClick = { nav.navigate(Routes.LISTEN_TOGETHER_DEBUG) }) {
+                Text(stringResource(R.string.lt_debug), color = MaterialTheme.colorScheme.primary)
             }
         },
     ) {
         if (tip.isNotBlank()) {
-            Box(
+            androidx.compose.material3.Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp))
-                    .padding(12.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Text(
                     tip,
-                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             }
-            Spacer(Modifier.height(10.dp))
         }
 
         if (inRoom) {
@@ -260,93 +238,93 @@ fun ListenTogetherScreen(nav: NavController) {
             )
         }
 
-        HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-
-        SectionTitle(stringResource(R.string.lt_server), textColor)
-        Text(
-            text = if (workerBaseUrl.isBlank()) stringResource(R.string.lt_server_default, DEFAULT_LISTEN_TOGETHER_BASE_URL)
-            else stringResource(R.string.lt_server_custom, workerBaseUrl),
-            style = MaterialTheme.typography.bodySmall,
-            color = subColor,
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = serverInput,
-            onValueChange = { serverInput = it },
-            label = { Text(stringResource(R.string.lt_server_url_label)) },
-            placeholder = { Text(DEFAULT_LISTEN_TOGETHER_BASE_URL) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(
-                onClick = {
-                    runBusy {
-                        val target = serverInput.trim().ifBlank { DEFAULT_LISTEN_TOGETHER_BASE_URL }
-                        val result = AppGraph.listenTogetherApi.testServerAvailability(target)
-                        result.message
-                    }
-                },
-            ) { Text(stringResource(R.string.lt_test_server)) }
-            Button(
-                onClick = {
-                    prefs.setWorkerBaseUrlInput(serverInput.trim())
-                    prefs.setWorkerBaseUrl(serverInput.trim())
-                    tip = if (serverInput.isBlank()) context.getString(R.string.lt_server_reset)
-                    else context.getString(R.string.lt_server_saved)
-                },
-            ) { Text(stringResource(R.string.lt_save)) }
-        }
-
-        HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-
-        SectionTitle(stringResource(R.string.lt_identity), textColor)
-        OutlinedTextField(
-            value = nicknameInput,
-            onValueChange = { nicknameInput = it },
-            label = { Text(stringResource(R.string.lt_nickname)) },
-            singleLine = true,
-            isError = nicknameInput.isNotBlank() && validateListenTogetherNickname(nicknameInput) != null,
-            supportingText = {
-                validateListenTogetherNickname(nicknameInput)?.let {
-                    Text(it.formatForApp(), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(
-                R.string.lt_identity_uuid,
-                session.userUuid?.take(8)
-                    ?: prefs.userUuid.value.take(8).ifBlank { stringResource(R.string.lt_not_generated) },
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = subColor,
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(
-                onClick = {
-                    val error = validateListenTogetherNickname(nicknameInput)
-                    if (error != null) {
-                        tip = error.formatForApp()
+        SegmentedGroup(title = stringResource(R.string.lt_server)) {
+            item(key = "serverForm") {
+                SettingBlockItem(
+                    description = if (workerBaseUrl.isBlank()) {
+                        stringResource(R.string.lt_server_default, DEFAULT_LISTEN_TOGETHER_BASE_URL)
                     } else {
-                        prefs.setNickname(nicknameInput)
-                        tip = context.getString(R.string.lt_nickname_saved)
+                        stringResource(R.string.lt_server_custom, workerBaseUrl)
+                    },
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedTextField(
+                        value = serverInput,
+                        onValueChange = { serverInput = it },
+                        label = { Text(stringResource(R.string.lt_server_url_label)) },
+                        placeholder = { Text(DEFAULT_LISTEN_TOGETHER_BASE_URL) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                runBusy {
+                                    val target = serverInput.trim().ifBlank { DEFAULT_LISTEN_TOGETHER_BASE_URL }
+                                    val result = AppGraph.listenTogetherApi.testServerAvailability(target)
+                                    result.message
+                                }
+                            },
+                        ) { Text(stringResource(R.string.lt_test_server)) }
+                        Button(
+                            onClick = {
+                                prefs.setWorkerBaseUrlInput(serverInput.trim())
+                                prefs.setWorkerBaseUrl(serverInput.trim())
+                                tip = if (serverInput.isBlank()) context.getString(R.string.lt_server_reset)
+                                else context.getString(R.string.lt_server_saved)
+                            },
+                        ) { Text(stringResource(R.string.lt_save)) }
                     }
-                },
-            ) { Text(stringResource(R.string.lt_save_nickname)) }
-            OutlinedButton(
-                onClick = {
-                    if (inRoom) tip = context.getString(R.string.lt_leave_to_reset) else showResetIdentityDialog = true
-                },
-            ) { Text(stringResource(R.string.lt_reset_identity)) }
+                }
+            }
         }
 
-        // 本页不显示迷你播放条与底栏，避让了导航栏后只需留少量尾部间距
-        Spacer(Modifier.height(24.dp))
+        SegmentedGroup(title = stringResource(R.string.lt_identity)) {
+            item(key = "identityForm") {
+                SettingBlockItem(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = nicknameInput,
+                        onValueChange = { nicknameInput = it },
+                        label = { Text(stringResource(R.string.lt_nickname)) },
+                        singleLine = true,
+                        isError = nicknameInput.isNotBlank() && validateListenTogetherNickname(nicknameInput) != null,
+                        supportingText = {
+                            validateListenTogetherNickname(nicknameInput)?.let {
+                                Text(it.formatForApp(), color = MaterialTheme.colorScheme.error)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.lt_identity_uuid,
+                            session.userUuid?.take(8)
+                                ?: prefs.userUuid.value.take(8).ifBlank { stringResource(R.string.lt_not_generated) },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = subColor,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
+                            onClick = {
+                                val error = validateListenTogetherNickname(nicknameInput)
+                                if (error != null) {
+                                    tip = error.formatForApp()
+                                } else {
+                                    prefs.setNickname(nicknameInput)
+                                    tip = context.getString(R.string.lt_nickname_saved)
+                                }
+                            },
+                        ) { Text(stringResource(R.string.lt_save_nickname)) }
+                        OutlinedButton(
+                            onClick = {
+                                if (inRoom) tip = context.getString(R.string.lt_leave_to_reset) else showResetIdentityDialog = true
+                            },
+                        ) { Text(stringResource(R.string.lt_reset_identity)) }
+                    }
+                }
+            }
+        }
     }
 
     if (showResetIdentityDialog) {
@@ -471,195 +449,186 @@ private fun RoomSection(
     onLeave: () -> Unit,
     onUpdateSettings: (ListenTogetherRoomSettings) -> Unit,
 ) {
-    SectionTitle(stringResource(R.string.lt_room), textColor)
-    SectionCard {
-        InfoRow(stringResource(R.string.lt_room_id), session.roomId.orEmpty(), textColor)
-        InfoRow(
-            stringResource(R.string.lt_role),
-            if (isController) stringResource(R.string.lt_role_host) else stringResource(R.string.lt_role_listener),
-            textColor,
-        )
-        InfoRow(
-            stringResource(R.string.lt_connection_state),
-            when (session.connectionState) {
-                ListenTogetherConnectionState.CONNECTED -> stringResource(R.string.lt_connected)
-                ListenTogetherConnectionState.CONNECTING -> stringResource(R.string.lt_connecting)
-                ListenTogetherConnectionState.DISCONNECTED -> stringResource(R.string.lt_disconnected)
-            },
-            textColor,
-        )
-        room?.let { state ->
-            InfoRow(stringResource(R.string.lt_room_status), roomStatusText(state), textColor)
-            InfoRow(stringResource(R.string.lt_member_count), state.members.size.toString(), textColor)
-            InfoRow(stringResource(R.string.lt_queue_count), state.queue.size.toString(), textColor)
-            val track = state.queue.getOrNull(state.currentIndex.coerceIn(0, (state.queue.size - 1).coerceAtLeast(0)))
-                ?: state.track
-            track?.let {
-                InfoRow(stringResource(R.string.lt_current_song), it.name, textColor)
-                InfoRow(stringResource(R.string.lt_artist), it.artist, textColor)
-            }
-            InfoRow(
-                stringResource(R.string.lt_playback_state),
-                if (state.playback.state == "playing") stringResource(R.string.lt_playing)
-                else stringResource(R.string.lt_paused),
-                textColor,
-            )
-            state.closedReason?.takeIf { it.isNotBlank() }?.let {
-                InfoRow(stringResource(R.string.lt_close_reason), it, textColor)
+    SegmentedGroup(title = stringResource(R.string.lt_room)) {
+        item(key = "roomInfo") {
+            SettingBlockItem {
+                InfoRow(stringResource(R.string.lt_room_id), session.roomId.orEmpty(), textColor)
+                InfoRow(
+                    stringResource(R.string.lt_role),
+                    if (isController) stringResource(R.string.lt_role_host) else stringResource(R.string.lt_role_listener),
+                    textColor,
+                )
+                InfoRow(
+                    stringResource(R.string.lt_connection_state),
+                    when (session.connectionState) {
+                        ListenTogetherConnectionState.CONNECTED -> stringResource(R.string.lt_connected)
+                        ListenTogetherConnectionState.CONNECTING -> stringResource(R.string.lt_connecting)
+                        ListenTogetherConnectionState.DISCONNECTED -> stringResource(R.string.lt_disconnected)
+                    },
+                    textColor,
+                )
+                room?.let { state ->
+                    InfoRow(stringResource(R.string.lt_room_status), roomStatusText(state), textColor)
+                    InfoRow(stringResource(R.string.lt_member_count), state.members.size.toString(), textColor)
+                    InfoRow(stringResource(R.string.lt_queue_count), state.queue.size.toString(), textColor)
+                    val track = state.queue.getOrNull(state.currentIndex.coerceIn(0, (state.queue.size - 1).coerceAtLeast(0)))
+                        ?: state.track
+                    track?.let {
+                        InfoRow(stringResource(R.string.lt_current_song), it.name, textColor)
+                        InfoRow(stringResource(R.string.lt_artist), it.artist, textColor)
+                    }
+                    InfoRow(
+                        stringResource(R.string.lt_playback_state),
+                        if (state.playback.state == "playing") stringResource(R.string.lt_playing)
+                        else stringResource(R.string.lt_paused),
+                        textColor,
+                    )
+                    state.closedReason?.takeIf { it.isNotBlank() }?.let {
+                        InfoRow(stringResource(R.string.lt_close_reason), it, textColor)
+                    }
+                }
             }
         }
-    }
-    session.roomNotice?.takeIf { it.isNotBlank() }?.let {
-        Spacer(Modifier.height(6.dp))
-        Text(
-            listenTogetherDisplayMessage(it) ?: it,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
-    session.lastError?.takeIf { it.isNotBlank() }?.let {
-        Spacer(Modifier.height(6.dp))
-        Text(
-            listenTogetherDisplayMessage(it) ?: it,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
-
-    Spacer(Modifier.height(10.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = onCopyInvite) { Text(stringResource(R.string.lt_copy_invite)) }
-        if (session.joinSecret?.isNotBlank() == true) {
-            OutlinedButton(onClick = onCopySecret) { Text(stringResource(R.string.lt_copy_secret)) }
+        item(key = "roomActions") {
+            SettingBlockItem(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                session.roomNotice?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        listenTogetherDisplayMessage(it) ?: it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                session.lastError?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        listenTogetherDisplayMessage(it) ?: it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = onCopyInvite) { Text(stringResource(R.string.lt_copy_invite)) }
+                    if (session.joinSecret?.isNotBlank() == true) {
+                        OutlinedButton(onClick = onCopySecret) { Text(stringResource(R.string.lt_copy_secret)) }
+                    }
+                    OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.lt_leave_room)) }
+                }
+            }
         }
-        OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.lt_leave_room)) }
     }
 
     val settings = room?.settings
     if (isController && settings != null) {
-        Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.lt_room_settings), textColor)
-        SwitchRow(
-            title = stringResource(R.string.lt_allow_member_control),
-            desc = stringResource(R.string.lt_allow_member_control_desc),
-            checked = settings.allowMemberControl,
-            textColor = textColor,
-            subColor = subColor,
-            onCheckedChange = { onUpdateSettings(settings.copy(allowMemberControl = it)) },
-        )
-        SwitchRow(
-            title = stringResource(R.string.lt_auto_pause),
-            desc = stringResource(R.string.lt_auto_pause_desc),
-            checked = settings.autoPauseOnMemberChange,
-            textColor = textColor,
-            subColor = subColor,
-            onCheckedChange = { onUpdateSettings(settings.copy(autoPauseOnMemberChange = it)) },
-        )
-        SwitchRow(
-            title = stringResource(R.string.lt_share_audio_links),
-            desc = stringResource(R.string.lt_share_audio_links_desc),
-            checked = settings.shareAudioLinks,
-            textColor = textColor,
-            subColor = subColor,
-            onCheckedChange = { onUpdateSettings(settings.copy(shareAudioLinks = it)) },
-        )
+        SegmentedGroup(title = stringResource(R.string.lt_room_settings)) {
+            item(key = "allowMemberControl") {
+                SettingSwitchWidget(
+                    title = stringResource(R.string.lt_allow_member_control),
+                    description = stringResource(R.string.lt_allow_member_control_desc),
+                    checked = settings.allowMemberControl,
+                    onCheckedChange = { onUpdateSettings(settings.copy(allowMemberControl = it)) },
+                )
+            }
+            item(key = "autoPause") {
+                SettingSwitchWidget(
+                    title = stringResource(R.string.lt_auto_pause),
+                    description = stringResource(R.string.lt_auto_pause_desc),
+                    checked = settings.autoPauseOnMemberChange,
+                    onCheckedChange = { onUpdateSettings(settings.copy(autoPauseOnMemberChange = it)) },
+                )
+            }
+            item(key = "shareAudioLinks") {
+                SettingSwitchWidget(
+                    title = stringResource(R.string.lt_share_audio_links),
+                    description = stringResource(R.string.lt_share_audio_links_desc),
+                    checked = settings.shareAudioLinks,
+                    onCheckedChange = { onUpdateSettings(settings.copy(shareAudioLinks = it)) },
+                )
+            }
+        }
     }
 
     room?.members?.takeIf { it.isNotEmpty() }?.let { members ->
-        Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.lt_members), textColor)
-        SectionCard {
-            members.forEach { member ->
-                val isSelf = member.userUuid == session.userUuid
-                val roleLabel = stringResource(
-                    if (member.role == "controller") R.string.lt_role_host else R.string.lt_role_listener,
-                )
-                val meLabel = stringResource(R.string.lt_me)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = member.nickname.ifBlank { member.userUuid.take(8) },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = textColor,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = buildString {
-                            append(roleLabel)
-                            if (isSelf) append(" · $meLabel")
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = subColor,
-                    )
+        SegmentedGroup(title = stringResource(R.string.lt_members)) {
+            item(key = "memberList") {
+                SettingBlockItem {
+                    members.forEach { member ->
+                        val isSelf = member.userUuid == session.userUuid
+                        val roleLabel = stringResource(
+                            if (member.role == "controller") R.string.lt_role_host else R.string.lt_role_listener,
+                        )
+                        val meLabel = stringResource(R.string.lt_me)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = member.nickname.ifBlank { member.userUuid.take(8) },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = textColor,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = buildString {
+                                    append(roleLabel)
+                                    if (isSelf) append(" · $meLabel")
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = subColor,
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 
     room?.queue?.takeIf { it.isNotEmpty() }?.let { queue ->
-        Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.lt_queue), textColor)
         val currentIndex = room.currentIndex
-        SectionCard {
-            queue.take(30).forEachIndexed { index, track ->
-                val isCurrent = index == currentIndex
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "${index + 1}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (isCurrent) MaterialTheme.colorScheme.primary else subColor,
-                        modifier = Modifier.width(28.dp),
-                    )
-                    Column(Modifier.weight(1f)) {
+        SegmentedGroup(title = stringResource(R.string.lt_queue)) {
+            item(key = "queueList") {
+                SettingBlockItem {
+                    queue.take(30).forEachIndexed { index, track ->
+                        val isCurrent = index == currentIndex
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "${index + 1}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isCurrent) MaterialTheme.colorScheme.primary else subColor,
+                                modifier = Modifier.width(28.dp),
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = track.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (isCurrent) MaterialTheme.colorScheme.primary else textColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = track.artist,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = subColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                    if (queue.size > 30) {
                         Text(
-                            text = track.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (isCurrent) MaterialTheme.colorScheme.primary else textColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = track.artist,
+                            text = stringResource(R.string.lt_queue_more, queue.size - 30),
                             style = MaterialTheme.typography.bodySmall,
                             color = subColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
-            if (queue.size > 30) {
-                Text(
-                    text = stringResource(R.string.lt_queue_more, queue.size - 30),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = subColor,
-                )
-            }
-        }
-    }
-}
-
-/** 分区卡片：把裸文本信息行收进有底色和圆角的容器里，避免整页贴在背景上。 */
-@Composable
-private fun SectionCard(content: @Composable () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-            content()
         }
     }
 }
@@ -684,85 +653,87 @@ private fun CreateOrJoinSection(
     onJoin: () -> Unit,
     onPasteInvite: () -> Unit,
 ) {
-    SectionTitle(stringResource(R.string.lt_create_room), textColor)
-    Text(
-        text = if (playStateQueue.isEmpty()) stringResource(R.string.lt_create_room_empty)
-        else stringResource(R.string.lt_create_room_hint, playStateQueue.size, playStateIndex + 1),
-        style = MaterialTheme.typography.bodySmall,
-        color = subColor,
-    )
-    Spacer(Modifier.height(8.dp))
-    SwitchRow(
-        title = stringResource(R.string.lt_allow_member_control),
-        desc = stringResource(R.string.lt_allow_member_control_desc_create),
-        checked = allowMemberControl,
-        textColor = textColor,
-        subColor = subColor,
-        onCheckedChange = onToggleAllowMemberControl,
-    )
-    SwitchRow(
-        title = stringResource(R.string.lt_auto_pause),
-        desc = stringResource(R.string.lt_auto_pause_desc),
-        checked = autoPauseOnMemberChange,
-        textColor = textColor,
-        subColor = subColor,
-        onCheckedChange = onToggleAutoPause,
-    )
-    SwitchRow(
-        title = stringResource(R.string.lt_share_audio_links),
-        desc = stringResource(R.string.lt_share_audio_links_desc),
-        checked = shareAudioLinks,
-        textColor = textColor,
-        subColor = subColor,
-        onCheckedChange = onToggleShareAudioLinks,
-    )
-    Spacer(Modifier.height(10.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = onCreate, enabled = playStateQueue.isNotEmpty()) {
-            Text(stringResource(R.string.lt_create_room))
+    SegmentedGroup(title = stringResource(R.string.lt_create_room)) {
+        item(key = "allowMemberControl") {
+            SettingSwitchWidget(
+                title = stringResource(R.string.lt_allow_member_control),
+                description = stringResource(R.string.lt_allow_member_control_desc_create),
+                checked = allowMemberControl,
+                onCheckedChange = onToggleAllowMemberControl,
+            )
         }
-        StateTip(stringResource(R.string.lt_host_can_copy_invite))
+        item(key = "autoPause") {
+            SettingSwitchWidget(
+                title = stringResource(R.string.lt_auto_pause),
+                description = stringResource(R.string.lt_auto_pause_desc),
+                checked = autoPauseOnMemberChange,
+                onCheckedChange = onToggleAutoPause,
+            )
+        }
+        item(key = "shareAudioLinks") {
+            SettingSwitchWidget(
+                title = stringResource(R.string.lt_share_audio_links),
+                description = stringResource(R.string.lt_share_audio_links_desc),
+                checked = shareAudioLinks,
+                onCheckedChange = onToggleShareAudioLinks,
+            )
+        }
+        item(key = "createActions") {
+            SettingBlockItem(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = if (playStateQueue.isEmpty()) stringResource(R.string.lt_create_room_empty)
+                    else stringResource(R.string.lt_create_room_hint, playStateQueue.size, playStateIndex + 1),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = subColor,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Button(onClick = onCreate, enabled = playStateQueue.isNotEmpty()) {
+                        Text(stringResource(R.string.lt_create_room))
+                    }
+                    Text(
+                        text = stringResource(R.string.lt_host_can_copy_invite),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = subColor,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
     }
 
-    Spacer(Modifier.height(16.dp))
-    SectionTitle(stringResource(R.string.lt_join_room), textColor)
-    OutlinedTextField(
-        value = roomIdInput,
-        onValueChange = { onRoomIdChange(it.uppercase()) },
-        label = { Text(stringResource(R.string.lt_room_id_label)) },
-        placeholder = { Text(stringResource(R.string.lt_room_id_hint)) },
-        singleLine = true,
-        isError = roomIdInput.isNotBlank() && validateListenTogetherRoomId(roomIdInput) != null,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.height(8.dp))
-    OutlinedTextField(
-        value = secretInput,
-        onValueChange = onSecretChange,
-        label = { Text(stringResource(R.string.lt_invite_secret)) },
-        singleLine = true,
-        isError = secretInput.isNotBlank() && validateListenTogetherJoinSecret(secretInput) != null,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.height(10.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = onJoin) { Text(stringResource(R.string.lt_join_room)) }
-        OutlinedButton(onClick = onPasteInvite) { Text(stringResource(R.string.lt_paste_invite)) }
+    SegmentedGroup(title = stringResource(R.string.lt_join_room)) {
+        item(key = "joinForm") {
+            SettingBlockItem(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = roomIdInput,
+                    onValueChange = { onRoomIdChange(it.uppercase()) },
+                    label = { Text(stringResource(R.string.lt_room_id_label)) },
+                    placeholder = { Text(stringResource(R.string.lt_room_id_hint)) },
+                    singleLine = true,
+                    isError = roomIdInput.isNotBlank() && validateListenTogetherRoomId(roomIdInput) != null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = secretInput,
+                    onValueChange = onSecretChange,
+                    label = { Text(stringResource(R.string.lt_invite_secret)) },
+                    singleLine = true,
+                    isError = secretInput.isNotBlank() && validateListenTogetherJoinSecret(secretInput) != null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = onJoin) { Text(stringResource(R.string.lt_join_room)) }
+                    OutlinedButton(onClick = onPasteInvite) { Text(stringResource(R.string.lt_paste_invite)) }
+                }
+            }
+        }
     }
 }
 
 // ---------- 小组件 ----------
-
-@Composable
-private fun SectionTitle(text: String, color: Color) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = color,
-        modifier = Modifier.padding(bottom = 8.dp),
-    )
-}
 
 @Composable
 private fun InfoRow(key: String, value: String, color: Color) {
@@ -771,7 +742,7 @@ private fun InfoRow(key: String, value: String, color: Color) {
             text = key,
             style = MaterialTheme.typography.bodySmall,
             color = color.copy(alpha = 0.62f),
-            modifier = Modifier.width(76.dp),
+            modifier = Modifier.width(84.dp),
         )
         Text(
             text = value,
@@ -779,30 +750,6 @@ private fun InfoRow(key: String, value: String, color: Color) {
             color = color,
             modifier = Modifier.weight(1f),
         )
-    }
-}
-
-@Composable
-private fun SwitchRow(
-    title: String,
-    desc: String,
-    checked: Boolean,
-    textColor: Color,
-    subColor: Color,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = textColor)
-            Text(desc, style = MaterialTheme.typography.bodySmall, color = subColor)
-        }
-        ExpressiveSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

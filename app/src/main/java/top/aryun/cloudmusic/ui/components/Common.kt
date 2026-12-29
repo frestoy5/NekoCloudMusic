@@ -204,16 +204,32 @@ fun SongRow(
     selected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
+    expressive: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val segmentShape = segmentedItemShape(position, count)
     SegmentedListItem(
         selected = selected || (playing && !selecting),
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 1.dp),
-        shapes = ListItemDefaults.segmentedShapes(position, count),
+        modifier = if (expressive) {
+            modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp)
+        } else {
+            modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 1.dp)
+        },
+        shapes = if (expressive) {
+            ListItemDefaults.shapes(
+                shape = segmentShape,
+                pressedShape = RoundedCornerShape(16.dp),
+                selectedShape = segmentShape,
+                focusedShape = segmentShape,
+                hoveredShape = segmentShape,
+            )
+        } else {
+            ListItemDefaults.segmentedShapes(position, count)
+        },
         colors = ListItemDefaults.segmentedColors(
-            containerColor = colors.surfaceContainerLow,
+            containerColor = if (expressive) colors.surfaceBright else colors.surfaceContainerLow,
             selectedContainerColor = if (selecting) colors.secondaryContainer else colors.primaryContainer,
             selectedContentColor = if (selecting) colors.onSecondaryContainer else colors.onPrimaryContainer,
         ),

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -94,7 +95,8 @@ import top.aryun.cloudmusic.listentogether.validation.validateListenTogetherRoom
 import top.aryun.cloudmusic.listentogether.validation.validateListenTogetherUserUuid
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.components.Chip
-import top.aryun.cloudmusic.ui.components.SectionHeader
+import top.aryun.cloudmusic.ui.components.ExpressiveSettingsScaffold
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.components.StateTip
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -284,35 +286,21 @@ fun ListenTogetherDebugScreen(onBack: () -> Unit) {
         }
     }
 
-    PinnedHeaderColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            // 本页不在 Scaffold 内，需自行避让状态栏与导航栏
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding(),
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(stringResource(R.string.ltd_title), fontWeight = FontWeight.Bold, color = textColor)
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.ltd_back), tint = textColor)
-                    }
-                },
-                actions = {
-                    runningAction?.let { label ->
-                        InlineLoader(modifier = Modifier.size(18.dp))
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = subColor,
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                    }
-                },
-            )
+    ExpressiveSettingsScaffold(
+        title = stringResource(R.string.ltd_title),
+        onBack = onBack,
+        modifier = Modifier.imePadding(),
+        bottomSpacing = 48.dp,
+        actions = {
+            runningAction?.let { label ->
+                InlineLoader(modifier = Modifier.size(18.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = subColor,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
+            }
         },
     ) {
         if (tip.isNotBlank()) {
@@ -320,46 +308,50 @@ fun ListenTogetherDebugScreen(onBack: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
-                    .padding(12.dp),
+                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(16.dp))
+                    .padding(14.dp),
             ) {
-                Text(tip, style = MaterialTheme.typography.bodySmall, color = textColor)
+                Text(
+                    tip,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
             }
         }
 
         // ===== 头部状态 =====
-        SectionHeader(stringResource(R.string.ltd_section_status))
-        FlowRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Chip(connectionStateText(session.connectionState))
-            Chip(roleText(role))
-            Chip(roomStatusText(room?.roomStatus))
-        }
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = session.roomId?.let { stringResource(R.string.ltd_room_hash, it) }
-                    ?: stringResource(R.string.ltd_not_in_room),
-                style = MaterialTheme.typography.bodySmall,
-                color = subColor,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(R.string.ltd_room_version, room?.version ?: -1),
-                style = MaterialTheme.typography.bodySmall,
-                color = subColor,
-            )
+        DebugPlainHeader(stringResource(R.string.ltd_section_status))
+        DebugCard {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Chip(connectionStateText(session.connectionState))
+                Chip(roleText(role))
+                Chip(roomStatusText(room?.roomStatus))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = session.roomId?.let { stringResource(R.string.ltd_room_hash, it) }
+                        ?: stringResource(R.string.ltd_not_in_room),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = subColor,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.ltd_room_version, room?.version ?: -1),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = subColor,
+                )
+            }
         }
 
         // ===== 快捷动作 =====
-        SectionHeader(stringResource(R.string.ltd_section_quick_actions))
+        DebugPlainHeader(stringResource(R.string.ltd_section_quick_actions))
         DebugCard {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -441,7 +433,7 @@ fun ListenTogetherDebugScreen(onBack: () -> Unit) {
         }
 
         // ===== 房间动作 =====
-        SectionHeader(
+        DebugPlainHeader(
             stringResource(if (inRoom) R.string.ltd_section_connected_actions else R.string.ltd_section_room_actions),
         )
         DebugCard {
@@ -655,7 +647,7 @@ fun ListenTogetherDebugScreen(onBack: () -> Unit) {
         }
 
         // ===== 邀请复制 =====
-        SectionHeader(stringResource(R.string.ltd_section_invite_share))
+        DebugPlainHeader(stringResource(R.string.ltd_section_invite_share))
         DebugCard {
             if (!inRoom) {
                 StateTip(stringResource(R.string.ltd_not_in_room_no_invite))
@@ -759,7 +751,7 @@ fun ListenTogetherDebugScreen(onBack: () -> Unit) {
         }
 
         // ===== 房间设置 =====
-        SectionHeader(stringResource(R.string.ltd_section_room_settings))
+        DebugPlainHeader(stringResource(R.string.ltd_section_room_settings))
         DebugCard {
             Text(
                 text = when {
@@ -864,7 +856,7 @@ fun ListenTogetherDebugScreen(onBack: () -> Unit) {
         }
 
         // ===== 本地身份与服务器 =====
-        SectionHeader(stringResource(R.string.ltd_section_identity_server))
+        DebugPlainHeader(stringResource(R.string.ltd_section_identity_server))
         DebugCard {
             OutlinedTextField(
                 value = serverInput,
@@ -1166,12 +1158,21 @@ fun ListenTogetherDebugScreen(onBack: () -> Unit) {
             }
         }
 
-        // 本页不显示迷你播放条与底栏，只需留少量尾部间距
-        Spacer(Modifier.height(24.dp))
     }
 }
 
 // ---------- 区块 ----------
+
+/** 与 [SegmentedGroup] 标题一致的普通区块标题。 */
+@Composable
+private fun DebugPlainHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 12.dp, bottom = 4.dp),
+    )
+}
 
 /** 可折叠区块标题（点击行或右侧按钮都可切换）。 */
 @Composable
@@ -1186,10 +1187,10 @@ private fun DebugSectionHeader(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggleExpanded)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(start = 32.dp, end = 24.dp, top = 12.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = textColor)
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         suffix?.let {
             Spacer(Modifier.width(8.dp))
             Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
@@ -1206,12 +1207,9 @@ private fun DebugSectionHeader(
 /** 统一的内容卡片容器（12/14 圆角，跟随暗色/亮色正文色）。 */
 @Composable
 private fun DebugCard(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
-            .padding(12.dp),
+    SettingBlockItem(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,
     )

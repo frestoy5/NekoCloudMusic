@@ -24,6 +24,46 @@ import top.aryun.cloudmusic.util.isDirectUrl
  *
  * 曲目以视频为单位（一集 = 一首），播放取该视频的 DASH 音频轨。
  */
+class BiliSpaceSearchSession(
+    private val mid: Long,
+    private val keyword: String,
+) {
+    private var cursor: String = ""
+    private var hasMoreSource: Boolean = true
+    private val seenBvids = mutableSetOf<String>()
+    var scannedCount: Int = 0
+        private set
+    var exhausted: Boolean = false
+        private set
+
+    suspend fun nextMatches(targetCount: Int = 20, maxPagesPerCall: Int = 30): List<BiliFavItem> {
+        if (!hasMoreSource) {
+            exhausted = true
+            return emptyList()
+        }
+        val kw = keyword.trim()
+        val matched = mutableListOf<BiliFavItem>()
+        var pages = 0
+        while (hasMoreSource && pages < maxPagesPerCall && matched.size < targetCount) {
+            val page = BiliApi.upVideos(mid.toString(), cursor = cursor)
+            pages++
+            for (it in page.items) {
+                if (seenBvids.add(it.bvid) && kw.isNotEmpty() && it.title.contains(kw, ignoreCase = true)) {
+                    matched += it
+                }
+            }
+            scannedCount += page.items.size
+            if (!page.hasMore || page.items.isEmpty() || page.nextCursor.isBlank()) {
+                hasMoreSource = false
+            } else {
+                cursor = page.nextCursor
+            }
+        }
+        if (!hasMoreSource) exhausted = true
+        return matched
+    }
+}
+
 object BiliApi {
 
     private const val TAG = "BiliApi"
@@ -102,10 +142,50 @@ object BiliApi {
      * UP 主空间投稿一页。[cursor] 是上一页返回的游标，首页传空串。
      * 失败时抛出异常，由页面显示错误与重试。
      */
-    suspend fun upVideos(mid: String, cursor: String = ""): BiliUpPage {
+    suspend fun upVideos(
+        mid: String,
+        cursor: String = "",
+        order: String = "pubdate",
+        next: Int = 0,
+        keyword: String = "",
+    ): BiliUpPage {
         val parsedMid = mid.toLongOrNull() ?: 0L
         require(parsedMid > 0L) { AppLocale.string(R.string.net_missing_up_mid) }
-        return client.upVideos(parsedMid, cursor)
+        return client.upVideos(
+            mid = parsedMid,
+            cursor = cursor,
+            order = order,
+            next = next,
+            keyword = keyword,
+        )
+    }
+
+    suspend fun upChargingVideos(mid: String, page: Int, order: String = "pubdate"): BiliUpPage {
+        val parsedMid = mid.toLongOrNull() ?: 0L
+        require(parsedMid > 0L) { AppLocale.string(R.string.net_missing_up_mid) }
+        return client.upChargingVideos(parsedMid, page, order)
+    }
+
+    suspend fun upSpace(mid: String): BiliSpaceInfo {
+        val parsedMid = mid.toLongOrNull() ?: 0L
+        require(parsedMid > 0L) { AppLocale.string(R.string.net_missing_up_mid) }
+        return client.upSpace(parsedMid)
+    }
+
+    suspend fun userCreatedFolders(mid: Long): List<BiliFavFolder> = withContext(Dispatchers.IO) {
+        client.createdFavFolders(mid)
+    }
+
+    suspend fun upSpaceBangumi(mid: String, page: Int = 1): Pair<List<BiliSpaceBangumiItem>, Int> {
+        val parsedMid = mid.toLongOrNull() ?: 0L
+        require(parsedMid > 0L) { AppLocale.string(R.string.net_missing_up_mid) }
+        return client.spaceBangumiList(parsedMid, page)
+    }
+
+    fun createSpaceSearchSession(mid: String, keyword: String): BiliSpaceSearchSession {
+        val parsedMid = mid.toLongOrNull() ?: 0L
+        require(parsedMid > 0L) { AppLocale.string(R.string.net_missing_up_mid) }
+        return BiliSpaceSearchSession(parsedMid, keyword)
     }
 
     /** 空间投稿条目转统一曲目模型：进页内播放页时拿 [Song.playId]（bvid）取流。 */

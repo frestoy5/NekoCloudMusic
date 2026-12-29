@@ -9,25 +9,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -56,7 +55,9 @@ import top.aryun.cloudmusic.core.model.Paged
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.RefreshList
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.components.formatCount
 import top.aryun.cloudmusic.core.cache.rememberPageCache
 import top.aryun.cloudmusic.ui.components.rememberPageRefresh
@@ -144,67 +145,153 @@ fun CommentScreen(nav: NavController, mixsongid: String, name: String = "") {
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .imePadding(),
-    ) {
-        TopAppBar(
-            title = {
-                Text(
-                    buildString {
-                        append(stringResource(R.string.cmt_title))
-                        data?.let { append(" ${formatCount(it.total.toLong())}") }
-                        if (name.isNotBlank()) append(" · $name")
-                    },
-                    maxLines = 1,
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = { nav.popBackStack() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cmt_back))
-                }
-            },
-        )
+    ExpressivePageScaffold(
+        title = buildString {
+            append(stringResource(R.string.cmt_title))
+            data?.let { append(" ${formatCount(it.total.toLong())}") }
+            if (name.isNotBlank()) append(" · $name")
+        },
+        onBack = { nav.popBackStack() },
+        modifier = Modifier.imePadding(),
+        bottomBar = {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(bottom = 4.dp),
+                ) {
+                    replyTarget?.let { target ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                stringResource(R.string.cmt_reply_to, target.user),
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                            )
+                            TextButton(onClick = { replyTarget = null }) {
+                                Text(stringResource(R.string.cmt_cancel_reply))
+                            }
+                        }
+                    }
 
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = {
+                                Text(
+                                    if (!loggedIn) stringResource(R.string.cmt_input_locked)
+                                    else if (replyTarget != null) stringResource(R.string.cmt_reply_to, replyTarget?.user.orEmpty())
+                                    else stringResource(R.string.cmt_input_hint)
+                                )
+                            },
+                            enabled = loggedIn && !sending,
+                            maxLines = 3,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                if (draft.isBlank()) return@Button
+                                sending = true
+                                scope.launch {
+                                    NeteaseApi.sendComment(mixsongid, draft.trim(), replyTarget?.id)
+                                        .onSuccess {
+                                            draft = ""
+                                            replyTarget = null
+                                            tip = it
+                                            load(1)
+                                        }
+                                        .onFailure { tip = it.message ?: context.getString(R.string.cmt_send_fail) }
+                                    sending = false
+                                }
+                            },
+                            enabled = loggedIn && draft.isNotBlank() && !sending,
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    }
+
+                    if (!loggedIn) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                stringResource(R.string.cmt_not_logged_in),
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = {
+                                nav.navigate(Routes.loginSource(Source.NETEASE)) { launchSingleTop = true }
+                            }) {
+                                Text(stringResource(R.string.cmt_sign_in))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    ) { scaffoldPadding ->
         RefreshList(
             refresh = refresh,
             enabled = !loading,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(scaffoldPadding),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             tip?.let { msg ->
-                item {
+                item(key = "tip") {
                     Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
             }
             error?.let { msg ->
-                item { Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                item(key = "error") { Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             }
             items(data?.items.orEmpty(), key = { it.id }) { c ->
-                CommentItem(
-                    c = c,
-                    liking = c.id in likingIds,
-                    onLike = { likeComment(c) },
-                    onReply = {
-                        if (requireLogin()) replyTarget = c
-                    },
-                )
+                SettingBlockItem(
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    CommentItem(
+                        c = c,
+                        liking = c.id in likingIds,
+                        onLike = { likeComment(c) },
+                        onReply = {
+                            if (requireLogin()) replyTarget = c
+                        },
+                    )
+                }
             }
             if (loading && !refresh.refreshing) {
-                item {
+                item(key = "loading") {
                     Text(stringResource(R.string.cmt_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             data?.let { d ->
                 if (d.items.isEmpty() && !loading && error == null) {
-                    item {
+                    item(key = "empty") {
                         Text(stringResource(R.string.cmt_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 if (d.items.isNotEmpty()) {
-                    item {
+                    item(key = "pager") {
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center,
@@ -224,90 +311,6 @@ fun CommentScreen(nav: NavController, mixsongid: String, name: String = "") {
                             }
                         }
                     }
-                }
-            }
-        }
-
-        replyTarget?.let { target ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.cmt_reply_to, target.user),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
-                TextButton(onClick = { replyTarget = null }) {
-                    Text(stringResource(R.string.cmt_cancel_reply))
-                }
-            }
-        }
-
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                modifier = Modifier.weight(1f),
-                placeholder = {
-                    Text(
-                        if (!loggedIn) stringResource(R.string.cmt_input_locked)
-                        else if (replyTarget != null) stringResource(R.string.cmt_reply_to, replyTarget?.user.orEmpty())
-                        else stringResource(R.string.cmt_input_hint)
-                    )
-                },
-                enabled = loggedIn && !sending,
-                maxLines = 3,
-            )
-            Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = {
-                    if (draft.isBlank()) return@Button
-                    sending = true
-                    scope.launch {
-                        NeteaseApi.sendComment(mixsongid, draft.trim(), replyTarget?.id)
-                            .onSuccess {
-                                draft = ""
-                                replyTarget = null
-                                tip = it
-                                load(1)
-                            }
-                            .onFailure { tip = it.message ?: context.getString(R.string.cmt_send_fail) }
-                        sending = false
-                    }
-                },
-                enabled = loggedIn && draft.isNotBlank() && !sending,
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
-        }
-
-        if (!loggedIn) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.cmt_not_logged_in),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(onClick = {
-                    nav.navigate(Routes.loginSource(Source.NETEASE)) { launchSingleTop = true }
-                }) {
-                    Text(stringResource(R.string.cmt_sign_in))
                 }
             }
         }

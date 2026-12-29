@@ -9,22 +9,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -55,8 +51,11 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.InlineLoader
-import top.aryun.cloudmusic.ui.components.RefreshPage
+import top.aryun.cloudmusic.ui.components.RefreshList
+import top.aryun.cloudmusic.ui.components.SegmentedGroup
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.components.SongRow
 import top.aryun.cloudmusic.ui.components.WaveProgress
 import top.aryun.cloudmusic.core.cache.rememberPageCache
@@ -136,94 +135,85 @@ fun KugouCloudScreen(nav: NavController) {
             }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.my_cloud_title)) },
-                navigationIcon = {
-                    IconButton(onClick = { nav.popBackStack() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.bili_back),
-                        )
-                    }
-                },
-                actions = {
-                    if (loggedIn) {
-                        IconButton(onClick = refresh::refresh, enabled = !loadingMore) {
-                            Icon(
-                                Icons.Filled.Refresh,
-                                contentDescription = stringResource(R.string.lib_refresh),
-                            )
+    ExpressivePageScaffold(
+        title = stringResource(R.string.my_cloud_title),
+        onBack = { nav.popBackStack() },
+        actions = {
+            if (loggedIn) {
+                IconButton(onClick = refresh::refresh, enabled = !loadingMore) {
+                    Icon(
+                        Icons.Filled.Refresh,
+                        contentDescription = stringResource(R.string.lib_refresh),
+                    )
+                }
+            }
+        },
+    ) { scaffoldPadding ->
+        RefreshList(
+            refresh = refresh,
+            enabled = loggedIn && !loadingMore,
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = scaffoldPadding.calculateTopPadding()),
+            contentPadding = PaddingValues(bottom = 160.dp),
+        ) {
+            when {
+                !loggedIn -> item(key = "loginNeeded") {
+                    SegmentedGroup {
+                        item(key = "card") {
+                            SettingBlockItem(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    stringResource(R.string.my_cloud_login_needed),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                FilledTonalButton(onClick = {
+                                    nav.navigate(Routes.loginSource(Source.KUGOU)) { launchSingleTop = true }
+                                }) { Text(stringResource(R.string.lib_go_login)) }
+                            }
                         }
                     }
-                },
-            )
-        },
-    ) { padding ->
-        RefreshPage(refresh, Modifier.padding(padding), enabled = loggedIn && !loadingMore) {
-            when {
-                !loggedIn -> Column(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        stringResource(R.string.my_cloud_login_needed),
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.size(14.dp))
-                    FilledTonalButton(onClick = {
-                        nav.navigate(Routes.loginSource(Source.KUGOU)) { launchSingleTop = true }
-                    }) { Text(stringResource(R.string.lib_go_login)) }
                 }
 
-                songs.isEmpty() && failed -> Column(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        stringResource(R.string.my_cloud_load_fail),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(Modifier.size(14.dp))
-                    FilledTonalButton(onClick = refresh::refresh, enabled = !loadingMore) { Text(stringResource(R.string.bili_retry)) }
+                songs.isEmpty() && failed -> item(key = "loadFail") {
+                    SegmentedGroup {
+                        item(key = "card") {
+                            SettingBlockItem(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    stringResource(R.string.my_cloud_load_fail),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                                FilledTonalButton(onClick = refresh::refresh, enabled = !loadingMore) {
+                                    Text(stringResource(R.string.bili_retry))
+                                }
+                            }
+                        }
+                    }
                 }
 
-                songs.isEmpty() -> Column(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        stringResource(R.string.my_cloud_empty),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(Modifier.size(8.dp))
-                    Text(
-                        stringResource(R.string.my_cloud_empty_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
+                songs.isEmpty() -> item(key = "empty") {
+                    SegmentedGroup {
+                        item(key = "card") {
+                            SettingBlockItem(
+                                title = stringResource(R.string.my_cloud_empty),
+                                description = stringResource(R.string.my_cloud_empty_hint),
+                            ) {}
+                        }
+                    }
                 }
 
-                else -> LazyColumn(
-                    Modifier
-                        .fillMaxSize(),
-                    state = listState,
-                    contentPadding = PaddingValues(bottom = 140.dp),
-                ) {
-                    item {
-                        CloudHeader(info = info, loaded = songs.size)
+                else -> {
+                    item(key = "cloudHeader") {
+                        SegmentedGroup(
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                        ) {
+                            item(key = "info") {
+                                SettingBlockItem(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    CloudHeader(info = info, loaded = songs.size)
+                                }
+                            }
+                        }
                     }
                     itemsIndexed(songs, key = { i, s -> "$i:${s.key}" }) { index, song ->
                         SongRow(
@@ -231,12 +221,13 @@ fun KugouCloudScreen(nav: NavController) {
                             position = index,
                             count = songs.size,
                             playing = playState.current?.key == song.key,
+                            expressive = true,
                             onClick = {
                                 scope.launch { PlayerController.playQueue(context, songs, index) }
                             },
                         )
                     }
-                    item {
+                    item(key = "footer") {
                         Column(
                             Modifier
                                 .fillMaxWidth()
@@ -267,9 +258,7 @@ fun KugouCloudScreen(nav: NavController) {
 @Composable
 private fun CloudHeader(info: CloudDriveInfo, loaded: Int) {
     Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth(),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

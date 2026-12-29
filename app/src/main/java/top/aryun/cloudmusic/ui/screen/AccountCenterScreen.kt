@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -76,7 +78,12 @@ import top.aryun.cloudmusic.core.net.KugouLoginDevice
 import top.aryun.cloudmusic.core.net.KugouPreference
 import top.aryun.cloudmusic.core.net.KugouVipProduct
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.InlineLoader
+import top.aryun.cloudmusic.ui.components.SegmentedGroup
+import top.aryun.cloudmusic.ui.components.SettingBaseWidget
+import top.aryun.cloudmusic.ui.components.SettingBlockItem
+import top.aryun.cloudmusic.ui.components.SettingNavWidget
 import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.WaveProgress
 import top.aryun.cloudmusic.ui.components.formatDuration
@@ -134,49 +141,40 @@ fun AccountCenterScreen(nav: NavController) {
         avatar = store.avatar(Source.KUGOU)
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.acc_title), fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = { nav.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.lgn_back))
-                    }
-                },
-                actions = {
-                    if (loggedIn) {
-                        IconButton(onClick = refresh::refresh) {
-                            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.lgn_refresh))
-                        }
-                    }
-                },
-            )
+    ExpressivePageScaffold(
+        title = stringResource(R.string.acc_title),
+        onBack = { nav.popBackStack() },
+        actions = {
+            if (loggedIn) {
+                IconButton(onClick = refresh::refresh) {
+                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.lgn_refresh))
+                }
+            }
         },
-    ) { padding ->
-        RefreshPage(refresh, Modifier.padding(padding), enabled = loggedIn) {
+    ) { scaffoldPadding ->
+        RefreshPage(
+            refresh,
+            Modifier
+                .fillMaxSize()
+                .padding(top = scaffoldPadding.calculateTopPadding()),
+            enabled = loggedIn,
+        ) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .verticalScroll(rememberScrollState()),
             ) {
                 if (!loggedIn) {
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            Text(stringResource(R.string.acc_login_required))
-                            OutlinedButton(
-                                onClick = {
-                                    nav.navigate(Routes.loginSource(Source.KUGOU)) { launchSingleTop = true }
-                                },
-                            ) { Text(stringResource(R.string.min_login)) }
+                    SegmentedGroup {
+                        item(key = "loginRequired") {
+                            SettingBlockItem(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(stringResource(R.string.acc_login_required))
+                                OutlinedButton(
+                                    onClick = {
+                                        nav.navigate(Routes.loginSource(Source.KUGOU)) { launchSingleTop = true }
+                                    },
+                                ) { Text(stringResource(R.string.min_login)) }
+                            }
                         }
                     }
                 } else {
@@ -191,6 +189,7 @@ fun AccountCenterScreen(nav: NavController) {
                         onPreference = { showPreference = true },
                     )
                 }
+                Spacer(Modifier.height(160.dp))
             }
         }
     }
@@ -219,44 +218,43 @@ fun AccountCenterScreen(nav: NavController) {
 
 @Composable
 private fun ProfileCard(name: String, avatar: String) {
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (avatar.isNotBlank()) {
-                AsyncImage(
-                    model = avatar,
-                    contentDescription = name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape),
-                )
-            } else {
-                Icon(
-                    Icons.Filled.AccountCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(64.dp),
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    name.ifBlank { stringResource(R.string.src_kugou) },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    stringResource(R.string.src_kugou),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    SegmentedGroup {
+        item(key = "profile") {
+            SettingBlockItem(contentPadding = PaddingValues(20.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    if (avatar.isNotBlank()) {
+                        AsyncImage(
+                            model = avatar,
+                            contentDescription = name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(CircleShape),
+                        )
+                    } else {
+                        Icon(
+                            Icons.Filled.AccountCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(64.dp),
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            name.ifBlank { stringResource(R.string.src_kugou) },
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            stringResource(R.string.src_kugou),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
     }
@@ -264,38 +262,35 @@ private fun ProfileCard(name: String, avatar: String) {
 
 @Composable
 private fun GradeCard(grade: KugouGradeInfo?) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.acc_level_title), style = MaterialTheme.typography.titleMedium)
-            when {
-                grade == null || (grade.level <= 0 && grade.nextGradePoint <= 0) -> {
-                    Text(
-                        stringResource(R.string.acc_no_grade),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                else -> {
-                    val progress = if (grade.nextGradePoint > 0) {
-                        (grade.currentPoint.toFloat() / grade.nextGradePoint.toFloat()).coerceIn(0f, 1f)
-                    } else 0f
-                    Text(
-                        stringResource(R.string.acc_level_progress, grade.level, grade.currentPoint, grade.nextGradePoint),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    WaveProgress(
-                        progress = { progress },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        stringResource(R.string.acc_listen_time, formatDuration(grade.listenSeconds * 1000L)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+    SegmentedGroup(title = stringResource(R.string.acc_level_title)) {
+        item(key = "grade") {
+            SettingBlockItem(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    grade == null || (grade.level <= 0 && grade.nextGradePoint <= 0) -> {
+                        Text(
+                            stringResource(R.string.acc_no_grade),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    else -> {
+                        val progress = if (grade.nextGradePoint > 0) {
+                            (grade.currentPoint.toFloat() / grade.nextGradePoint.toFloat()).coerceIn(0f, 1f)
+                        } else 0f
+                        Text(
+                            stringResource(R.string.acc_level_progress, grade.level, grade.currentPoint, grade.nextGradePoint),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        WaveProgress(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            stringResource(R.string.acc_listen_time, formatDuration(grade.listenSeconds * 1000L)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -304,14 +299,11 @@ private fun GradeCard(grade: KugouGradeInfo?) {
 
 @Composable
 private fun VipCard(vips: List<KugouVipProduct>) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.acc_vip_title), style = MaterialTheme.typography.titleMedium)
+    SegmentedGroup(title = stringResource(R.string.acc_vip_title)) {
+        item(key = "tvip") {
             VipRow(vips, "tvip", stringResource(R.string.kugou_vip_label_tvip))
+        }
+        item(key = "svip") {
             VipRow(vips, "svip", stringResource(R.string.kugou_vip_label_concept))
         }
     }
@@ -320,27 +312,21 @@ private fun VipCard(vips: List<KugouVipProduct>) {
 @Composable
 private fun VipRow(vips: List<KugouVipProduct>, type: String, label: String) {
     val active = vips.firstOrNull { it.productType == type }
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Column(horizontalAlignment = Alignment.End) {
+    SettingBaseWidget(
+        title = label,
+        description = if (!active?.endTime.isNullOrBlank()) {
+            stringResource(R.string.acc_vip_expire, active?.endTime.orEmpty())
+        } else {
+            null
+        },
+        trailingContent = {
             Text(
                 stringResource(if (active != null) R.string.acc_vip_active else R.string.acc_vip_inactive),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (active != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (!active?.endTime.isNullOrBlank()) {
-                Text(
-                    stringResource(R.string.acc_vip_expire, active?.endTime.orEmpty()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -351,55 +337,47 @@ private fun AccountServicesCard(
     onBlacklist: () -> Unit,
     onPreference: () -> Unit,
 ) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(vertical = 8.dp)) {
-            Text(
-                stringResource(R.string.acc_services),
-                Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            AccountServiceRow(Icons.Filled.ManageAccounts, R.string.acc_manage, R.string.acc_manage_desc, onManage)
-            AccountServiceRow(Icons.Filled.CalendarMonth, R.string.acc_year, R.string.acc_year_desc, onYear)
-            AccountServiceRow(Icons.Filled.Devices, R.string.acc_devices, R.string.acc_devices_desc, onDevices)
-            AccountServiceRow(Icons.Filled.Block, R.string.acc_blacklist, R.string.acc_blacklist_desc, onBlacklist)
-            AccountServiceRow(Icons.Filled.Tune, R.string.acc_preference, R.string.acc_preference_desc, onPreference)
-        }
-    }
-}
-
-@Composable
-private fun AccountServiceRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: Int,
-    desc: Int,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                stringResource(desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    SegmentedGroup(title = stringResource(R.string.acc_services)) {
+        item(key = "manage") {
+            SettingNavWidget(
+                title = stringResource(R.string.acc_manage),
+                description = stringResource(R.string.acc_manage_desc),
+                icon = Icons.Filled.ManageAccounts,
+                onClick = onManage,
             )
         }
-        Icon(
-            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
-        )
+        item(key = "year") {
+            SettingNavWidget(
+                title = stringResource(R.string.acc_year),
+                description = stringResource(R.string.acc_year_desc),
+                icon = Icons.Filled.CalendarMonth,
+                onClick = onYear,
+            )
+        }
+        item(key = "devices") {
+            SettingNavWidget(
+                title = stringResource(R.string.acc_devices),
+                description = stringResource(R.string.acc_devices_desc),
+                icon = Icons.Filled.Devices,
+                onClick = onDevices,
+            )
+        }
+        item(key = "blacklist") {
+            SettingNavWidget(
+                title = stringResource(R.string.acc_blacklist),
+                description = stringResource(R.string.acc_blacklist_desc),
+                icon = Icons.Filled.Block,
+                onClick = onBlacklist,
+            )
+        }
+        item(key = "preference") {
+            SettingNavWidget(
+                title = stringResource(R.string.acc_preference),
+                description = stringResource(R.string.acc_preference_desc),
+                icon = Icons.Filled.Tune,
+                onClick = onPreference,
+            )
+        }
     }
 }
 
