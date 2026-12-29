@@ -48,4 +48,5 @@
     <string name="karaoke_blocked_low_memory">Not enough free memory</string>
     <string name="karaoke_blocked_thermal">Device is overheating; separation paused</string>
     <string name="pl_karaoke">Karaoke</string>
+    <string name="karaoke_retry_load">Retry loading</string>
 </resources>

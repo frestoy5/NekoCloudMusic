@@ -48,4 +48,5 @@
     <string name="karaoke_blocked_low_memory">空きメモリが不足しています</string>
     <string name="karaoke_blocked_thermal">端末が高温のため分離を停止しました</string>
     <string name="pl_karaoke">カラオケ</string>
+    <string name="karaoke_retry_load">再読み込み</string>
 </resources>

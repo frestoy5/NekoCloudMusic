@@ -395,4 +395,9 @@
     <string name="ext_float_island_right">右侧</string>
     <string name="ext_float_island_position_y">纵向位置</string>
 
+    <string name="ext_float_preview">样式预览</string>
+    <string name="ext_float_preview_line">风吹过 熟悉的街角</string>
+    <string name="ext_float_preview_translation">The wind blows past a familiar corner</string>
+    <string name="ext_float_preview_next">你说的 每一个字</string>
+    <string name="ext_float_preview_next2">我都记得</string>
 </resources>

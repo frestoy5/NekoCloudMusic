@@ -96,6 +96,10 @@ internal object KaraokeRuntime : KaraokeSinkHost, KaraokeEngineListener {
     @Volatile
     var events: KaraokeRuntimeEvents? = null
 
+    /** 最近一次模型载入失败的原因，供卡拉 OK 面板显示；成功载入后清空 */
+    @Volatile
+    var lastLoadFailure: String? = null
+
     @Volatile
     private var formatSupported = true
 
@@ -123,7 +127,10 @@ internal object KaraokeRuntime : KaraokeSinkHost, KaraokeEngineListener {
     }
 
     /** 模型文件变化后，允许重新尝试载入 */
-    fun retryLoading() = engine.forgetFailure()
+    fun retryLoading() {
+        lastLoadFailure = null
+        engine.forgetFailure()
+    }
 
     override fun snapshot(): KaraokeRuntimeSnapshot = KaraokeRuntimeState.current()
 
@@ -152,6 +159,7 @@ internal object KaraokeRuntime : KaraokeSinkHost, KaraokeEngineListener {
     }
 
     override fun onWindow(model: KaraokeModelSpec, threads: Int, audioSeconds: Double, computeSeconds: Double) {
+        lastLoadFailure = null
         val speed = if (computeSeconds > 0.0) (audioSeconds / computeSeconds).toFloat() else 0f
         synchronized(holdLock) {
             KaraokeRuntimeState.holdTimeoutMs = karaokeHoldAfter(
@@ -189,6 +197,8 @@ internal object KaraokeRuntime : KaraokeSinkHost, KaraokeEngineListener {
     }
 
     override fun onLoadFailed(model: KaraokeModelSpec, error: Throwable?) {
+        lastLoadFailure = error?.stackTraceToString()?.take(3000)
+            ?: "模型加载返回空（运行库、模型或音频格式不受支持）"
         NPLogger.e(TAG, "model ${model.id} could not be used, npu=${model.npu != null}", error)
         if (model.npu != null) events?.onNpuUnavailable(model, KaraokeNpuIssue.FAILED) else events?.onLoadFailed(model)
     }

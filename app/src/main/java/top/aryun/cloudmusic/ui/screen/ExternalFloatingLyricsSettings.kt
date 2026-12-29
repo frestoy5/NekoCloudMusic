@@ -2,7 +2,12 @@ package top.aryun.cloudmusic.ui.screen
 
 import android.content.res.Configuration
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.OpenWith
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
@@ -49,6 +54,8 @@ import top.aryun.cloudmusic.core.data.FloatingLyricsPrefsCodec
 import top.aryun.cloudmusic.core.data.FloatingLyricsSettings
 import top.aryun.cloudmusic.core.data.SessionStore
 import top.aryun.cloudmusic.player.ExternalFloatingLyrics
+import top.aryun.cloudmusic.player.FloatingDisplayLine
+import top.aryun.cloudmusic.player.FloatingLyricsView
 import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBlockItem
@@ -158,6 +165,41 @@ internal fun ExternalFloatingLyricsSettings(store: SessionStore) {
                         update(state.copy(sideIsland = state.sideIsland.copy(enabled = index == 1)))
                     },
                 )
+            }
+        }
+        if (!state.sideIsland.enabled) {
+            item(key = "extPreview") {
+                val previewLines = listOf(
+                    FloatingDisplayLine(
+                        stringResource(R.string.ext_float_preview_line),
+                        stringResource(R.string.ext_float_preview_translation),
+                    ),
+                    FloatingDisplayLine(stringResource(R.string.ext_float_preview_next), null),
+                    FloatingDisplayLine(stringResource(R.string.ext_float_preview_next2), null),
+                )
+                SettingBlockItem(title = stringResource(R.string.ext_float_preview)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xFF101418))
+                            .padding(12.dp),
+                    ) {
+                        AndroidView(
+                            factory = { ctx ->
+                                FloatingLyricsView(ctx).apply {
+                                    updateContent(state, previewLines)
+                                    setPlaybackActive(true)
+                                }
+                            },
+                            update = { view ->
+                                view.updateContent(state, previewLines)
+                                view.setPlaybackActive(true)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
         }
         if (state.sideIsland.enabled) {

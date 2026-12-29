@@ -170,6 +170,12 @@ class KaraokeController internal constructor(private val environment: KaraokeEnv
         scheduleSave(next)
     }
 
+    /** 用户要求再试一次模型载入（例如运行库刚装好或上一次是临时错误） */
+    fun retryLoad() {
+        environment.runtime.retryLoading()
+        change("retry_load") { it.copy(failedModelId = null).withoutLimits() }
+    }
+
     /** NPU 出过错之后，用户要求再试一次 */
     fun retryNpu() = retryChoice(retryNpu = true) { it.withoutInstallFailure() }
 

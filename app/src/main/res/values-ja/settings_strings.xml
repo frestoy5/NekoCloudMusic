@@ -392,4 +392,9 @@
     <string name="ext_float_island_right">右</string>
     <string name="ext_float_island_position_y">上下の位置</string>
 
+    <string name="ext_float_preview">スタイルのプレビュー</string>
+    <string name="ext_float_preview_line">懐かしい街角を 風が吹き抜ける</string>
+    <string name="ext_float_preview_translation">风吹过 熟悉的街角</string>
+    <string name="ext_float_preview_next">あなたの言葉</string>
+    <string name="ext_float_preview_next2">今も覚えている</string>
 </resources>

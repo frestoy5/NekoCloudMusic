@@ -48,4 +48,5 @@
     <string name="karaoke_blocked_low_memory">可用内存不足</string>
     <string name="karaoke_blocked_thermal">设备过热，已暂停分离</string>
     <string name="pl_karaoke">卡拉 OK</string>
+    <string name="karaoke_retry_load">重新载入</string>
 </resources>

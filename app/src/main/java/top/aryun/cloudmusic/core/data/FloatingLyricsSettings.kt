@@ -21,17 +21,21 @@ const val FLOATING_LYRICS_ALPHA_MAX = 1f
 const val FLOATING_LYRICS_WIDTH_MIN = 80f
 const val FLOATING_LYRICS_WIDTH_MAX = 420f
 const val FLOATING_LYRICS_LANDSCAPE_WIDTH_MAX = 1200f
+const val DEFAULT_LYRIC_LINE_SPACING_SCALE = 1.0f
+const val FLOATING_LYRICS_TRANSLATION_STYLE_SCALE = 0.72f
+const val FLOATING_LYRICS_PREVIEW_ALPHA_SCALE = 0.55f
+const val FLOATING_LYRICS_SIDE_ISLAND_DEFAULT_Y = 0.22f
 
 /** 侧边岛：贴在屏幕左右边缘的竖排歌词胶囊。 */
 @Serializable
 data class FloatingLyricsSideIslandSettings(
     val enabled: Boolean = false,
     val onRightEdge: Boolean = true,
-    val positionY: Float = 0.55f,
+    val positionY: Float = FLOATING_LYRICS_SIDE_ISLAND_DEFAULT_Y,
     val collapsed: Boolean = false,
 ) {
     fun normalized(): FloatingLyricsSideIslandSettings = copy(
-        positionY = positionY.finiteOr(0.55f).coerceIn(0f, 1f),
+        positionY = positionY.finiteOr(FLOATING_LYRICS_SIDE_ISLAND_DEFAULT_Y).coerceIn(0f, 1f),
     )
 }
 

@@ -1,20 +1,23 @@
 package top.aryun.cloudmusic.player
 
 import android.content.Context
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.os.SystemClock
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
-import top.aryun.cloudmusic.core.data.FLOATING_LYRICS_ALIGNMENT_CENTER
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import androidx.core.view.children
+import top.aryun.cloudmusic.core.data.DEFAULT_LYRIC_LINE_SPACING_SCALE
 import top.aryun.cloudmusic.core.data.FLOATING_LYRICS_ALIGNMENT_LEFT
+import top.aryun.cloudmusic.core.data.FLOATING_LYRICS_ALIGNMENT_RIGHT
 import top.aryun.cloudmusic.core.data.FLOATING_LYRICS_LONG_LINE_WRAP
-import top.aryun.cloudmusic.core.data.FLOATING_LYRICS_RENDER_SHADOW
+import top.aryun.cloudmusic.core.data.FLOATING_LYRICS_PREVIEW_ALPHA_SCALE
+import top.aryun.cloudmusic.core.data.FLOATING_LYRICS_TRANSLATION_STYLE_SCALE
 import top.aryun.cloudmusic.core.data.FloatingLyricsSettings
-import kotlin.math.ceil
+import top.aryun.cloudmusic.core.data.normalizeFloatingColor
+import top.aryun.cloudmusic.player.floating.AnimatedOutlinedLyricTextView
+import kotlin.math.roundToInt
 
 /** 外部悬浮歌词要显示的一行。 */
 internal data class FloatingDisplayLine(
@@ -23,361 +26,250 @@ internal data class FloatingDisplayLine(
 )
 
 /**
- * 系统悬浮窗里的歌词画面（移植自 NeriPlayer 的浮动歌词外观）。
+ * 系统悬浮窗里的歌词画面（NeriPlayer 原版 `AnimatedOutlinedLyricTextView` 视图栈）。
  *
- * 用自定义 View 绘制：支持阴影 / 描边、颜色与透明度、字号、对齐、
- * 1~3 句、长句滚动 / 换行、译文以及侧边岛竖排模式。
+ * 一次显示当前句、译文、下一句、下下句四个独立文字视图，
+ * 大小、颜色、阴影/描边、渐变揭示、对齐与长句滚动都复用 NeriPlayer 的实现；
+ * 侧边岛模式仍由 [FloatingLyricsIslandView] 单独绘制。
  */
-internal class FloatingLyricsView(context: Context) : View(context) {
+internal class FloatingLyricsView(context: Context) : FrameLayout(context) {
+    private val textRoot = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+        clipChildren = false
+        clipToPadding = false
+        setPadding(0, 0, 0, 0)
+    }
+    private val lyricView = AnimatedOutlinedLyricTextView(context)
+    private val translationView = AnimatedOutlinedLyricTextView(context).apply { visibility = View.GONE }
+    private val nextView = AnimatedOutlinedLyricTextView(context).apply { visibility = View.GONE }
+    private val secondNextView = AnimatedOutlinedLyricTextView(context).apply { visibility = View.GONE }
+    private val islandView = FloatingLyricsIslandView(context)
 
-    private val density = resources.displayMetrics.density
     private var settings = FloatingLyricsSettings()
     private var lines: List<FloatingDisplayLine> = emptyList()
-    private var contentSignature = ""
-    private var renderLines: List<RenderLine> = emptyList()
-    private var contentHeight = 0
-    private var islandHeight = 0
-    private var revealStartMs = 0L
-    private var animating = false
-    private var marqueeStartMs = 0L
-    private var hasMovingLongLine = false
+    private var playbackActive = false
+    private var textMode = true
 
-    private val horizontalPadding get() = dp(8f)
-    private val verticalPadding get() = dp(6f)
-    private val lineGap get() = dp(6f)
+    init {
+        addView(
+            textRoot,
+            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT),
+        )
+        listOf(lyricView, translationView, nextView, secondNextView).forEach { view ->
+            textRoot.addView(
+                view,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+        addView(
+            islandView,
+            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT),
+        )
+    }
+
+    /** 是否在播放中：只在播放时滚动长句，暂停 / 熄屏时不浪费帧。 */
+    fun setPlaybackActive(active: Boolean) {
+        if (playbackActive == active) {
+            syncPlaybackActive()
+            return
+        }
+        playbackActive = active
+        syncPlaybackActive()
+    }
+
+    private fun syncPlaybackActive() {
+        lyricView.setPlaybackActive(playbackActive && lyricView.visibility == View.VISIBLE)
+        translationView.setPlaybackActive(playbackActive && translationView.visibility == View.VISIBLE)
+        nextView.setPlaybackActive(playbackActive && nextView.visibility == View.VISIBLE)
+        secondNextView.setPlaybackActive(playbackActive && secondNextView.visibility == View.VISIBLE)
+    }
 
     fun updateContent(
         settings: FloatingLyricsSettings,
         lines: List<FloatingDisplayLine>,
         forceAnimate: Boolean = false,
     ) {
-        val signature = settings.toString() + "|" +
-            lines.joinToString("\u0001") { it.text + "\u0002" + it.translation.orEmpty() }
-        val changed = signature != contentSignature
         this.settings = settings
         this.lines = lines
-        if (changed) {
-            contentSignature = signature
-            revealStartMs = SystemClock.uptimeMillis()
-            marqueeStartMs = revealStartMs
-            animating = settings.revealAnimationEnabled
-        } else if (forceAnimate) {
-            revealStartMs = SystemClock.uptimeMillis()
-            animating = settings.revealAnimationEnabled
+        val wantsText = !settings.sideIsland.enabled
+        textMode = wantsText
+        textRoot.visibility = if (wantsText) View.VISIBLE else View.GONE
+        islandView.visibility = if (wantsText) View.GONE else View.VISIBLE
+
+        if (!wantsText) {
+            islandView.update(settings, lines.firstOrNull())
+            requestLayout()
+            invalidate()
+            return
         }
+
+        applyStyle()
+        updateText(forceAnimate)
+        syncPlaybackActive()
         requestLayout()
         invalidate()
     }
 
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val width = MeasureSpec.getSize(widthMeasureSpec)
-        val maxHeight = MeasureSpec.getSize(heightMeasureSpec)
-        val contentWidth = (width - horizontalPadding * 2f).toInt().coerceAtLeast(1)
-        val height = if (settings.sideIsland.enabled) {
-            rebuildIslandHeight(contentWidth)
-        } else {
-            rebuildTextLayouts(contentWidth)
-            contentHeight
+    private fun applyStyle() {
+        val textColor = parseColor(settings.textColorHex)
+        val outlineColor = parseColor(settings.outlineColorHex)
+        val alignmentFactor = when (settings.alignment) {
+            FLOATING_LYRICS_ALIGNMENT_LEFT -> 0f
+            FLOATING_LYRICS_ALIGNMENT_RIGHT -> 1f
+            else -> 0.5f
         }
-        setMeasuredDimension(width, height.coerceAtMost(maxHeight.coerceAtLeast(1)))
-    }
-
-    private fun rebuildIslandHeight(contentWidth: Int): Int {
-        val text = lines.firstOrNull()?.text.orEmpty()
-        val paint = makeFillPaint(settings.fontSizeSp, settings.textColorHex, settings.lyricAlpha)
-        val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent
-        islandHeight = (lineHeight * text.length + verticalPadding * 2f).toInt().coerceAtLeast(dp(24f).toInt())
-        return islandHeight
-    }
-
-    private fun rebuildTextLayouts(available: Int) {
-        val shadow = settings.renderStyle == FLOATING_LYRICS_RENDER_SHADOW
-        val wrap = settings.longLineMode == FLOATING_LYRICS_LONG_LINE_WRAP
-        val fill = makeFillPaint(settings.fontSizeSp, settings.textColorHex, settings.lyricAlpha)
-        val stroke = if (!shadow) {
-            makeStrokePaint(
-                settings.fontSizeSp,
-                settings.textColorHex,
-                settings.lyricAlpha,
-                settings.outlineColorHex,
-                settings.outlineWidthDp,
-            )
-        } else {
-            null
-        }
-        if (shadow) {
-            applyShadow(fill, settings.outlineColorHex, settings.outlineWidthDp)
-            fill.color = withAlpha(fill.color, settings.lyricAlpha)
-        }
-        val translationFill = if (settings.showTranslation) {
-            makeFillPaint(
-                settings.fontSizeSp * 0.72f,
-                settings.textColorHex,
-                settings.translationAlpha,
-            ).also {
-                if (shadow) applyShadow(it, settings.outlineColorHex, settings.translationOutlineWidthDp)
-            }
-        } else {
-            null
-        }
-        val translationStroke = if (!shadow && translationFill != null) {
-            makeStrokePaint(
-                settings.fontSizeSp * 0.72f,
-                settings.textColorHex,
-                settings.translationAlpha,
-                settings.outlineColorHex,
-                settings.translationOutlineWidthDp,
-            )
-        } else {
-            null
-        }
-
-        var totalHeight = verticalPadding * 2f
-        renderLines = lines.map { line ->
-            val mainWidth = if (wrap) {
-                available
-            } else {
-                maxOf(available, ceil(fill.measureText(line.text)).toInt() + 4)
-            }
-            val mainFill = buildLayout(line.text, fill, mainWidth, wrap)
-            val mainStroke = stroke?.let { buildLayout(line.text, it, mainWidth, wrap) }
-            val translation = line.translation?.takeIf { it.isNotBlank() }
-            var transWidth = 0
-            var transFillLayout: StaticLayout? = null
-            var transStrokeLayout: StaticLayout? = null
-            if (translationFill != null && translation != null) {
-                transWidth = if (wrap) {
-                    available
-                } else {
-                    maxOf(available, ceil(translationFill.measureText(translation)).toInt() + 4)
-                }
-                transFillLayout = buildLayout(translation, translationFill, transWidth, wrap)
-                transStrokeLayout = translationStroke?.let { buildLayout(translation, it, transWidth, wrap) }
-            }
-            val height = mainFill.height +
-                if (transFillLayout != null) transFillLayout.height + dp(2f).toInt() else 0
-            totalHeight += height + lineGap
-            RenderLine(
-                mainFill = mainFill,
-                mainStroke = mainStroke,
-                mainWidth = mainWidth,
-                translationFill = transFillLayout,
-                translationStroke = transStrokeLayout,
-                translationWidth = transWidth,
-                height = height,
-            )
-        }
-        contentHeight = totalHeight.toInt()
-    }
-
-    private fun buildLayout(text: String, paint: TextPaint, width: Int, wrap: Boolean): StaticLayout {
-        val alignment = if (wrap) {
-            when (settings.alignment) {
-                FLOATING_LYRICS_ALIGNMENT_LEFT -> Layout.Alignment.ALIGN_NORMAL
-                FLOATING_LYRICS_ALIGNMENT_CENTER -> Layout.Alignment.ALIGN_CENTER
-                else -> Layout.Alignment.ALIGN_OPPOSITE
-            }
-        } else {
-            Layout.Alignment.ALIGN_NORMAL
-        }
-        return StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1))
-            .setAlignment(alignment)
-            .setIncludePad(false)
-            .setLineSpacing(0f, 1.08f)
-            .setMaxLines(if (wrap) Int.MAX_VALUE else 1)
-            .build()
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val revealFraction = if (animating) {
-            ((SystemClock.uptimeMillis() - revealStartMs) / REVEAL_DURATION_MS.toFloat()).coerceIn(0f, 1f)
-        } else {
-            1f
-        }
-        val layer = if (revealFraction < 1f) {
-            val save = canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (revealFraction * 255).toInt())
-            drawContent(canvas)
-            canvas.restoreToCount(save)
-            postInvalidateOnAnimation()
-            save
-        } else {
-            drawContent(canvas)
-            -1
-        }
-        if (hasMovingLongLine) postInvalidateOnAnimation()
-        if (layer < 0 && revealFraction < 1f) postInvalidateOnAnimation()
-        if (revealFraction >= 1f) animating = false
-    }
-
-    private fun drawContent(canvas: Canvas) {
-        hasMovingLongLine = false
-        if (settings.sideIsland.enabled) {
-            drawIsland(canvas)
-            return
-        }
-        val available = (width - horizontalPadding * 2f).toInt().coerceAtLeast(1)
-        var y = verticalPadding
-        for (line in renderLines) {
-            if (line.mainStroke != null) {
-                drawLayout(canvas, line.mainStroke, line.mainWidth, available, y)
-            }
-            drawLayout(canvas, line.mainFill, line.mainWidth, available, y)
-            y += line.mainFill.height.toFloat()
-            if (line.translationFill != null) {
-                y += dp(2f)
-                if (line.translationStroke != null) {
-                    drawLayout(canvas, line.translationStroke, line.translationWidth, available, y)
-                }
-                drawLayout(canvas, line.translationFill, line.translationWidth, available, y)
-                y += line.translationFill.height.toFloat()
-            }
-            y += lineGap
-        }
-    }
-
-    private fun drawLayout(
-        canvas: Canvas,
-        layout: StaticLayout,
-        layoutWidth: Int,
-        available: Int,
-        top: Float,
-    ) {
-        if (layoutWidth > available) {
-            val offset = marqueeOffset(layoutWidth, available)
-            hasMovingLongLine = true
-            canvas.save()
-            canvas.clipRect(
-                horizontalPadding,
-                top,
-                (width - horizontalPadding).toFloat(),
-                top + layout.height,
-            )
-            canvas.translate(horizontalPadding + offset, top)
-            layout.draw(canvas)
-            canvas.restore()
-        } else {
-            canvas.save()
-            canvas.translate(horizontalPadding, top)
-            layout.draw(canvas)
-            canvas.restore()
-        }
-    }
-
-    private fun marqueeOffset(layoutWidth: Int, available: Int): Float {
-        val distance = (layoutWidth - available).toFloat()
-        val elapsed = (SystemClock.uptimeMillis() - marqueeStartMs).coerceAtLeast(0L)
-        val travelMs = (distance / dp(40f).coerceAtLeast(1f) * 1000f).coerceAtLeast(900f).toLong()
-        val period = travelMs * 2 + 1200L
-        val t = elapsed % period
-        val offset = when {
-            t < 600L -> 0f
-            t < 600L + travelMs -> -distance * ((t - 600L) / travelMs.toFloat())
-            else -> -distance * (1f - ((t - 600L - travelMs) / travelMs.toFloat()).coerceIn(0f, 1f))
-        }
-        return offset
-    }
-
-    private fun drawIsland(canvas: Canvas) {
-        val text = lines.firstOrNull()?.text.orEmpty()
-        val background = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(150, 0, 0, 0)
-        }
-        canvas.drawRoundRect(
-            0f,
-            0f,
-            width.toFloat(),
-            height.toFloat(),
-            dp(16f),
-            dp(16f),
-            background,
+        configureView(
+            view = lyricView,
+            textColor = textColor,
+            outlineColor = outlineColor,
+            textSizeSp = settings.fontSizeSp,
+            alpha = settings.lyricAlpha,
+            effectWidthDp = settings.outlineWidthDp,
+            alignmentFactor = alignmentFactor,
+            bold = true,
+            revealAnimation = settings.revealAnimationEnabled,
         )
-        if (text.isEmpty()) return
-        val fill = makeFillPaint(settings.fontSizeSp, settings.textColorHex, settings.lyricAlpha)
-        val stroke = if (settings.renderStyle == FLOATING_LYRICS_RENDER_SHADOW) {
-            applyShadow(fill, settings.outlineColorHex, settings.outlineWidthDp)
-            null
-        } else {
-            makeStrokePaint(
-                settings.fontSizeSp,
-                settings.textColorHex,
-                settings.lyricAlpha,
-                settings.outlineColorHex,
-                settings.outlineWidthDp,
-            )
-        }
-        val metrics = fill.fontMetrics
-        val lineHeight = metrics.descent - metrics.ascent
-        var y = verticalPadding - metrics.ascent
-        val centerX = width / 2f
-        for (char in text) {
-            if (char == '\n') continue
-            val charText = char.toString()
-            if (stroke != null) {
-                canvas.drawText(charText, centerX, y, stroke)
-            }
-            canvas.drawText(charText, centerX, y, fill)
-            y += lineHeight
-        }
+        configureView(
+            view = translationView,
+            textColor = textColor,
+            outlineColor = outlineColor,
+            textSizeSp = (settings.fontSizeSp * FLOATING_LYRICS_TRANSLATION_STYLE_SCALE).coerceAtLeast(7f),
+            alpha = settings.translationAlpha,
+            effectWidthDp = settings.translationOutlineWidthDp,
+            alignmentFactor = alignmentFactor,
+            bold = false,
+            revealAnimation = settings.revealAnimationEnabled,
+        )
+        val previewAlpha = settings.lyricAlpha * FLOATING_LYRICS_PREVIEW_ALPHA_SCALE
+        configureView(
+            view = nextView,
+            textColor = textColor,
+            outlineColor = outlineColor,
+            textSizeSp = settings.fontSizeSp,
+            alpha = previewAlpha,
+            effectWidthDp = settings.outlineWidthDp,
+            alignmentFactor = alignmentFactor,
+            bold = false,
+            revealAnimation = false,
+        )
+        configureView(
+            view = secondNextView,
+            textColor = textColor,
+            outlineColor = outlineColor,
+            textSizeSp = settings.fontSizeSp,
+            alpha = previewAlpha,
+            effectWidthDp = settings.outlineWidthDp,
+            alignmentFactor = alignmentFactor,
+            bold = false,
+            revealAnimation = false,
+        )
+        updateLineSpacing()
     }
 
-    private fun makeFillPaint(fontSizeSp: Float, colorHex: String, alpha: Float): TextPaint {
-        return TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = fontSizeSp * density * resources.configuration.fontScale
-            color = withAlpha(parseColor(colorHex), alpha)
-            isAntiAlias = true
-            isSubpixelText = true
-            textAlign = Paint.Align.CENTER
-        }
-    }
-
-    private fun makeStrokePaint(
-        fontSizeSp: Float,
-        colorHex: String,
+    private fun configureView(
+        view: AnimatedOutlinedLyricTextView,
+        textColor: Int,
+        outlineColor: Int,
+        textSizeSp: Float,
         alpha: Float,
-        effectHex: String,
-        widthDp: Float,
-    ): TextPaint {
-        return TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = fontSizeSp * density * resources.configuration.fontScale
-            color = withAlpha(parseColor(effectHex), alpha)
-            style = Paint.Style.STROKE
-            strokeWidth = (widthDp * density).coerceAtLeast(0.5f)
-            isAntiAlias = true
-            isSubpixelText = true
-            textAlign = Paint.Align.CENTER
-        }
+        effectWidthDp: Float,
+        alignmentFactor: Float,
+        bold: Boolean,
+        revealAnimation: Boolean,
+    ) {
+        view.setWrapLongLines(settings.longLineMode == FLOATING_LYRICS_LONG_LINE_WRAP)
+        view.setRevealAnimationEnabled(revealAnimation)
+        view.setAlignmentFactor(alignmentFactor)
+        view.setLyricStyle(
+            textColor = withAlpha(textColor, alpha),
+            effectColor = withAlpha(outlineColor, effectAlpha(alpha)),
+            textSizePx = sp(textSizeSp),
+            effectWidthPx = dp(effectWidthDp),
+            renderStyle = settings.renderStyle,
+            bold = bold,
+        )
+        view.setLineSpacingScale(DEFAULT_LYRIC_LINE_SPACING_SCALE)
     }
 
-    private fun applyShadow(paint: TextPaint, effectHex: String, widthDp: Float) {
-        paint.setShadowLayer(
-            (widthDp * density).coerceAtLeast(0.5f),
-            0f,
-            density,
-            withAlpha(parseColor(effectHex), 0.86f),
+    private fun updateText(forceAnimate: Boolean) {
+        val current = lines.firstOrNull()
+        val translation = current?.translation
+            ?.takeIf { settings.showTranslation && it.isNotBlank() }
+        val revealDuration = if (settings.revealAnimationEnabled) {
+            maxOf(
+                AnimatedOutlinedLyricTextView.resolveRevealDurationMs(current?.text.orEmpty()),
+                AnimatedOutlinedLyricTextView.resolveRevealDurationMs(translation.orEmpty()),
+            )
+        } else {
+            null
+        }
+        lyricView.setLyricText(
+            nextText = current?.text.orEmpty(),
+            revealDurationMs = revealDuration,
+            revealAnimationEnabled = settings.revealAnimationEnabled,
+        )
+        translationView.visibility = if (translation == null) View.GONE else View.VISIBLE
+        translationView.setLyricText(
+            nextText = translation.orEmpty(),
+            revealDurationMs = revealDuration,
+            revealAnimationEnabled = settings.revealAnimationEnabled,
+        )
+        updatePreview(nextView, lines.getOrNull(1)?.text, settings.sentenceCount >= 2)
+        updatePreview(secondNextView, lines.getOrNull(2)?.text, settings.sentenceCount >= 3)
+        updateMinimumHeight()
+    }
+
+    private fun updatePreview(view: AnimatedOutlinedLyricTextView, text: String?, enabled: Boolean) {
+        val visible = enabled && !text.isNullOrBlank()
+        view.visibility = if (visible) View.VISIBLE else View.GONE
+        view.setLyricText(
+            nextText = if (visible) text.orEmpty() else "",
+            revealAnimationEnabled = false,
         )
     }
 
-    private fun parseColor(hex: String): Int = runCatching { Color.parseColor("#$hex") }.getOrDefault(Color.WHITE)
+    private fun updateLineSpacing() {
+        textRoot.children.forEachIndexed { index, child ->
+            val view = child as AnimatedOutlinedLyricTextView
+            view.setLineSpacingScale(DEFAULT_LYRIC_LINE_SPACING_SCALE)
+            val params = view.layoutParams as LinearLayout.LayoutParams
+            val topMargin = if (index == 0) 0 else view.lineSpacingAdjustmentPx.roundToInt()
+            if (params.topMargin != topMargin) {
+                params.topMargin = topMargin
+                view.layoutParams = params
+            }
+        }
+    }
+
+    private fun updateMinimumHeight() {
+        textRoot.minimumHeight = textRoot.children.filter { it.visibility == View.VISIBLE }.sumOf { child ->
+            val view = child as AnimatedOutlinedLyricTextView
+            view.preferredMeasuredHeightPx() +
+                (view.layoutParams as LinearLayout.LayoutParams).topMargin
+        }
+    }
+
+    private fun parseColor(hex: String): Int =
+        runCatching { Color.parseColor("#" + normalizeFloatingColor(hex, "FFFFFF")) }
+            .getOrDefault(Color.WHITE)
 
     private fun withAlpha(color: Int, alpha: Float): Int {
-        val byte = (alpha.coerceIn(0f, 1f) * 255f).toInt()
+        val byte = (alpha.coerceIn(0f, 1f) * 255f).roundToInt()
         return (color and 0x00FFFFFF) or (byte shl 24)
     }
 
-    private fun dp(value: Float): Float = value * density
-
-    private data class RenderLine(
-        val mainFill: StaticLayout,
-        val mainStroke: StaticLayout?,
-        val mainWidth: Int,
-        val translationFill: StaticLayout?,
-        val translationStroke: StaticLayout?,
-        val translationWidth: Int,
-        val height: Int,
-    )
-
-    private companion object {
-        const val REVEAL_DURATION_MS = 260
+    private fun effectAlpha(alpha: Float): Float {
+        val normalized = alpha.coerceIn(0f, 1f)
+        return normalized * normalized
     }
+
+    /** 与 NeriPlayer 一致：同色文字阴影/描边颜色按全局透明度的平方衰减。 */
+    private fun sp(value: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
+
+    private fun dp(value: Float): Float = value * resources.displayMetrics.density
 }

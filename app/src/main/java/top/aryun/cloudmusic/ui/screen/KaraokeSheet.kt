@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.karaoke.Karaoke
 import top.aryun.cloudmusic.karaoke.KaraokeController
+import top.aryun.cloudmusic.karaoke.KaraokeRuntime
 import top.aryun.cloudmusic.karaoke.model.KaraokeBlocker
 import top.aryun.cloudmusic.karaoke.model.KaraokeEngineStatus
 import top.aryun.cloudmusic.karaoke.model.KaraokeInstallState
@@ -121,6 +122,18 @@ internal fun KaraokeSheet(onDismiss: () -> Unit) {
             )
 
             KaraokeStatusLine(state)
+            if (state.runtime.blocker == KaraokeBlocker.LOAD_FAILED) {
+                KaraokeRuntime.lastLoadFailure?.let { failure ->
+                    Text(
+                        failure.take(500),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                TextButton(onClick = { controller.retryLoad() }) {
+                    Text(stringResource(R.string.karaoke_retry_load))
+                }
+            }
 
             KaraokeLevelSlider(
                 label = stringResource(R.string.karaoke_voice),

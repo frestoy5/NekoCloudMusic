@@ -35,7 +35,9 @@ internal class KaraokeInstaller(
     private val abi: String?,
     private val npuArchitecture: String? = null,
     private val baseUrl: String = KARAOKE_RELEASE_BASE_URL,
-    private val manifestSha256: String = KARAOKE_MANIFEST_SHA256
+    private val manifestSha256: String = KARAOKE_MANIFEST_SHA256,
+    /** 这些 ABI 的原版运行库已经内置在安装包里，不需要再下载 */
+    private val bundledRuntimeAbis: Set<String> = emptySet()
 ) {
     fun cachedManifest(): KaraokeManifest? = store.readManifest()?.let(::usableManifest)
 
@@ -157,8 +159,14 @@ internal class KaraokeInstaller(
     }
 
     // 装着的运行库能用就不催着换；反正要下载模型时，再一起换成最适合这台设备的
-    private fun needsRuntime(abi: String, model: KaraokeManifestModel): Boolean =
-        if (store.isInstalled(model.file)) !store.isRuntimeInstalled(abi) else !store.isBestRuntimeInstalled(abi)
+    private fun needsRuntime(abi: String, model: KaraokeManifestModel): Boolean {
+        if (abi in bundledRuntimeAbis) return false
+        return if (store.isInstalled(model.file)) {
+            !store.isRuntimeInstalled(abi)
+        } else {
+            !store.isBestRuntimeInstalled(abi)
+        }
+    }
 
     /** 读一遍磁盘：每个模型装了哪些版本、每个档位占多少空间，以及 target 的两个版本各差多少字节 */
     fun installedFiles(manifest: KaraokeManifest, target: KaraokeManifestModel?) = KaraokeInstalledFiles(

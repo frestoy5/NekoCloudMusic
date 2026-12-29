@@ -2,6 +2,7 @@ package top.aryun.cloudmusic.karaoke.assets
 
 import com.facebook.soloader.nativeloader.NativeLoader
 import com.facebook.soloader.nativeloader.NativeLoaderDelegate
+import com.facebook.soloader.nativeloader.SystemDelegate
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.karaoke.device.allCoresSupport
 import top.aryun.cloudmusic.karaoke.device.cpuInfo
@@ -130,9 +131,38 @@ internal fun runtimeDirectoryIsTrusted(directory: File, libraries: List<KaraokeR
 /** 把下载到应用私有目录的运行库载入当前进程；一个进程只载入一次 */
 internal object KaraokeNativeRuntime {
     private const val TAG = "NERI-Karaoke"
+    private val BUNDLED_ABIS = setOf("arm64-v8a")
 
     private var loaded = false
     private var failed = false
+
+    /**
+     * 安装包里已经带了与发布页 original 包完全相同的一组原生库时，提前把加载器交给系统。
+     *
+     * 这样 ExecuTorch 的 Java 类不管在什么时候初始化，都能从 APK 的 nativeLibraryDir 找到库；
+     * 原版库经过校验且和下载包一致，不依赖应用私有目录里下载到的文件是否完整 / 可载入。
+     * 只有设备确实能用原版构建（支持 LSE atomics）时才走这条路，否则仍然下载兼容 / SME 包。
+     */
+    @Synchronized
+    fun prepareBundled(abi: String?): Boolean {
+        if (abi == null || abi !in BUNDLED_ABIS) return false
+        val builds = KaraokeRuntimeCatalog.device.buildsFor(abi)
+        if (builds.none { it.directoryName == abi }) return false
+        if (loaded) return true
+        if (failed) return false
+        val ready = try {
+            if (!NativeLoader.isInitialized()) NativeLoader.init(SystemDelegate())
+            true
+        } catch (error: Throwable) {
+            NPLogger.e(TAG, "bundled executorch runtime unavailable", error)
+            false
+        }
+        if (ready) {
+            loaded = true
+            NPLogger.i(TAG, "using bundled executorch runtime for $abi")
+        }
+        return ready
+    }
 
     /**
      * [directory] 里的文件被改过时，换用同一处另一种仍然可信的构建
@@ -145,6 +175,10 @@ internal object KaraokeNativeRuntime {
         val builds = KaraokeRuntimeCatalog.device.buildsFor(abi)
         val parent = directory.parentFile ?: return false
         val build = firstTrustedBuild(parent, builds)
+        // 没有可信的下载运行库，或者最适合的就是安装包内置的原版时，直接用安装包里的那份
+        if (build == null || build.directoryName == abi) {
+            if (prepareBundled(abi)) return true
+        }
         if (build == null) {
             NPLogger.e(TAG, "runtime files missing or changed: $directory")
             return false

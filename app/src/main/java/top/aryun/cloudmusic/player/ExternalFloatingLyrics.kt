@@ -31,8 +31,10 @@ import top.aryun.cloudmusic.core.data.LyricEdits
 import top.aryun.cloudmusic.core.model.LyricLine
 import top.aryun.cloudmusic.core.model.Parsers
 import top.aryun.cloudmusic.core.model.Song
+import top.aryun.cloudmusic.player.floating.readsAcross
 import top.aryun.cloudmusic.util.NPLogger
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * 「悬浮于外部歌词」：盖在其它应用上面的系统悬浮窗（移植自 NeriPlayer）。
@@ -141,6 +143,7 @@ object ExternalFloatingLyrics {
         }
         ensureObserver()
         if (!attach()) return
+        view?.setPlaybackActive(PlayerController.state.value.playing)
         lineIndex = Int.MIN_VALUE
         updateForPosition(PlayerController.state.value.positionMs)
     }
@@ -149,6 +152,7 @@ object ExternalFloatingLyrics {
         if (observeJob != null) return
         observeJob = scope.launch {
             PlayerController.state.collect { state ->
+                view?.setPlaybackActive(state.playing)
                 val song = state.current
                 if (song == null) {
                     lyrics = emptyList()
@@ -227,7 +231,43 @@ object ExternalFloatingLyrics {
         }
         params = next
         shown = true
+        // 悬浮窗高度要等布局完成才知道；按 Neri 的规则把 Y 重新映射到可拖动范围里
+        v.post {
+            if (shown && params === next) {
+                applyStoredPosition(next)
+                runCatching { manager.updateViewLayout(v, next) }
+            }
+        }
         return true
+    }
+
+    /** 把保存的相对位置映射到屏幕内可拖动范围：文字模式扣掉悬浮窗自身宽高。 */
+    private fun applyStoredPosition(lp: WindowManager.LayoutParams) {
+        val manager = windowManager ?: return
+        val v = view ?: return
+        val (screenWidth, screenHeight) = screenSize(manager)
+        if (screenWidth <= 0 || screenHeight <= 0) return
+        val viewHeight = v.height.takeIf { it > 0 } ?: return
+        val horizontalRange = (screenWidth - lp.width).coerceAtLeast(0)
+        val verticalRange = (screenHeight - viewHeight).coerceAtLeast(0)
+        if (settings.sideIsland.enabled) {
+            lp.x = if (settings.sideIsland.onRightEdge) horizontalRange else 0
+            lp.y = (settings.sideIsland.positionY * verticalRange).roundToInt().coerceIn(0, verticalRange)
+        } else {
+            val (xNorm, yNorm) = positionFor(manager)
+            lp.x = (xNorm * horizontalRange).roundToInt().coerceIn(0, horizontalRange)
+            lp.y = (yNorm * verticalRange).roundToInt().coerceIn(0, verticalRange)
+        }
+    }
+
+    private fun positionFor(manager: WindowManager): Pair<Float, Float> {
+        val app = application ?: return settings.positionX to settings.positionY
+        val landscape = app.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        return if (landscape) {
+            settings.landscapePositionX to settings.landscapePositionY
+        } else {
+            settings.positionX to settings.positionY
+        }
     }
 
     private fun detach() {
@@ -258,9 +298,14 @@ object ExternalFloatingLyrics {
         val density = context.resources.displayMetrics.density
         val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val width = if (settings.sideIsland.enabled) {
-            (settings.fontSizeSp * density + dp(density, 24f))
-                .toInt()
-                .coerceIn(dp(density, 40f), screenWidth)
+            val islandText = displayLines().firstOrNull()?.text.orEmpty()
+            val textSizePx = settings.fontSizeSp * density
+            val desired = if (readsAcross(islandText)) {
+                dp(density, 120f)
+            } else {
+                textSizePx * 2.5f + dp(density, 24f)
+            }
+            desired.toInt().coerceIn(dp(density, 48f), screenWidth)
         } else {
             val maxWidthDp = if (landscape) settings.landscapeMaxWidthDp else settings.maxWidthDp
             (maxWidthDp * density).toInt().coerceIn(dp(density, 80f), screenWidth)
@@ -358,8 +403,9 @@ object ExternalFloatingLyrics {
         val manager = windowManager ?: return
         val (screenWidth, screenHeight) = screenSize(manager)
         val width = lp.width
+        val height = view?.height ?: 0
         lp.x = x.coerceIn(0, (screenWidth - width).coerceAtLeast(0))
-        lp.y = y.coerceIn(0, screenHeight.coerceAtLeast(0))
+        lp.y = y.coerceIn(0, (screenHeight - height).coerceAtLeast(0))
         runCatching { manager.updateViewLayout(view, lp) }
     }
 
@@ -369,9 +415,12 @@ object ExternalFloatingLyrics {
         val (screenWidth, screenHeight) = screenSize(manager)
         if (screenWidth <= 0 || screenHeight <= 0) return
         val landscape = app.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val viewHeight = view?.height ?: 0
+        val horizontalRange = (screenWidth - lp.width).coerceAtLeast(1)
+        val verticalRange = (screenHeight - viewHeight).coerceAtLeast(1)
         val next = if (settings.sideIsland.enabled) {
             val onRightEdge = lp.x + lp.width / 2f >= screenWidth / 2f
-            val positionY = (lp.y / screenHeight.toFloat()).coerceIn(0f, 1f)
+            val positionY = (lp.y / verticalRange.toFloat()).coerceIn(0f, 1f)
             settings.copy(
                 sideIsland = settings.sideIsland.copy(
                     onRightEdge = onRightEdge,
@@ -379,8 +428,8 @@ object ExternalFloatingLyrics {
                 ),
             )
         } else {
-            val xNorm = (lp.x / screenWidth.toFloat()).coerceIn(0f, 1f)
-            val yNorm = (lp.y / screenHeight.toFloat()).coerceIn(0f, 1f)
+            val xNorm = (lp.x / horizontalRange.toFloat()).coerceIn(0f, 1f)
+            val yNorm = (lp.y / verticalRange.toFloat()).coerceIn(0f, 1f)
             if (landscape) {
                 settings.copy(landscapePositionX = xNorm, landscapePositionY = yNorm)
             } else {

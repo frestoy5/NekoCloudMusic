@@ -15,7 +15,9 @@ import top.aryun.cloudmusic.karaoke.assets.KaraokeAssetStore
 import top.aryun.cloudmusic.karaoke.assets.KaraokeDownloader
 import top.aryun.cloudmusic.karaoke.assets.KaraokeImportSource
 import top.aryun.cloudmusic.karaoke.assets.KaraokeInstaller
+import top.aryun.cloudmusic.karaoke.assets.KaraokeNativeRuntime
 import top.aryun.cloudmusic.karaoke.assets.KaraokeNpuGuard
+import top.aryun.cloudmusic.karaoke.assets.KaraokeRuntimeCatalog
 import top.aryun.cloudmusic.karaoke.background.BackgroundDownload
 import top.aryun.cloudmusic.karaoke.device.KaraokePowerMonitor
 import top.aryun.cloudmusic.karaoke.device.readFreeMemoryMb
@@ -69,6 +71,11 @@ object Karaoke {
     private fun createController(): KaraokeController {
         val context = AppGraph.applicationContext
         val profile = readKaraokeDeviceProfile(context)
+        // 安装包自带原版 ExecuTorch 库；提前交给系统加载器，避免模型加载受下载运行库影响
+        KaraokeNativeRuntime.prepareBundled(profile.abi)
+        val bundledRuntimeAbis = profile.abi?.takeIf { abi ->
+            abi == "arm64-v8a" && KaraokeRuntimeCatalog.device.buildsFor(abi).any { it.directoryName == abi }
+        }?.let(::setOf) ?: emptySet()
         val power = KaraokePowerMonitor(context)
         val storage = File(context.noBackupFilesDir, STORAGE_DIRECTORY)
         val npuGuard = KaraokeNpuGuard(File(storage, NPU_GUARD_FILE))
@@ -89,6 +96,7 @@ object Karaoke {
             abi = profile.abi,
             // YuefanBox 只提供 CPU 推理
             npuArchitecture = null,
+            bundledRuntimeAbis = bundledRuntimeAbis,
         )
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         storedSettings.value = AppGraph.store.karaokeSettings
