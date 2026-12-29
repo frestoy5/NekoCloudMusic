@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_title">Web browser</string>
+    <string name="browser_address">Enter web address</string>
+    <string name="browser_invalid">Enter a valid HTTP or HTTPS address</string>
+    <string name="browser_go">Go</string>
+    <string name="browser_external">Open in external browser</string>
+    <string name="browser_error">Could not load this page</string>
+    <string name="browser_forward">Forward</string>
+    <string name="sleep_description">Pause after a duration or at a specific time</string>
+    <string name="sleep_duration">Duration</string>
+    <string name="sleep_clock">At time</string>
+    <string name="sleep_hours">Hours</string>
+    <string name="sleep_minutes">Minutes</string>
+    <string name="sleep_today">Pause today at %1$s</string>
+    <string name="sleep_tomorrow">Pause tomorrow at %1$s</string>
+    <string name="sleep_zero">Select at least 1 minute</string>
+    <string name="sleep_keyboard">Enter time with keyboard</string>
+    <string name="sleep_dial">Use clock dial</string>
+    <string name="sleep_invalid">Enter a valid time</string>
+</resources>

@@ -30,6 +30,12 @@
     <string name="album_title">アルバム</string>
 
     <string name="player_queue">再生キュー</string>
+    <string name="play_options">その他の再生オプション</string>
+    <string name="play_shuffled">シャッフル再生</string>
+    <string name="play_append">キューの末尾に追加</string>
+    <string name="play_appended">キューの末尾に %1$d 曲を追加しました</string>
+    <string name="play_already_queued">すでにキューに追加されています</string>
+    <string name="play_append_failed">キューに追加できませんでした</string>
     <string name="player_lyric">歌詞</string>
     <string name="player_comment">コメント</string>
     <string name="quality">音質</string>

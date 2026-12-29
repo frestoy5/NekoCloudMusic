@@ -17,6 +17,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
@@ -38,7 +39,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun PageLoader(modifier: Modifier = Modifier) {
-    LoadingIndicator(modifier = modifier.size(64.dp))
+    ContainedLoadingIndicator(modifier = modifier.size(56.dp))
 }
 
 @Composable

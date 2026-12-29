@@ -31,6 +31,12 @@
     <string name="album_title">Albums</string>
 
     <string name="player_queue">Play queue</string>
+    <string name="play_options">More playback options</string>
+    <string name="play_shuffled">Shuffle play</string>
+    <string name="play_append">Add to end of queue</string>
+    <string name="play_appended">Added %1$d to the queue</string>
+    <string name="play_already_queued">Already in the queue</string>
+    <string name="play_append_failed">Could not add to the queue</string>
     <string name="player_lyric">Lyrics</string>
     <string name="player_comment">Comments</string>
     <string name="quality">Audio quality</string>

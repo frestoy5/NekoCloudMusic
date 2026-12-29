@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -113,7 +114,6 @@ internal fun rememberPageRefresh(
     return state
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun RefreshPage(
     refresh: PageRefreshState,
@@ -126,20 +126,11 @@ internal fun RefreshPage(
         Loading(modifier)
         return
     }
-    val pull = rememberPullToRefreshState()
-    PullToRefreshBox(
-        modifier = modifier.fillMaxSize(),
-        state = pull,
+    ExpressiveRefreshBox(
         isRefreshing = refresh.refreshing,
-        enabled = enabled && !refresh.initialLoading,
         onRefresh = refresh::refresh,
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = pull,
-                isRefreshing = refresh.refreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
+        modifier = modifier.fillMaxSize(),
+        enabled = enabled && !refresh.initialLoading,
     ) {
         // 空态和错误页没有可滚动子项，仍要把未消费的下拉距离交给父层。
         Column(
@@ -151,6 +142,33 @@ internal fun RefreshPage(
             content = content,
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ExpressiveRefreshBox(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val pull = rememberPullToRefreshState()
+    PullToRefreshBox(
+        modifier = modifier,
+        state = pull,
+        isRefreshing = isRefreshing,
+        enabled = enabled,
+        onRefresh = onRefresh,
+        indicator = {
+            PullToRefreshDefaults.LoadingIndicator(
+                state = pull,
+                isRefreshing = isRefreshing,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        },
+        content = content,
+    )
 }
 
 @Composable

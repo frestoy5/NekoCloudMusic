@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_title">网页浏览器</string>
+    <string name="browser_address">输入网址</string>
+    <string name="browser_invalid">请输入有效的 HTTP 或 HTTPS 网址</string>
+    <string name="browser_go">前往</string>
+    <string name="browser_external">在系统浏览器打开</string>
+    <string name="browser_error">无法打开此网页</string>
+    <string name="browser_forward">前进</string>
+    <string name="sleep_description">倒计时结束或到指定时间后暂停播放</string>
+    <string name="sleep_duration">倒计时</string>
+    <string name="sleep_clock">指定时间</string>
+    <string name="sleep_hours">小时</string>
+    <string name="sleep_minutes">分钟</string>
+    <string name="sleep_today">今天 %1$s 暂停播放</string>
+    <string name="sleep_tomorrow">明天 %1$s 暂停播放</string>
+    <string name="sleep_zero">请至少选择 1 分钟</string>
+    <string name="sleep_keyboard">键盘输入</string>
+    <string name="sleep_dial">切换到表盘</string>
+    <string name="sleep_invalid">请输入有效时间</string>
+</resources>

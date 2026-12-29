@@ -849,49 +849,6 @@ internal fun LiveReportDialog(
 }
 
 @Composable
-internal fun LiveSleepDialog(
-    sleepActive: Boolean,
-    onSelect: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.live_sleep_title)) },
-        text = {
-            Column {
-                listOf(15, 30, 60, 120).forEach { minutes ->
-                    TextButton(
-                        onClick = {
-                            onSelect(minutes)
-                            onDismiss()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.live_sleep_minutes, minutes))
-                    }
-                }
-                if (sleepActive) {
-                    TextButton(
-                        onClick = {
-                            onSelect(0)
-                            onDismiss()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.live_sleep_off))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.live_cancel))
-            }
-        },
-    )
-}
-
-@Composable
 internal fun LivePlayInfoDialog(
     info: BiliLiveRoom,
     playInfo: BiliLivePlayInfo?,

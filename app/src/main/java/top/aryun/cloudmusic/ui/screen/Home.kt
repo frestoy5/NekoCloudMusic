@@ -71,6 +71,7 @@ import top.aryun.cloudmusic.core.update.UpdateChecker
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.LiveRoomEntryDialog
+import top.aryun.cloudmusic.ui.components.PlayAllButton
 import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.SectionHeader
 import java.time.LocalDate
@@ -196,11 +197,9 @@ fun HomeScreen(nav: NavController) {
 
         if (hotSongs.isNotEmpty()) {
             item {
-                SectionHeader(
-                    title = stringResource(R.string.home_hot_rank),
-                    action = stringResource(R.string.home_play_all),
-                    onAction = { play(hotSongs, 0) },
-                )
+                SectionHeader(title = stringResource(R.string.home_hot_rank)) {
+                    PlayAllButton(hotSongs) { play(it, 0) }
+                }
                 Text(
                     stringResource(R.string.home_hot_rank_note),
                     style = MaterialTheme.typography.labelMedium,
@@ -253,7 +252,9 @@ fun HomeScreen(nav: NavController) {
 
         if (fresh.isNotEmpty()) {
             item {
-                SectionHeader(title = stringResource(R.string.home_new_songs), action = stringResource(R.string.home_play_all), onAction = { play(fresh, 0) })
+                SectionHeader(title = stringResource(R.string.home_new_songs)) {
+                    PlayAllButton(fresh) { play(it, 0) }
+                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

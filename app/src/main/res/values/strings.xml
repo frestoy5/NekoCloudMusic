@@ -27,6 +27,12 @@
     <string name="album_title">专辑</string>
 
     <string name="player_queue">播放队列</string>
+    <string name="play_options">更多播放选项</string>
+    <string name="play_shuffled">打乱播放</string>
+    <string name="play_append">添加到队尾</string>
+    <string name="play_appended">已添加 %1$d 首到队尾</string>
+    <string name="play_already_queued">这些歌曲已在播放队列中</string>
+    <string name="play_append_failed">暂时无法添加到播放队列</string>
     <string name="player_lyric">歌词</string>
     <string name="player_comment">评论</string>
     <string name="quality">音质</string>

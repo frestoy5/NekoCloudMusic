@@ -101,6 +101,7 @@ import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.LoginPromptCard
+import top.aryun.cloudmusic.ui.components.PlayAllButton
 import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.SectionHeader
 import top.aryun.cloudmusic.ui.components.SongRow
@@ -434,8 +435,7 @@ fun LibraryScreen(nav: NavController) {
                     songs = recent,
                     emptyText = stringResource(R.string.lib_recent_empty),
                     playState = playState,
-                    onPlayAll = { play(recent, 0) },
-                    onPlayAt = { play(recent, it) },
+                    onPlay = ::play,
                     onRecentEdited = { recent = store.readRecentSongs() },
                     // 长按进多选（不再一长按就直接下载）：勾好之后点「下载」一次下多首
                     selecting = selecting,
@@ -502,8 +502,7 @@ fun LibraryScreen(nav: NavController) {
                     dropped = localDropped,
                     emptyText = stringResource(R.string.lib_local_empty),
                     playState = playState,
-                    onPlayAll = { play(local, 0) },
-                    onPlayAt = { play(local, it) },
+                    onPlay = ::play,
                     scanning = scanning,
                     onScan = {
                         if (LocalScan.hasPermission(context)) runScan()
@@ -962,8 +961,7 @@ private fun SongPane(
     songs: List<Song>,
     emptyText: String,
     playState: top.aryun.cloudmusic.player.PlayState,
-    onPlayAll: () -> Unit,
-    onPlayAt: (Int) -> Unit,
+    onPlay: (List<Song>, Int) -> Unit,
     headerContent: (@Composable () -> Unit)? = null,
     songTrailing: (@Composable (Song) -> Unit)? = null,
     onRecentEdited: (() -> Unit)? = null,
@@ -1005,13 +1003,11 @@ private fun SongPane(
                 ) {
                     Text(
                         stringResource(R.string.lib_song_count, songs.size),
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Spacer(Modifier.weight(1f))
-                    FilledTonalButton(onClick = onPlayAll, enabled = songs.isNotEmpty()) {
-                        Text(stringResource(R.string.lib_play_all))
-                    }
+                    PlayAllButton(songs) { onPlay(it, 0) }
                 }
             }
         }
@@ -1027,7 +1023,7 @@ private fun SongPane(
                     position = index,
                     count = songs.size,
                     playing = !selecting && playState.current?.key == song.key,
-                    onClick = { if (selecting) onToggleSelect(song) else onPlayAt(index) },
+                    onClick = { if (selecting) onToggleSelect(song) else onPlay(songs, index) },
                     onLongClick = longPress,
                     selecting = selecting,
                     selected = selecting && song.key in selectedKeys,
@@ -1065,7 +1061,7 @@ private fun SongPane(
                     showCover = true,
                     showDuration = !revealed,
                     playing = playState.current?.key == song.key,
-                    onClick = { if (openKey != null) openKey = null else onPlayAt(index) },
+                    onClick = { if (openKey != null) openKey = null else onPlay(songs, index) },
                     onLongClick = longPress,
                     trailing = {
                         if (isStarred && !revealed) {
@@ -1097,8 +1093,7 @@ private fun LocalPane(
     dropped: Int,
     emptyText: String,
     playState: top.aryun.cloudmusic.player.PlayState,
-    onPlayAll: () -> Unit,
-    onPlayAt: (Int) -> Unit,
+    onPlay: (List<Song>, Int) -> Unit,
     scanning: Boolean,
     onScan: () -> Unit,
     onClear: () -> Unit,
@@ -1108,8 +1103,7 @@ private fun LocalPane(
         songs = songs,
         emptyText = emptyText,
         playState = playState,
-        onPlayAll = onPlayAll,
-        onPlayAt = onPlayAt,
+        onPlay = onPlay,
         songTrailing = { song ->
             IconButton(onClick = { onRemove(song) }, modifier = Modifier.size(36.dp)) {
                 Icon(

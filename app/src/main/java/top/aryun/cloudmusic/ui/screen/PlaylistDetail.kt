@@ -2,6 +2,7 @@ package top.aryun.cloudmusic.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +20,7 @@ import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -75,6 +76,7 @@ import top.aryun.cloudmusic.player.downloadSong
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.InlineLoader
+import top.aryun.cloudmusic.ui.components.PlayAllButton
 import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBlockItem
@@ -321,7 +323,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                     )
                 }
                 if (songs.isNotEmpty()) {
-                    IconButton(onClick = { play(0) }) {
+                    IconButton(onClick = { play(0) }, enabled = displayedSongs.isNotEmpty()) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.pld_play_all))
                     }
                 }
@@ -408,19 +410,8 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
-                                    onClick = { play(0) },
-                                    enabled = songs.isNotEmpty(),
-                                ) {
-                                    Icon(
-                                        Icons.Filled.PlayArrow,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(stringResource(R.string.pld_play_all))
-                                }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PlayAllButton(displayedSongs, colors = ButtonDefaults.buttonColors()) { play(0, it) }
                                 FilledTonalButton(onClick = refresh::refresh, enabled = !loading) {
                                     Text(stringResource(R.string.pld_refresh))
                                 }

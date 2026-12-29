@@ -78,7 +78,8 @@ object PlayerController {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var positionJob: Job? = null
     private var sleepTimerJob: Job? = null
-    private var sleepTimerDeadlineMs: Long = 0L
+    var sleepTimerDeadlineMs: Long = 0L
+        private set
     private var resolvingIndex = -1
 
     /** 已成功写入播放 URL 的曲目（跨源唯一键 → 已解析直链）。 */
@@ -932,11 +933,11 @@ object PlayerController {
     }
 
     /** 定时关闭：到点暂停播放。再次调用会覆盖上一次定时。 */
-    fun scheduleSleepTimer(minutes: Int) {
+    fun scheduleSleepTimer(deadlineMs: Long) {
         cancelSleepTimer()
-        if (minutes <= 0) return
-        val delayMs = minutes * 60_000L
-        sleepTimerDeadlineMs = System.currentTimeMillis() + delayMs
+        val delayMs = deadlineMs - System.currentTimeMillis()
+        if (delayMs <= 0L) return
+        sleepTimerDeadlineMs = deadlineMs
         sleepTimerJob = scope.launch {
             delay(delayMs)
             sleepTimerDeadlineMs = 0L
@@ -950,12 +951,6 @@ object PlayerController {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
         sleepTimerDeadlineMs = 0L
-    }
-
-    /** 距离定时关闭还剩多少毫秒；未设置返回 0。 */
-    fun sleepTimerRemainingMs(): Long {
-        val remain = sleepTimerDeadlineMs - System.currentTimeMillis()
-        return remain.coerceAtLeast(0L)
     }
 
     /** 播放服务断开后重连：重建队列（服务内为空时）并按当前进度继续播放。 */
@@ -1029,20 +1024,19 @@ object PlayerController {
     }
 
     /** 把歌曲追加到队列末尾。 */
-    fun append(songs: List<Song>) {
-        if (songs.isEmpty()) return
-        // 与 playQueue 一致：手工编辑过的曲目信息在这里套用
-        val songs = songs.map { AppGraph.store.applySongInfoEdit(it) }
-        val c = controller ?: return
-        if (pendingQueue.isEmpty()) {
-            scope.launch { playQueue(appContext, songs, 0) }
-            return
-        }
-        pendingQueue.addAll(songs)
-        c.addMediaItems(songs.map { toMediaItem(it, resolvedUrls[it.key].orEmpty()) })
+    fun append(songs: List<Song>): Int? {
+        val c = controller ?: return null
+        if (pendingQueue.isEmpty() || c.mediaItemCount != pendingQueue.size || _state.value.preparing) return null
+        val queued = pendingQueue.mapTo(hashSetOf()) { it.key }
+        val additions = songs.filter { queued.add(it.key) }.map { AppGraph.store.applySongInfoEdit(it) }
+        if (additions.isEmpty()) return 0
+        if (!shouldAcceptPlayerCommand(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return null
+        pendingQueue.addAll(additions)
+        c.addMediaItems(additions.map { toMediaItem(it, resolvedUrls[it.key].orEmpty()) })
         _state.value = _state.value.copy(queue = pendingQueue.toList())
         AppGraph.store.savePlaybackQueue(pendingQueue)
         persistProgress(force = true)
+        return additions.size
     }
 
     /**

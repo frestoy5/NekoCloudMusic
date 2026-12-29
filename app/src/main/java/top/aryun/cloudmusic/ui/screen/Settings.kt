@@ -973,7 +973,18 @@ private fun PlaybackSection() {
     var longWarn by remember { mutableStateOf(store.durationWarnEnabled) }
     var longMinutes by remember { mutableStateOf(store.durationWarnMinutes) }
 
+    var showTimer by rememberSaveable { mutableStateOf(false) }
+    if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
+
     SegmentedGroup(title = stringResource(R.string.set_pb_behavior_title)) {
+        item(key = "sleepTimer") {
+            SettingNavWidget(
+                title = stringResource(R.string.pl_sleep_timer),
+                description = stringResource(R.string.sleep_description),
+                icon = Icons.Rounded.Timer,
+                onClick = { showTimer = true },
+            )
+        }
         item(key = "autoLaunch") {
             SwitchRow(
                 title = R.string.set_auto_play_on_launch_title,
@@ -1994,7 +2005,6 @@ private fun AboutSection() {
         }
     }
 
-    // 外链入口：点击交给系统浏览器打开
     SegmentedGroup {
         item(key = "linkSite") {
             LinkCard(
@@ -2071,8 +2081,8 @@ private fun ChangelogDialog(onDismiss: () -> Unit) {
 }
 
 /** 关于页外链卡片的目标地址：官方站点 / GitHub 主页 / B 站视频。 */
-private const val SITE_URL = "https://aryun.top/"
-private const val GITHUB_URL = "https://github.com/frestoy5/"
+internal const val SITE_URL = "https://aryun.top/"
+internal const val GITHUB_URL = "https://github.com/frestoy5/"
 private const val VIDEO_URL = "https://b23.tv/YU6ge0n"
 
 /** 外链行：图标 + 标题 + 说明 + 右箭头，点击在浏览器里打开 [url]。 */
@@ -2091,32 +2101,6 @@ private fun LinkCard(
         iconPlaceholder = true,
         onClick = { openInBrowser(context, url) },
     )
-}
-
-/**
- * 在浏览器里打开链接。先按 MAIN + APP_BROWSER 挑出系统默认浏览器并把链接指定给它，
- * 这样 b23.tv 这类被 App Links 认领的域名不会被 B 站等应用抢走；
- * 挑不到浏览器时退回普通 VIEW 跳转，都失败再给个提示。
- */
-private fun openInBrowser(context: Context, url: String) {
-    val uri = Uri.parse(url)
-    val browserPkg = Intent(Intent.ACTION_MAIN)
-        .addCategory(Intent.CATEGORY_APP_BROWSER)
-        .resolveActivity(context.packageManager)
-        ?.packageName
-    val launched = runCatching {
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW, uri)
-                .apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    browserPkg?.let { setPackage(it) }
-                },
-        )
-    }.isSuccess
-    if (launched) return
-    val fallback = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    val ok = runCatching { context.startActivity(fallback) }.isSuccess
-    if (!ok) Toast.makeText(context, context.getString(R.string.set_no_browser_app), Toast.LENGTH_SHORT).show()
 }
 
 // ==================== 通用小部件 ====================

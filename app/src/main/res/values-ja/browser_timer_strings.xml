@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_title">ウェブブラウザ</string>
+    <string name="browser_address">URL を入力</string>
+    <string name="browser_invalid">有効な HTTP または HTTPS の URL を入力してください</string>
+    <string name="browser_go">移動</string>
+    <string name="browser_external">外部ブラウザで開く</string>
+    <string name="browser_error">ページを開けませんでした</string>
+    <string name="browser_forward">進む</string>
+    <string name="sleep_description">指定の時間が経過したとき、または指定時刻に再生を停止</string>
+    <string name="sleep_duration">時間指定</string>
+    <string name="sleep_clock">時刻指定</string>
+    <string name="sleep_hours">時間</string>
+    <string name="sleep_minutes">分</string>
+    <string name="sleep_today">今日 %1$s に再生を停止</string>
+    <string name="sleep_tomorrow">明日 %1$s に再生を停止</string>
+    <string name="sleep_zero">1 分以上を選択してください</string>
+    <string name="sleep_keyboard">キーボード入力</string>
+    <string name="sleep_dial">時計で選択</string>
+    <string name="sleep_invalid">有効な時刻を入力してください</string>
+</resources>

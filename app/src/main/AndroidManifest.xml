@@ -19,7 +19,6 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
 
-    <!-- 关于页外链要用 MAIN + APP_BROWSER 找系统默认浏览器，不声明会因为包可见性查不到 -->
     <queries>
         <package android:name="com.luna.music" />
         <intent>
@@ -87,6 +86,12 @@
                     android:pathPrefix="/join" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.screen.BrowserActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize|screenLayout"
+            android:windowSoftInputMode="adjustResize" />
 
         <service
             android:name=".player.PlaybackService"

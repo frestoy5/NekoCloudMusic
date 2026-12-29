@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.DynamicFeed
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.AlertDialog
@@ -128,6 +129,7 @@ import top.aryun.cloudmusic.ui.screen.KugouCloudScreen
 import top.aryun.cloudmusic.ui.screen.MvCollectionScreen
 import top.aryun.cloudmusic.ui.screen.PlayerScreen
 import top.aryun.cloudmusic.ui.screen.SettingsScreen
+import top.aryun.cloudmusic.ui.screen.openInBrowser
 import top.aryun.cloudmusic.ui.screen.SourceLoginScreen
 import top.aryun.cloudmusic.ui.screen.joinListenTogetherFromInvite
 import top.aryun.cloudmusic.ui.theme.AppTheme
@@ -144,6 +146,7 @@ object Routes {
     const val LIBRARY = "library"
     const val DYNAMICS = "dynamics"
     const val PLAYER = "player"
+    const val BROWSER = "browser"
     const val SETTINGS = "settings"
     const val SETTINGS_SECTION = "settings/{section}"
     fun settings(section: String) = "settings/$section"
@@ -784,6 +787,7 @@ private val shortcuts = listOf(
     TopTab(Routes.MV_COLLECTION, R.string.my_mv_title, Icons.Rounded.VideoLibrary),
     TopTab(Routes.LISTEN_TOGETHER, R.string.pl_listen_together, Icons.Rounded.Groups),
     TopTab(Routes.AUDIO_EFFECTS, R.string.set_audio_effects_title, Icons.Rounded.Equalizer),
+    TopTab(Routes.BROWSER, R.string.browser_title, Icons.Rounded.Language),
     TopTab(Routes.SETTINGS, R.string.app_tab_settings, Icons.Rounded.Settings),
 )
 
@@ -795,6 +799,7 @@ private fun MainDrawer(
     wide: Boolean,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val context = LocalContext.current
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val open: () -> Unit = remember(drawer, scope) { { scope.launch { drawer.open() } } }
@@ -823,7 +828,9 @@ private fun MainDrawer(
                             onClick = {
                                 scope.launch {
                                     drawer.close()
-                                    if (route != item.route) {
+                                    if (item.route == Routes.BROWSER) {
+                                        openInBrowser(context)
+                                    } else if (route != item.route) {
                                         nav.navigate(item.route) {
                                             if (item in tabs) popUpTo(nav.graph.startDestinationId)
                                             launchSingleTop = true

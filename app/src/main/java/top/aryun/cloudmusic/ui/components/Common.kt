@@ -167,6 +167,7 @@ fun SectionHeader(
     modifier: Modifier = Modifier,
     action: String? = null,
     onAction: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -176,11 +177,13 @@ fun SectionHeader(
     ) {
         Text(
             text = title,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(Modifier.weight(1f))
-        if (action != null && onAction != null) {
+        if (trailing != null) {
+            trailing()
+        } else if (action != null && onAction != null) {
             FilledTonalButton(onClick = onAction) {
                 Text(action, style = MaterialTheme.typography.labelMedium)
             }

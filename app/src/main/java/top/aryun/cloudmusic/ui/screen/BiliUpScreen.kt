@@ -83,7 +83,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import top.aryun.cloudmusic.ui.components.ExpressiveRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -1720,7 +1720,7 @@ private fun HomeTabContent(
     onFolderClick: (BiliFavFolder) -> Unit,
     onLiveClick: (Long) -> Unit,
 ) {
-    PullToRefreshBox(
+    ExpressiveRefreshBox(
         isRefreshing = refreshing,
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize(),
@@ -2105,7 +2105,7 @@ private fun VideoListPane(
             }
     }
 
-    PullToRefreshBox(
+    ExpressiveRefreshBox(
         isRefreshing = state.loading && state.loaded && state.items.isNotEmpty(),
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize(),
@@ -2217,7 +2217,7 @@ private fun DynamicTabContent(
                 }
             }
     }
-    PullToRefreshBox(
+    ExpressiveRefreshBox(
         isRefreshing = loading && loaded,
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize(),
@@ -2252,7 +2252,7 @@ private fun CollectionTabPane(
     onRetry: () -> Unit,
     onOpen: (BiliUpCollection) -> Unit,
 ) {
-    PullToRefreshBox(
+    ExpressiveRefreshBox(
         isRefreshing = loading && items.isNotEmpty(),
         onRefresh = onRetry,
         modifier = Modifier.fillMaxSize(),
@@ -2353,7 +2353,7 @@ private fun BangumiTabContent(
             }
     }
 
-    PullToRefreshBox(
+    ExpressiveRefreshBox(
         isRefreshing = loading && loaded,
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize(),
@@ -2497,7 +2497,7 @@ private fun FavTabContent(
         return
     }
 
-    PullToRefreshBox(
+    ExpressiveRefreshBox(
         isRefreshing = loading && folders.isNotEmpty(),
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize(),

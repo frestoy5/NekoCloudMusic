@@ -1654,63 +1654,6 @@ private fun PlayerMoreMenu(
 }
 
 @Composable
-private fun SleepTimerDialog(onDismiss: () -> Unit) {
-    val remaining = PlayerController.sleepTimerRemainingMs()
-    val active = remaining > 0L
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.pl_sleep_timer)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (active) {
-                    Text(
-                        stringResource(
-                            R.string.pl_sleep_timer_active,
-                            kotlin.math.ceil(remaining / 60_000.0).toInt(),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                listOf(15, 30, 60, 90, 120).forEach { minutes ->
-                    TextButton(
-                        onClick = {
-                            PlayerController.scheduleSleepTimer(minutes)
-                            onDismiss()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            stringResource(R.string.pl_sleep_timer_minutes, minutes),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-                if (active) {
-                    TextButton(
-                        onClick = {
-                            PlayerController.cancelSleepTimer()
-                            onDismiss()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            stringResource(R.string.pl_sleep_timer_off),
-                            modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.pl_cancel)) }
-        },
-    )
-}
-
-@Composable
 private fun CastOutputDialog(
     context: Context,
     onDismiss: () -> Unit,

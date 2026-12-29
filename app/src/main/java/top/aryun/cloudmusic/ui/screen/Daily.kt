@@ -12,7 +12,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -33,6 +32,7 @@ import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
+import top.aryun.cloudmusic.ui.components.PlayAllButton
 import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBaseWidget
@@ -116,11 +116,9 @@ fun DailyScreen(nav: NavController) {
                                         scope.launch { PlayerController.playQueue(context, songs, 0) }
                                     },
                                     trailingContent = {
-                                        TextButton(
-                                            onClick = {
-                                                scope.launch { PlayerController.playQueue(context, songs, 0) }
-                                            },
-                                        ) { Text(stringResource(R.string.lib_play_all)) }
+                                        PlayAllButton(songs) { queue ->
+                                            scope.launch { PlayerController.playQueue(context, queue) }
+                                        }
                                     },
                                 )
                             }

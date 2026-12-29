@@ -166,7 +166,7 @@ fun LiveRoomScreen(roomId: Long, onBack: () -> Unit) {
     }
     var backgroundPlay by remember { mutableStateOf(AppGraph.store.liveBackgroundPlay) }
     var onlyAudio by remember { mutableStateOf(AppGraph.store.liveOnlyAudio) }
-    var sleepUntilSec by remember { mutableLongStateOf(0L) }
+    var sleepUntilMs by remember { mutableLongStateOf(0L) }
     var nowSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
 
     var likeTapCount by remember { mutableIntStateOf(0) }
@@ -590,16 +590,7 @@ fun LiveRoomScreen(roomId: Long, onBack: () -> Unit) {
             LiveMenuAction.COPY_LINK -> copyText(context, "https://live.bilibili.com/$roomId")
             LiveMenuAction.SHARE -> shareLive(context, roomId, info?.title.orEmpty())
             LiveMenuAction.OPEN_BILI -> openBilibiliLive(context, roomId)
-            LiveMenuAction.OPEN_WEB -> {
-                runCatching {
-                    context.startActivity(
-                        android.content.Intent(
-                            android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse("https://live.bilibili.com/$roomId"),
-                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }.onFailure { toast(context.getString(R.string.bili_comments_action_fail)) }
-            }
+            LiveMenuAction.OPEN_WEB -> openInBrowser(context, "https://live.bilibili.com/$roomId")
             LiveMenuAction.PLAY_INFO -> showPlayInfo = true
             LiveMenuAction.SLEEP_TIMER -> showSleep = true
             LiveMenuAction.TOGGLE_BACKGROUND -> {
@@ -893,14 +884,14 @@ fun LiveRoomScreen(roomId: Long, onBack: () -> Unit) {
         }
     }
 
-    LaunchedEffect(sleepUntilSec) {
-        val target = sleepUntilSec
+    LaunchedEffect(sleepUntilMs) {
+        val target = sleepUntilMs
         if (target <= 0L) return@LaunchedEffect
-        val remainingMs = (target * 1000L - System.currentTimeMillis()).coerceAtLeast(0L)
+        val remainingMs = (target - System.currentTimeMillis()).coerceAtLeast(0L)
         delay(remainingMs)
         runCatching { player.pause() }
         toast(context.getString(R.string.live_sleep_done))
-        sleepUntilSec = 0L
+        sleepUntilMs = 0L
     }
 
     LaunchedEffect(Unit) {
@@ -1044,7 +1035,7 @@ fun LiveRoomScreen(roomId: Long, onBack: () -> Unit) {
                         compact = true,
                         backgroundPlay = backgroundPlay,
                         onlyAudio = onlyAudio,
-                        sleepActive = sleepUntilSec > 0L,
+                        sleepActive = sleepUntilMs > 0L,
                         onBack = handleBack,
                         onFollow = { toggleFollow() },
                         onShowRank = { showRank = true },
@@ -1096,7 +1087,7 @@ fun LiveRoomScreen(roomId: Long, onBack: () -> Unit) {
                             compact = true,
                             backgroundPlay = backgroundPlay,
                             onlyAudio = onlyAudio,
-                            sleepActive = sleepUntilSec > 0L,
+                            sleepActive = sleepUntilMs > 0L,
                             onBack = handleBack,
                             onFollow = { toggleFollow() },
                             onShowRank = { showRank = true },
@@ -1183,7 +1174,7 @@ fun LiveRoomScreen(roomId: Long, onBack: () -> Unit) {
                             compact = false,
                             backgroundPlay = backgroundPlay,
                             onlyAudio = onlyAudio,
-                            sleepActive = sleepUntilSec > 0L,
+                            sleepActive = sleepUntilMs > 0L,
                             onBack = handleBack,
                             onFollow = { toggleFollow() },
                             onShowRank = { showRank = true },
@@ -1265,7 +1256,7 @@ fun LiveRoomScreen(roomId: Long, onBack: () -> Unit) {
                             compact = false,
                             backgroundPlay = backgroundPlay,
                             onlyAudio = onlyAudio,
-                            sleepActive = sleepUntilSec > 0L,
+                            sleepActive = sleepUntilMs > 0L,
                             onBack = handleBack,
                             onFollow = { toggleFollow() },
                             onShowRank = { showRank = true },
@@ -1448,15 +1439,9 @@ fun LiveRoomScreen(roomId: Long, onBack: () -> Unit) {
             )
         }
         if (room != null && !inPip && showSleep) {
-            LiveSleepDialog(
-                sleepActive = sleepUntilSec > 0L,
-                onSelect = { minutes ->
-                    sleepUntilSec = if (minutes <= 0) {
-                        0L
-                    } else {
-                        System.currentTimeMillis() / 1000L + minutes * 60L
-                    }
-                },
+            SleepTimerDialog(
+                deadlineMs = sleepUntilMs,
+                onSchedule = { sleepUntilMs = it },
                 onDismiss = { showSleep = false },
             )
         }

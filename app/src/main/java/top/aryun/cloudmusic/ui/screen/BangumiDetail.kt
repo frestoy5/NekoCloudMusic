@@ -38,7 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,7 +69,7 @@ import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 @Composable
 fun BangumiDetailScreen(nav: NavController, id: Int) {
     val store = AppGraph.bangumiStore
-    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     val cache = rememberPageCache()
     var subject by cache.state<BangumiSubject?>("subject") { null }
     var error by cache.state<String?>("error") { null }
@@ -342,7 +342,7 @@ fun BangumiDetailScreen(nav: NavController, id: Int) {
                                         description = "bgm.tv/subject/${item.id}",
                                         icon = Icons.Outlined.Language,
                                         iconPlaceholder = true,
-                                        onClick = { uriHandler.openUri("https://bgm.tv/subject/${item.id}") },
+                                        onClick = { openInBrowser(context, "https://bgm.tv/subject/${item.id}") },
                                     )
                                 }
                             }
