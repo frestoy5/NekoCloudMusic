@@ -3,7 +3,7 @@
   "name": "YuefanBox v3.5.6",
   "body": "本版更新：\n1. 自定义 LX / MusicFree 音源：文件/链接/粘贴导入，独立沙箱运行，支持启停、删除、变量配置与播放取链\n2. 支持 LX musicUrl、MusicFree search/getMediaSource 及常用模块；自定义源取链请求头可透传\n3. 软件使用协议优化：补充自定义音源、番剧规则、代理/VPN、开源组件说明和要点卡片\n4. 番剧播放页参考 Kazumi 重做：画面内控制、选集/评论标签、线路下拉、剧集卡片\n5. 修复番剧解析：POST m3u8 本地缓存、iframe 参数媒体地址、XHR/fetch 方法识别\n6. 规则管理重做：我的规则、搜索筛选、添加/仓库、JSON/链接/kazumi:// 导入、拖动排序、离线可用\n7. 修复设置 → 番剧设置子页动画\n8. 同步主分支播放器 Dock / 可拖拽播放面板 / 传输控制界面\n说明：自定义音源用于播放取链，不加入搜索页结果；依赖登录 Cookie 或未内置 Node 模块的 MusicFree 插件可能不可用。",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.6",
-  "published_at": "2026-12-30T17:20:00+08:00",
+  "published_at": "2026-12-30T17:48:18+08:00",
   "assets": [
     {
       "name": "YuefanBox-v3.5.6-release.apk",
