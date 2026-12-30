@@ -2,7 +2,7 @@
 <resources>
     <string name="agreement_title">YuefanBox Software Terms of Use</string>
     <string name="agreement_version">Version 2026-12-30 · Effective 2026-12-30</string>
-    <string name="agreement_hint">Scroll to read. Long-press the text to select and copy it.</string>
+    <string name="agreement_hint">Scroll to read the full text; long-press the text to select and copy.</string>
     <string name="agreement_agree_countdown">I have read and agree to continue (%1$d s)</string>
     <string name="agreement_agree">I have read and agree to continue</string>
     <string name="agreement_disagree">I do not agree to this agreement</string>
@@ -10,41 +10,51 @@
     <string name="agreement_reject_text">YuefanBox cannot be used unless you agree to this agreement.</string>
     <string name="agreement_exit">Exit app</string>
     <string name="agreement_back">Back</string>
-    <string name="agreement_body">Welcome to YuefanBox (the "App"). Please read this agreement carefully before installing, signing in to, or using the App. Tapping "I have read and agree to continue" means you understand and accept all of this agreement. If you do not agree, please stop using the App and tap "I do not agree to this agreement".
+    <string name="agreement_body">Welcome to YuefanBox (the “App”). Please read this agreement carefully before installing, signing in to, or using the App. Tapping “I have read and agree to continue” means that you understand and accept this agreement. If you do not agree, stop using the App and choose “I do not agree to this agreement”.
 
 1. Scope
-This agreement governs your use of the App. Rights granted to you by open-source licenses such as GPLv3 are not affected by this agreement. This agreement mainly covers use of the service, third-party media sources and account data.
+This agreement governs your use of the App. Rights granted to you under applicable open-source licenses are not reduced by this agreement. This agreement mainly addresses use of the service, third-party content, custom sources and local data.
 
 2. The service
-The App provides search, playback, favorites, playlist management and local caching for music, video and anime content. The App does not store, upload or distribute audio source files. Content comes from third-party platforms such as NetEase Cloud Music, Kugou Music, Bilibili, QQ Music, Kuwo Music, Migu Music and YouTube, or from files on your device. Available content, quality and features depend on third-party policies, copyrights, region, account permissions and network conditions, and may change or be interrupted at any time.
+The App provides search, playback, favorites, playlist management, local caching, anime and rule management for music, video and anime. The App does not operate media-source servers; content used for playback and download comes from third-party platforms or files on your device. Available content, audio quality, video quality and availability depend on platform policies, copyright, region, account permissions and network conditions, and may change or be interrupted at any time.
 
 3. Accounts and sign-in
-You may sign in using phone numbers, web pages, QR codes or imported cookies provided by each platform. Login credentials are stored only on this device and are not uploaded by the App to developer servers. Keep your account and cookies safe and do not share them. The App cannot guarantee resolution of login expiry, risk-control checks, verification codes or account issues caused by your device, browser or a third-party platform. You can sign out or clear local data at any time.
+You may sign in to third-party platforms by phone number, webpage, QR code, imported cookies or other methods offered by the platform. Login credentials are kept on your device and are not uploaded by the App to the developer’s servers. Keep your account and cookies safe. Login expiration, risk control, verification codes or account issues are handled by the third-party platform, and the App cannot guarantee a resolution. You may sign out or clear local data at any time.
 
-4. Local favorites, local playlists and .yfbd files
-"Local favorites" stores a song index, not offline audio files. Playback still requires network access to obtain a link from the original source, or you can use audio that you have downloaded or cached. You can export favorites and playlists as .yfbd files and import them into the App. Do not import files of unknown origin or files containing infringing content. Back up important favorites and playlists yourself. Clearing app data, uninstalling the App or changing devices may cause local data loss.
+4. Local data and backups
+Favorites, playlists, anime progress, playback preferences, rules and plugin settings are stored on your device. Exported files (such as .yfbd) may contain information about your songs or playlists; keep them safe. Clearing app data, uninstalling the App or changing devices may cause local data loss, so back up important data in advance.
 
 5. Content and copyright
-The App does not provide any audio-source cracking, paywall bypassing or copyright-protection circumvention. All rights in songs, videos, covers, lyrics and other content belong to their respective rights holders. Follow local laws and third-party platform rules. Use the App only for personal study, enjoyment and non-commercial purposes, and do not use it for infringing distribution, commercial use, bulk downloading or redistribution. If you find infringing content, use the complaint channels of the relevant third-party platform.
+The App does not provide features to crack, bypass payment or evade copyright protection. Rights to songs, videos, covers, lyrics, anime and other content belong to their respective owners. Please comply with local laws and third-party platform rules and use the App only for personal study or enjoyment and other non-commercial purposes. Do not infringe copyright, distribute infringing material, or bulk-download and redistribute content. If you find infringing content, report it to the original platform.
 
-6. Third-party services
-The App relies on third-party interfaces and web sign-in. Third-party services may change interfaces, restrict access, remove content or stop operating. The App does not guarantee the accuracy, completeness, legality or continued availability of third-party content. Unavailability caused by third-party changes is not a breach by the App.
+6. Custom audio sources and anime rules
+You may import third-party audio-source scripts, plugins or anime rules compatible with formats such as LX Music, MusicFree and KazumiRules. They are not official content provided by the App, and the App does not review their source, security or legality.
+Scripts run in a local JavaScript sandbox. They may access the network, read plugin settings you have entered, and process song and anime information according to the script’s logic. The App does not give your App login cookies to scripts. Import only trustworthy sources and assess the risks yourself; do not run scripts from unknown sources.
+Scripts or rules may rely on third-party APIs. API changes, verification codes, regional restrictions or service shutdowns may make them unavailable. The App does not guarantee their continued availability and does not bypass third-party payment or security mechanisms.
 
-7. Privacy and data
-The App does not collect or upload your account password. Login cookies, platform account information, local favorites, playlists, playback preferences and run logs are stored only on this device unless you export or share them yourself. Network requests go directly to the relevant platforms; please read their privacy policies. Uninstalling the App or clearing app data deletes locally stored information and it cannot be recovered.
+7. Third-party services and open-source components
+The App relies on third-party platform APIs, webpages and content services. Third parties may change, restrict, remove or discontinue services. The App does not guarantee the accuracy, completeness, legality or continued availability of their content.
+The App includes open-source components, which are licensed under their respective licenses. This agreement does not affect your rights under those licenses. Names such as LX Music, MusicFree, Kazumi and KazumiRules are used only to describe compatibility; their trademarks and rights belong to their respective owners.
 
-8. Acceptable use
-You must not use the App for illegal activity, attack, interfere with or damage the App or third-party services, use automated scripts for bulk scraping, fake traffic or bypassing access restrictions, or distribute malicious files or infringe the rights of others. You are responsible for the consequences of violating this agreement.
+8. Privacy and data
+The App does not collect or upload your account passwords. Login information, favorites, playlists, playback preferences, rules and logs are stored only on your device unless you export or share them or enable network services such as third-party sources or rules. Network requests connect directly to the relevant platform or to an address specified by a script. Please read the relevant privacy policies.
 
-9. Disclaimer
-The App is provided "as is". The developer tries to keep it stable but does not guarantee that it is error-free, uninterrupted or free of data loss. To the extent permitted by applicable law, the developer is not liable for direct or indirect losses caused by network, device, third-party platform, force majeure or your own operation. Judge for yourself whether to rely on content obtained through the App.
+9. Network proxies, VPN and external links
+The App does not provide a VPN, proxy or network-acceleration service. It uses the system network and any proxy settings you configure. Whether you use such services and whether that is lawful is your responsibility.
+External links, webpage sign-in and third-party pages are operated by their respective providers and are subject to their own terms and privacy policies. The App does not guarantee their content.
 
-10. Minors
-Minors should read this agreement with a guardian and use the App after obtaining the guardian\'s consent. Guardians should supervise the minor\'s use reasonably.
+10. Acceptable use
+You must not use the App or imported scripts for unlawful activities, or attack, interfere with or damage the App or third-party services. You must not use automation to bulk-scrape, manipulate counts, bypass access restrictions, distribute malicious code or infringe the rights of others. You are responsible for the consequences of violating this agreement.
 
-11. Changes and termination
-The App may update this agreement due to features, law or third-party platform rules, and will notify you in the App. Continued use means you accept the updated agreement. You may stop using the App at any time; if you do not agree, you should stop using it.
+11. Disclaimer
+The App is provided “as is”. The developer will try to keep it stable but does not guarantee that it will be error-free, uninterrupted or free from data loss. To the extent permitted by applicable law, the developer is not liable for direct or indirect loss caused by the network, your device, third-party platforms, custom scripts, force majeure or your own actions. Please decide for yourself whether to rely on content obtained through the App.
 
-12. Other
-This agreement is governed by the laws of the People\'s Republic of China, excluding conflict-of-law rules, unless mandatory law provides otherwise. If any provision is held invalid, the remaining provisions remain effective. If this agreement conflicts with an open-source license, a third-party platform\'s user agreement or privacy policy, the relevant license or platform rules prevail.</string>
+12. Minors
+Minors should read this agreement with a guardian and use the App with the guardian’s consent. Guardians should reasonably supervise minors’ use.
+
+13. Changes, termination and other terms
+The App may update this agreement due to changes in features, law or third-party rules and will notify you through the App or other reasonable means. Continuing to use the App means that you accept the updated agreement. You may stop using the App at any time; if you do not agree to this agreement, please stop using it.
+This agreement is governed by the laws of the People’s Republic of China (excluding conflict-of-law rules), unless mandatory provisions of applicable law provide otherwise. If any provision is held invalid, the remaining provisions remain effective. If this agreement conflicts with an open-source license or a third-party platform’s rules, the applicable license or platform rules prevail.</string>
+    <string name="agreement_summary_title">Key points</string>
+    <string name="agreement_summary">The App is a local client and does not provide or distribute media. Custom audio sources, plugins and anime rules are imported by you, and you bear the risk of choosing and using them. Please respect copyright and local law, and import scripts only from trustworthy sources.</string>
 </resources>

@@ -1,13 +1,25 @@
 package top.aryun.cloudmusic.ui.screen
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
@@ -17,6 +29,11 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Pages
@@ -26,6 +43,10 @@ import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Subtitles
 import top.aryun.cloudmusic.ui.widgets.AlertDialog
 import top.aryun.cloudmusic.ui.widgets.Button
+import top.aryun.cloudmusic.ui.widgets.DropdownMenu
+import top.aryun.cloudmusic.ui.widgets.DropdownMenuItem
+import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
+import top.aryun.cloudmusic.ui.widgets.Surface
 import top.aryun.cloudmusic.ui.widgets.FilterChip
 import top.aryun.cloudmusic.ui.theme.Icon
 import top.aryun.cloudmusic.ui.widgets.IconButton
@@ -38,6 +59,7 @@ import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,6 +67,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -54,8 +79,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import top.aryun.cloudmusic.ui.components.ExpressiveSwitch
+import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.components.SettingNavWidget
@@ -111,39 +139,59 @@ internal fun BangumiSettingsSection(
 
     BackHandler(enabled = page != null) { onPageNameChange(null) }
 
-    if (page == null) {
-        Text(
-            stringResource(R.string.bangumi_settings_playback_note),
-            Modifier.padding(horizontal = 32.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        bangumiPageGroups.forEach { group ->
-            SegmentedGroup(title = stringResource(group.title)) {
-                group.pages.forEach { item ->
-                    item(key = item.name) {
-                        SettingNavWidget(
-                            title = stringResource(item.title),
-                            description = stringResource(item.desc),
-                            icon = item.icon,
-                            iconPlaceholder = true,
-                            onClick = { onPageNameChange(item.name) },
-                        )
+    // 番剧设置内部的进入 / 返回也要跟设置总览一样滑动，不能直接闪现。
+    AnimatedContent(
+        targetState = page,
+        transitionSpec = {
+            val entering = targetState != null
+            if (entering) {
+                (slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180))) togetherWith
+                    (slideOutHorizontally(tween(220)) { -it / 6 } + fadeOut(tween(120)))
+            } else {
+                (slideInHorizontally(tween(220)) { -it / 4 } + fadeIn(tween(180))) togetherWith
+                    (slideOutHorizontally(tween(220)) { it / 6 } + fadeOut(tween(120)))
+            }
+        },
+        label = "bangumiPage",
+    ) { current ->
+        if (current == null) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    stringResource(R.string.bangumi_settings_playback_note),
+                    Modifier.padding(horizontal = 32.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                bangumiPageGroups.forEach { group ->
+                    SegmentedGroup(title = stringResource(group.title)) {
+                        group.pages.forEach { item ->
+                            item(key = item.name) {
+                                SettingNavWidget(
+                                    title = stringResource(item.title),
+                                    description = stringResource(item.desc),
+                                    icon = item.icon,
+                                    iconPlaceholder = true,
+                                    onClick = { onPageNameChange(item.name) },
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
-    } else {
-        when (page) {
-            BangumiPage.PLAY -> PlaySettings()
-            BangumiPage.DANMAKU -> DanmakuSettings()
-            BangumiPage.CONTROLS -> ControlSettings()
-            BangumiPage.RULES -> RuleSettings()
-            BangumiPage.DOWNLOAD -> DownloadSettings()
-            BangumiPage.APPEARANCE -> AppearanceSettings()
-            BangumiPage.SYNC -> SyncSettings()
-            BangumiPage.NETWORK -> NetworkSettingsPage()
-            BangumiPage.STORAGE -> StorageSettings()
+        } else {
+            Column(Modifier.fillMaxWidth()) {
+                when (current) {
+                    BangumiPage.PLAY -> PlaySettings()
+                    BangumiPage.DANMAKU -> DanmakuSettings()
+                    BangumiPage.CONTROLS -> ControlSettings()
+                    BangumiPage.RULES -> RuleSettings()
+                    BangumiPage.DOWNLOAD -> DownloadSettings()
+                    BangumiPage.APPEARANCE -> AppearanceSettings()
+                    BangumiPage.SYNC -> SyncSettings()
+                    BangumiPage.NETWORK -> NetworkSettingsPage()
+                    BangumiPage.STORAGE -> StorageSettings()
+                }
+            }
         }
     }
 }
@@ -244,49 +292,306 @@ private fun ControlSettings() {
 private fun RuleSettings() {
     val context = LocalContext.current
     val store = AppGraph.bangumiStore
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
     val disabled = remember(settingsRev) { store.disabledRules }
-    var url by remember { mutableStateOf(store.rulesUrl) }
+    val customNames = remember(settingsRev) { store.customRules().map { it.name }.toSet() }
     var rules by remember { mutableStateOf<List<AnimeRule>>(emptyList()) }
+    var ordered by remember { mutableStateOf<List<AnimeRule>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var nonce by remember { mutableStateOf(0) }
     var query by remember { mutableStateOf("") }
+    var showImport by remember { mutableStateOf(false) }
+    var importText by remember { mutableStateOf("") }
+    var importError by remember { mutableStateOf<String?>(null) }
+    var importing by remember { mutableStateOf(false) }
+    var showRepo by remember { mutableStateOf(false) }
+    var repoUrl by remember { mutableStateOf(store.rulesUrl) }
+    var deleteTarget by remember { mutableStateOf<AnimeRule?>(null) }
+    var editTarget by remember { mutableStateOf<AnimeRule?>(null) }
+    var dragAccum by remember { mutableStateOf(0f) }
+    val scope = rememberCoroutineScope()
+
+    fun moveRule(name: String, direction: Int) {
+        val current = ordered.indexOfFirst { it.name == name }
+        if (current < 0) return
+        val target = current + direction
+        if (target !in ordered.indices) return
+        ordered = ordered.toMutableList().also {
+            val temp = it[current]
+            it[current] = it[target]
+            it[target] = temp
+        }
+        store.ruleOrder = ordered.map { it.name }
+    }
 
     LaunchedEffect(nonce) {
         loading = true
         error = null
         runCatching { AnimeRuleRepository.load(force = nonce > 0) }
-            .onSuccess { rules = it }
+            .onSuccess {
+                rules = it
+                ordered = it
+            }
             .onFailure { error = it.message ?: "规则加载失败" }
         loading = false
     }
 
-    val enabledCount = rules.count { it.name !in disabled }
-    val filtered = rules.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
+    val localLabel = stringResource(R.string.bangumi_rules_local)
+    val filtered = ordered.filter { rule ->
+        query.isBlank() ||
+            rule.name.contains(query, ignoreCase = true) ||
+            ruleHost(rule.baseUrl, localLabel).contains(query, ignoreCase = true)
+    }
 
-    SegmentedGroup {
-      item(key = "rules") {
-        SettingBlockItem(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(R.string.bangumi_settings_rules_url),
-                style = MaterialTheme.typography.bodyMedium,
-                color = textColor,
-            )
-            OutlinedTextField(
-                value = url,
-                onValueChange = { url = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = stringResource(R.string.bangumi_settings_rules_url_hint),
-                singleLine = true,
-            )
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+        ) {
+            Column(
+                Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Button(onClick = {
-                    store.rulesUrl = url
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.bangumi_rules_my_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.bangumi_rules_my_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
+                        )
+                    }
+                    Icon(
+                        Icons.Outlined.Extension,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
+                        modifier = Modifier.size(42.dp),
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = {
+                        importText = ""
+                        importError = null
+                        showImport = true
+                    }) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.bangumi_rules_add))
+                    }
+                    FilledTonalButton(onClick = {
+                        repoUrl = store.rulesUrl
+                        showRepo = true
+                    }) {
+                        Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.bangumi_rules_repo))
+                    }
+                }
+            }
+        }
+
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            placeholder = stringResource(R.string.bangumi_rules_search_hint),
+            leadingIcon = {
+                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp))
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(22.dp),
+        )
+
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = true,
+                onClick = {},
+                label = { Text(stringResource(R.string.bangumi_rules_filter_all, ordered.size)) },
+            )
+            FilterChip(
+                selected = false,
+                enabled = false,
+                onClick = {},
+                label = { Text(stringResource(R.string.bangumi_rules_filter_updatable, 0)) },
+            )
+            Spacer(Modifier.weight(1f))
+            TextButton(
+                enabled = !loading,
+                onClick = { nonce++ },
+            ) {
+                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.bangumi_rules_update_all))
+            }
+        }
+
+        if (loading) {
+            InlineLoader()
+        }
+        error?.let {
+            Text(
+                it,
+                Modifier.padding(horizontal = 20.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (!loading && error == null && filtered.isEmpty()) {
+            Text(
+                stringResource(R.string.bangumi_rules_empty),
+                Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        filtered.forEach { rule ->
+            val index = ordered.indexOfFirst { it.name == rule.name }
+            key(rule.name) {
+                RuleCard(
+                    rule = rule,
+                    enabled = rule.name !in disabled,
+                    host = ruleHost(rule.baseUrl, localLabel),
+                    custom = rule.name in customNames,
+                    canMoveUp = index > 0,
+                    canMoveDown = index in 0 until ordered.lastIndex,
+                    onToggle = { store.setRuleEnabled(rule.name, !(rule.name !in disabled)) },
+                    onMoveUp = { moveRule(rule.name, -1) },
+                    onMoveDown = { moveRule(rule.name, 1) },
+                    onDelete = { deleteTarget = rule },
+                    onClick = { editTarget = rule },
+                    dragHandleModifier = Modifier.pointerInput(rule.name, query.isBlank()) {
+                        if (query.isNotBlank()) return@pointerInput
+                        val threshold = 72.dp.toPx()
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { dragAccum = 0f },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                dragAccum += amount.y
+                                while (dragAccum > threshold) {
+                                    moveRule(rule.name, 1)
+                                    dragAccum -= threshold
+                                }
+                                while (dragAccum < -threshold) {
+                                    moveRule(rule.name, -1)
+                                    dragAccum += threshold
+                                }
+                            },
+                            onDragEnd = { dragAccum = 0f },
+                            onDragCancel = { dragAccum = 0f },
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    if (showImport) {
+        AlertDialog(
+            onDismissRequest = { if (!importing) showImport = false },
+            title = { Text(stringResource(R.string.bangumi_rules_import_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.bangumi_rules_import_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = importText,
+                        onValueChange = {
+                            importText = it
+                            importError = null
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp, max = 240.dp),
+                        placeholder = stringResource(R.string.bangumi_rules_import_hint),
+                        maxLines = 10,
+                    )
+                    importError?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !importing && importText.isNotBlank(),
+                    onClick = {
+                        importing = true
+                        importError = null
+                        scope.launch {
+                            runCatching { AnimeRuleRepository.importRules(importText) }
+                                .onSuccess { imported ->
+                                    importing = false
+                                    showImport = false
+                                    query = ""
+                                    nonce++
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.bangumi_rules_import_done, imported.size),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                                .onFailure {
+                                    importing = false
+                                    importError = it.message ?: context.getString(R.string.bangumi_rules_import_failed)
+                                }
+                        }
+                    },
+                ) { Text(if (importing) stringResource(R.string.bangumi_rules_importing) else stringResource(R.string.bangumi_rules_import_action)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showImport = false }, enabled = !importing) {
+                    Text(stringResource(R.string.set_cancel))
+                }
+            },
+        )
+    }
+
+    if (showRepo) {
+        AlertDialog(
+            onDismissRequest = { showRepo = false },
+            title = { Text(stringResource(R.string.bangumi_rules_repo_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.bangumi_rules_repo_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = repoUrl,
+                        onValueChange = { repoUrl = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = stringResource(R.string.bangumi_rules_repo_hint),
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    store.rulesUrl = repoUrl
+                    showRepo = false
                     nonce++
                     Toast.makeText(
                         context,
@@ -294,89 +599,249 @@ private fun RuleSettings() {
                         Toast.LENGTH_SHORT,
                     ).show()
                 }) { Text(stringResource(R.string.bangumi_settings_rules_save)) }
-                TextButton(
-                    enabled = !loading,
-                    onClick = { nonce++ },
-                ) { Text(stringResource(R.string.bangumi_settings_rules_refresh)) }
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TextButton(
-                    enabled = rules.isNotEmpty(),
-                    onClick = { store.disabledRules = emptySet() },
-                ) { Text(stringResource(R.string.bangumi_settings_rules_all_on)) }
-                TextButton(
-                    enabled = rules.isNotEmpty(),
-                    onClick = { store.disabledRules = rules.map { it.name }.toSet() },
-                ) { Text(stringResource(R.string.bangumi_settings_rules_all_off)) }
-            }
-            if (loading) {
-                Text(
-                    stringResource(R.string.anime_player_loading_rules),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            error?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            }
-            Text(
-                stringResource(R.string.bangumi_settings_rules_count, rules.size),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.bangumi_settings_rules_enabled, enabledCount, rules.size),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = stringResource(R.string.bangumi_settings_rules_filter),
-                singleLine = true,
-            )
-            Text(
-                stringResource(R.string.bangumi_settings_rules_captcha_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            filtered.forEach { rule ->
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+            },
+            dismissButton = {
+                TextButton(onClick = { showRepo = false }) { Text(stringResource(R.string.set_cancel)) }
+            },
+        )
+    }
+
+    editTarget?.let { target ->
+        val enabled = target.name !in disabled
+        val index = ordered.indexOfFirst { it.name == target.name }
+        AlertDialog(
+            onDismissRequest = { editTarget = null },
+            title = { Text(target.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        rule.name,
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = textColor,
+                        ruleHost(target.baseUrl, localLabel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (rule.requiresCaptcha) {
-                        Text(
-                            stringResource(R.string.bangumi_settings_rules_captcha),
-                            Modifier.padding(end = 6.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
                     Text(
-                        "v" + rule.version,
-                        Modifier.padding(end = 6.dp),
+                        "v${target.version.ifBlank { "1.0" }} · " +
+                            if (enabled) stringResource(R.string.bangumi_rules_status_passed)
+                            else stringResource(R.string.bangumi_rules_status_disabled),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    ExpressiveSwitch(
-                        checked = rule.name !in disabled,
-                        onCheckedChange = { store.setRuleEnabled(rule.name, it) },
+                    TextButton(
+                        onClick = { store.setRuleEnabled(target.name, !enabled) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(if (enabled) R.string.bangumi_rules_disable else R.string.bangumi_rules_enable),
+                            Modifier.fillMaxWidth(),
+                        )
+                    }
+                    TextButton(
+                        enabled = index > 0,
+                        onClick = { moveRule(target.name, -1) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.bangumi_rules_move_up), Modifier.fillMaxWidth())
+                    }
+                    TextButton(
+                        enabled = index in 0 until ordered.lastIndex,
+                        onClick = { moveRule(target.name, 1) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.bangumi_rules_move_down), Modifier.fillMaxWidth())
+                    }
+                    if (target.name in customNames) {
+                        TextButton(
+                            onClick = {
+                                editTarget = null
+                                deleteTarget = target
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.set_delete), Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { editTarget = null }) {
+                    Text(stringResource(R.string.anime_player_close))
+                }
+            },
+        )
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text(stringResource(R.string.bangumi_rules_delete_title)) },
+            text = { Text(stringResource(R.string.bangumi_rules_delete_desc, target.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    store.removeCustomRule(target.name)
+                    ordered = ordered.filterNot { it.name == target.name }
+                    deleteTarget = null
+                }) { Text(stringResource(R.string.set_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.set_cancel)) }
+            },
+        )
+    }
+}
+
+private fun ruleHost(baseUrl: String, fallback: String): String {
+    val value = baseUrl.trim()
+    if (value.isBlank()) return fallback
+    return runCatching { java.net.URI(value).host }.getOrNull()?.ifBlank { value } ?: value
+}
+
+@Composable
+private fun RuleCard(
+    rule: AnimeRule,
+    enabled: Boolean,
+    host: String,
+    custom: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onToggle: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onDelete: () -> Unit,
+    onClick: () -> Unit,
+    dragHandleModifier: Modifier,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val statusText = when {
+        !enabled -> stringResource(R.string.bangumi_rules_status_disabled)
+        rule.requiresCaptcha -> stringResource(R.string.bangumi_rules_status_captcha)
+        else -> stringResource(R.string.bangumi_rules_status_passed)
+    }
+    val statusBg = when {
+        !enabled -> MaterialTheme.colorScheme.surfaceVariant
+        rule.requiresCaptcha -> MaterialTheme.colorScheme.errorContainer
+        else -> MaterialTheme.colorScheme.secondaryContainer
+    }
+    val statusFg = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+        rule.requiresCaptcha -> MaterialTheme.colorScheme.onErrorContainer
+        else -> MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Outlined.Extension,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    rule.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+                Text(
+                    host,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "v${rule.version.ifBlank { "1.0" }}",
+                        Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        statusText,
+                        Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(statusBg)
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = statusFg,
                     )
                 }
             }
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.bangumi_rules_more))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(if (enabled) R.string.bangumi_rules_disable else R.string.bangumi_rules_enable)) },
+                        onClick = {
+                            menuOpen = false
+                            onToggle()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.bangumi_rules_move_up)) },
+                        enabled = canMoveUp,
+                        onClick = {
+                            menuOpen = false
+                            onMoveUp()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.bangumi_rules_move_down)) },
+                        enabled = canMoveDown,
+                        onClick = {
+                            menuOpen = false
+                            onMoveDown()
+                        },
+                    )
+                    if (custom) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.set_delete)) },
+                            onClick = {
+                                menuOpen = false
+                                onDelete()
+                            },
+                        )
+                    }
+                }
+            }
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .then(dragHandleModifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.DragHandle,
+                    contentDescription = stringResource(R.string.bangumi_rules_drag),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-      }
     }
 }
 

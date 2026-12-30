@@ -1,0 +1,30 @@
+Custom source runtime for YuefanBox
+===================================
+
+The LX Music and MusicFree compatibility runtime in this application is
+adapted from Mei (https://github.com/ljyh223/Mei), which is licensed under
+the Apache License, Version 2.0. Copyright belongs to the Mei project
+contributors. The adapted files are:
+
+- app/src/main/assets/customsource/lx_preload.js
+- app/src/main/assets/customsource/musicfree_preload.js
+- app/src/main/assets/customsource/musicfree_modules.js
+- app/src/main/java/top/aryun/cloudmusic/core/customsource/LxRuntime.kt
+- app/src/main/java/top/aryun/cloudmusic/core/customsource/MusicFreeRuntime.kt
+- app/src/main/java/top/aryun/cloudmusic/core/customsource/LxHttpTransport.kt
+- app/src/main/java/top/aryun/cloudmusic/core/customsource/LxCrypto.kt
+
+Changes: the host bindings and storage were adapted to YuefanBox's
+architecture, and playback resolution is wired into YuefanBox's existing
+resolver. The LX and MusicFree protocols remain the work of their respective
+upstream projects. See the Apache License 2.0 in this directory and the
+bundled module notices in musicfree-modules-THIRD_PARTY_NOTICES.txt.
+
+LX Music: https://github.com/lyswhut/lx-music-desktop
+LX Music Mobile: https://github.com/lyswhut/lx-music-mobile
+MusicFree: https://github.com/maotoumao/MusicFree
+MusicFree plugin runtime documentation: https://musicfree.catcat.work
+
+The JavaScript engine is QuickJS (https://bellard.org/quickjs/) via
+quickjs-kt (https://github.com/dokar3/quickjs-kt, Apache License 2.0).
+QuickJS's own license is included as QuickJS-LICENSE.txt.

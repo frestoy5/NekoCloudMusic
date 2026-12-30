@@ -20,6 +20,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionResult
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.customsource.CustomSourceHeaders
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.youtube.platform.isYouTubeGoogleVideoHost
@@ -62,7 +63,8 @@ class PlaybackService : MediaSessionService() {
                 isYouTubeGoogleVideoHost(host) ->
                     spec.withRequestHeaders(YOUTUBE_REQUEST_HEADERS)
 
-                else -> spec
+                else -> CustomSourceHeaders.lookup(spec.uri.toString())
+                    ?.let { spec.withRequestHeaders(it) } ?: spec
             }
         }
 

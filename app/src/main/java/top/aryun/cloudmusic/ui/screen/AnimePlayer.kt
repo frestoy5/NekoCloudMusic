@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -31,22 +32,33 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Subtitles
 import top.aryun.cloudmusic.ui.widgets.AlertDialog
 import top.aryun.cloudmusic.ui.widgets.Checkbox
+import top.aryun.cloudmusic.ui.widgets.DropdownMenu
+import top.aryun.cloudmusic.ui.widgets.DropdownMenuItem
+import top.aryun.cloudmusic.ui.widgets.FilledTonalIconButton
 import top.aryun.cloudmusic.ui.widgets.FilterChip
+import top.aryun.cloudmusic.ui.widgets.Surface
 import top.aryun.cloudmusic.ui.theme.Icon
 import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import top.aryun.cloudmusic.ui.widgets.TextButton
+import top.aryun.cloudmusic.ui.widgets.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +78,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -76,6 +89,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -209,6 +223,23 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     var danmakuItems by remember { mutableStateOf<List<AnimeDanmakuItem>>(emptyList()) }
     var danmakuVisible by remember { mutableStateOf(store.showDanmaku) }
     var danmakuMessage by remember { mutableStateOf<String?>(null) }
+    var tab by remember { mutableIntStateOf(0) }
+    var settingsDialog by remember { mutableStateOf(false) }
+    var roadMenuExpanded by remember { mutableStateOf(false) }
+    var playerNonce by remember { mutableIntStateOf(0) }
+    var resolveNonce by remember { mutableIntStateOf(0) }
+    val downloadRecords by AnimeDownloadManager.records.collectAsStateWithLifecycle()
+    val cachedEpisodeNames = remember(downloadRecords, subjectId) {
+        downloadRecords.filter {
+            it.subjectId == subjectId && it.status == AnimeDownloadManager.STATUS_DONE
+        }.map { it.episodeName }.toSet()
+    }
+    val downloadingEpisodeNames = remember(downloadRecords, subjectId) {
+        downloadRecords.filter {
+            it.subjectId == subjectId &&
+                (it.status == AnimeDownloadManager.STATUS_QUEUED || it.status == AnimeDownloadManager.STATUS_DOWNLOADING)
+        }.map { it.episodeName }.toSet()
+    }
 
     DisposableEffect(fullScreen) {
         val window = activity?.window
@@ -248,6 +279,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     }
 
     fun selectRule(rule: AnimeRule?) {
+        tab = 0
         clearEpisodeSelection()
         autoMode = false
         manualSearchActive = true
@@ -267,6 +299,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     }
 
     fun selectCombinedHit(hit: CombinedHit) {
+        tab = 0
         clearEpisodeSelection()
         manualSearchActive = false
         selectedRule = hit.rule
@@ -282,6 +315,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     }
 
     fun startAutoSearch() {
+        tab = 0
         clearEpisodeSelection()
         autoMode = true
         manualSearchActive = false
@@ -303,6 +337,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     }
 
     fun backToResults() {
+        tab = 0
         clearEpisodeSelection()
         selectedResult = null
         roads = emptyList()
@@ -317,6 +352,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     }
 
     fun selectResult(item: RuleSearchItem) {
+        tab = 0
         clearEpisodeSelection()
         selectedResult = item
         roads = emptyList()
@@ -334,6 +370,8 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
         videoUrl = null
         playerError = null
         resolveError = null
+        playerNonce++
+        resolveNonce++
         val lower = episode.url.lowercase().substringBefore('?')
         if (lower.endsWith(".m3u8") || lower.endsWith(".mp4")) {
             videoMime = if (lower.endsWith(".m3u8")) "application/x-mpegURL" else "video/mp4"
@@ -342,6 +380,41 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
         } else {
             videoMime = null
             resolving = true
+        }
+    }
+
+    fun selectRoad(index: Int) {
+        roadIndex = index
+        selectedEpisode = null
+        videoUrl = null
+        resolving = false
+        resolveError = null
+        playerError = null
+        clearEpisodeSelection()
+    }
+
+    fun retryCurrent() {
+        val episode = selectedEpisode
+        if (episode == null) {
+            if (selectedResult != null) {
+                chapterNonce++
+            } else if (autoMode) {
+                autoNonce++
+            } else if (manualSearchActive) {
+                searchNonce++
+            } else {
+                rulesNonce++
+            }
+            return
+        }
+        val path = episode.url.lowercase().substringBefore('?')
+        if (path.endsWith(".m3u8") || path.endsWith(".mp4")) {
+            playerNonce++
+        } else {
+            videoUrl = null
+            resolving = true
+            resolveError = null
+            resolveNonce++
         }
     }
 
@@ -533,14 +606,14 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     val currentEpisode by rememberUpdatedState(selectedEpisode)
     val currentAutoPlay by rememberUpdatedState(AppGraph.bangumiStore.autoPlay)
 
-    LaunchedEffect(videoUrl, videoMime, selectedEpisode?.url) {
+    LaunchedEffect(videoUrl, videoMime, selectedEpisode?.url, playerNonce) {
         player = null
         trackSelector = null
         qualityOptions = emptyList()
         qualityLabel = autoQualityLabel
         playerError = null
         val url = videoUrl ?: return@LaunchedEffect
-        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        if (!url.startsWith("http://") && !url.startsWith("https://") && !url.startsWith("file:")) {
             playerError = "视频地址无效"
             return@LaunchedEffect
         }
@@ -556,11 +629,14 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                 },
             ).filter { it.isNotBlank() }.distinct().joinToString("; ")
             if (cookie.isNotBlank()) tags["Cookie"] = cookie
-            val dataSource = OkHttpDataSource.Factory(
+            val httpDataSource = OkHttpDataSource.Factory(
                 OkHttpClient.Builder().followRedirects(true).build(),
             )
                 .setUserAgent(AnimeRuleEngine.DEFAULT_UA)
                 .setDefaultRequestProperties(tags)
+            // 解析 POST 返回的 m3u8 时，清单会被写成本地缓存文件；DefaultDataSource
+            // 同时处理 file: 与 http(s):。
+            val dataSource = DefaultDataSource.Factory(context, httpDataSource)
             val mediaItem = MediaItem.Builder().setUri(url).apply {
                 videoMime?.takeIf { it.isNotBlank() }?.let { setMimeType(it) }
             }.build()
@@ -621,37 +697,6 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                 else Modifier.statusBarsPadding().navigationBarsPadding(),
             ),
     ) {
-        if (!fullScreen) Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { nav.popBackStack() }) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.bangumi_detail_back),
-                )
-            }
-            Text(
-                subject?.title ?: stringResource(R.string.anime_player_title),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            IconButton(onClick = { fullScreen = true }) {
-                Icon(
-                    Icons.Filled.Fullscreen,
-                    contentDescription = stringResource(R.string.anime_player_fullscreen),
-                )
-            }
-            TextButton(onClick = { ruleDialog = true }) {
-                Text(stringResource(R.string.anime_player_switch_source))
-            }
-        }
-
         Box(
             Modifier
                 .then(
@@ -704,41 +749,21 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            if (player != null) {
-                Column(Modifier.align(Alignment.TopStart)) {
-                    IconButton(onClick = {
-                        danmakuVisible = !danmakuVisible
-                        store.showDanmaku = danmakuVisible
-                    }) {
-                        Icon(
-                            Icons.Filled.Subtitles,
-                            contentDescription = stringResource(R.string.anime_player_danmaku),
-                            tint = if (danmakuVisible) Color.White else Color.White.copy(alpha = 0.4f),
-                        )
-                    }
-                    if (danmakuVisible && danmakuMessage != null) {
-                        Text(
-                            danmakuMessage.orEmpty(),
-                            Modifier.padding(horizontal = 12.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.7f),
-                        )
-                    }
-                }
-            }
             if (resolving && selectedEpisode != null) {
-                AnimeVideoResolver(
-                    episodeUrl = selectedEpisode!!.url,
-                    onResolved = { resolved: ResolvedVideo ->
-                        videoUrl = resolved.url
-                        videoMime = resolved.mimeType
-                        resolving = false
-                    },
-                    onError = { message ->
-                        resolveError = message
-                        resolving = false
-                    },
-                )
+                key(resolveNonce) {
+                    AnimeVideoResolver(
+                        episodeUrl = selectedEpisode!!.url,
+                        onResolved = { resolved: ResolvedVideo ->
+                            videoUrl = resolved.url
+                            videoMime = resolved.mimeType
+                            resolving = false
+                        },
+                        onError = { message ->
+                            resolveError = message
+                            resolving = false
+                        },
+                    )
+                }
             }
             downloadResolveEpisode?.let { episode ->
                 val current = episode
@@ -798,6 +823,40 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                     }
                 }
             }
+
+            if (!fullScreen) {
+                Row(
+                    Modifier.align(Alignment.TopStart).padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = { nav.popBackStack() }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.bangumi_detail_back),
+                            tint = Color.White,
+                        )
+                    }
+                }
+                Row(
+                    Modifier.align(Alignment.TopEnd).padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = { retryCurrent() }) {
+                        Icon(
+                            Icons.Filled.Refresh,
+                            contentDescription = stringResource(R.string.anime_player_retry),
+                            tint = Color.White,
+                        )
+                    }
+                    IconButton(onClick = { settingsDialog = true }) {
+                        Icon(
+                            Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.anime_player_settings),
+                            tint = Color.White,
+                        )
+                    }
+                }
+            }
         }
 
         if (!fullScreen && (playerError != null || resolveError != null)) {
@@ -814,217 +873,194 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
             item {
-                Row(
+                AnimeTabRow(selected = tab, onSelect = { tab = it })
+            }
+            item {
+                Text(
+                    subject?.title ?: stringResource(R.string.anime_player_title),
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.anime_player_source) + "：" +
-                            (selectedRule?.name ?: if (autoMode) autoSourceLabel else "—"),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (videoUrl != null) {
-                        TextButton(onClick = { qualityDialog = true }) {
-                            Text(
-                                stringResource(R.string.anime_player_quality) + "：" +
-                                    qualityLabel,
-                            )
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            if (tab == 0) {
+                if (rulesLoading) {
+                    item { LoadingRow(stringResource(R.string.anime_player_loading_rules)) }
+                }
+                rulesError?.let { message ->
+                    item { ErrorRow(message) { rulesNonce++ } }
+                }
+
+                if (selectedResult == null) {
+                    item {
+                        val sourceName = selectedRule?.name ?: if (autoMode) {
+                            autoSourceLabel
+                        } else {
+                            stringResource(R.string.anime_player_select_source)
+                        }
+                        LineCard(
+                            label = stringResource(R.string.anime_player_source),
+                            value = sourceName,
+                            onClick = { ruleDialog = true },
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                        }
+                    }
+                    if (autoMode) {
+                        if (combinedLoading) {
+                            item {
+                                LoadingRow(
+                                    stringResource(
+                                        R.string.anime_player_auto_searching,
+                                        combinedDone,
+                                        combinedTotal,
+                                    ),
+                                )
+                            }
+                        }
+                        combinedError?.let { message ->
+                            item { ErrorRow(message) { autoNonce++ } }
+                        }
+                        if (!combinedLoading && combinedError == null && combinedHits.isEmpty()) {
+                            item {
+                                Text(
+                                    stringResource(R.string.anime_player_auto_empty),
+                                    Modifier.padding(16.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        if (!combinedLoading) {
+                            items(combinedHits) { hit ->
+                                CombinedHitRow(hit) { selectCombinedHit(hit) }
+                            }
+                        }
+                    } else if (manualSearchActive) {
+                        if (searchLoading) {
+                            item { LoadingRow(stringResource(R.string.anime_player_searching)) }
+                        }
+                        searchError?.let { message ->
+                            item { ErrorRow(message) { searchNonce++ } }
+                        }
+                        if (!searchLoading && searchError == null) {
+                            if (searchResults.isEmpty()) {
+                                item {
+                                    Text(
+                                        stringResource(R.string.anime_player_no_results),
+                                        Modifier.padding(16.dp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            } else {
+                                items(searchResults) { item ->
+                                    SearchResultRow(item) { selectResult(item) }
+                                }
+                            }
                         }
                     }
                 }
-            }
-            if (selectedEpisode != null) {
-                item {
-                    Text(
-                        stringResource(
-                            R.string.anime_player_now_playing,
-                            selectedEpisode?.name.orEmpty(),
-                        ),
-                        Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-            downloadResolveEpisode?.let { episode ->
-                item {
-                    Text(
-                        stringResource(
-                            R.string.anime_download_resolving,
-                            episode.name,
-                            downloadResolveQueue.size,
-                        ),
-                        Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                    )
-                }
-            }
-            if (rulesLoading) {
-                item { LoadingRow(stringResource(R.string.anime_player_loading_rules)) }
-            }
-            rulesError?.let { message ->
-                item { ErrorRow(message) { rulesNonce++ } }
-            }
-            if (selectedResult == null) {
-                if (autoMode) {
-                    if (combinedLoading) {
+
+                if (selectedResult != null) {
+                    val result = selectedResult!!
+                    item {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    result.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                val meta = listOf(
+                                    selectedRule?.name.orEmpty(),
+                                    result.year,
+                                    result.remarks,
+                                ).filter { it.isNotBlank() }.joinToString(" · ")
+                                if (meta.isNotBlank()) {
+                                    Text(
+                                        meta,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            TextButton(onClick = { backToResults() }) {
+                                Text(stringResource(R.string.anime_player_back_results))
+                            }
+                        }
+                    }
+                    downloadResolveEpisode?.let { episode ->
                         item {
-                            LoadingRow(
+                            Text(
                                 stringResource(
-                                    R.string.anime_player_auto_searching,
-                                    combinedDone,
-                                    combinedTotal,
+                                    R.string.anime_download_resolving,
+                                    episode.name,
+                                    downloadResolveQueue.size,
                                 ),
+                                Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary,
                             )
                         }
                     }
-                    combinedError?.let { message ->
-                        item { ErrorRow(message) { autoNonce++ } }
+                    if (roadsLoading) {
+                        item { LoadingRow(stringResource(R.string.anime_player_loading_chapters)) }
                     }
-                    if (!combinedLoading && combinedError == null && combinedHits.isEmpty()) {
+                    roadsError?.let { message ->
+                        item { ErrorRow(message) { chapterNonce++ } }
+                    }
+                    if (!roadsLoading && roadsError == null && roads.isEmpty()) {
                         item {
                             Text(
-                                stringResource(R.string.anime_player_auto_empty),
+                                stringResource(R.string.anime_player_no_playable),
                                 Modifier.padding(16.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
-                    if (!combinedLoading) {
-                        items(combinedHits) { hit ->
-                            CombinedHitRow(hit) { selectCombinedHit(hit) }
-                        }
-                    }
-                } else if (selectedRule == null && !rulesLoading) {
-                    item {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { ruleDialog = true }
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                stringResource(R.string.anime_player_select_source),
-                                Modifier.weight(1f),
-                            )
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                            )
-                        }
-                    }
-                } else if (manualSearchActive) {
-                    if (searchLoading) {
-                        item { LoadingRow(stringResource(R.string.anime_player_searching)) }
-                    }
-                    searchError?.let { message ->
-                        item { ErrorRow(message) { searchNonce++ } }
-                    }
-                    if (!searchLoading && searchError == null) {
-                        if (searchResults.isEmpty()) {
-                            item {
-                                Text(
-                                    stringResource(R.string.anime_player_no_results),
-                                    Modifier.padding(16.dp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        } else {
-                            items(searchResults) { item ->
-                                SearchResultRow(item) { selectResult(item) }
+                    if (roads.isNotEmpty()) {
+                        val road = roads.getOrNull(roadIndex.coerceIn(0, roads.lastIndex))
+                        item {
+                            Box(Modifier.fillMaxWidth()) {
+                                LineCard(
+                                    label = stringResource(R.string.anime_player_road),
+                                    value = road?.name ?: stringResource(R.string.anime_player_select_road),
+                                    onClick = { roadMenuExpanded = true },
+                                ) {
+                                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null)
+                                }
+                                DropdownMenu(
+                                    expanded = roadMenuExpanded,
+                                    onDismissRequest = { roadMenuExpanded = false },
+                                ) {
+                                    roads.forEachIndexed { index, roadOption ->
+                                        DropdownMenuItem(
+                                            text = { Text(roadOption.name) },
+                                            onClick = {
+                                                selectRoad(index)
+                                                roadMenuExpanded = false
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
-                    }
-                }
-            }
-            if (selectedResult != null) {
-                val result = selectedResult!!
-                item {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                result.name,
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val meta = listOf(
-                                selectedRule?.name.orEmpty(),
-                                result.year,
-                                result.remarks,
-                            ).filter { it.isNotBlank() }.joinToString(" · ")
-                            if (meta.isNotBlank()) {
-                                Text(
-                                    meta,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                        if (road != null) {
+                            val currentIndex = road.episodes.indexOfFirst {
+                                it.url == selectedEpisode?.url
                             }
-                        }
-                        TextButton(onClick = { backToResults() }) {
-                            Text(stringResource(R.string.anime_player_back_results))
-                        }
-                    }
-                }
-                if (roadsLoading) {
-                    item { LoadingRow(stringResource(R.string.anime_player_loading_chapters)) }
-                }
-                roadsError?.let { message ->
-                    item { ErrorRow(message) { chapterNonce++ } }
-                }
-                if (roadsLoading.not() && roadsError == null && roads.isEmpty()) {
-                    item {
-                        Text(
-                            stringResource(R.string.anime_player_no_playable),
-                            Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (roads.isNotEmpty()) {
-                    val road = roads.getOrNull(roadIndex.coerceIn(0, roads.lastIndex))
-                    item {
-                        LazyRow(
-                            Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            items(roads.indices.toList(), key = { it }) { index ->
-                                FilterChip(
-                                    selected = index == roadIndex,
-                                    onClick = {
-                                        roadIndex = index
-                                        selectedEpisode = null
-                                        videoUrl = null
-                                        resolving = false
-                                        resolveError = null
-                                        playerError = null
-                                        clearEpisodeSelection()
-                                    },
-                                    label = { Text(roads[index].name) },
-                                )
-                            }
-                        }
-                    }
-                    if (road != null) {
-                        val selectedCount = road.episodes.indices.count {
-                            "$roadIndex:$it" in selectedEpisodeKeys
-                        }
-                        val allSelected = road.episodes.isNotEmpty() && selectedCount == road.episodes.size
-                        if (episodeSelecting) {
                             item {
                                 Row(
                                     Modifier
@@ -1033,75 +1069,248 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        stringResource(R.string.anime_download_selected, selectedCount),
+                                        stringResource(
+                                            R.string.anime_player_all_episodes,
+                                            road.episodes.size,
+                                        ),
                                         Modifier.weight(1f),
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
                                     )
-                                    TextButton(onClick = {
-                                        selectedEpisodeKeys = if (allSelected) {
-                                            emptySet()
-                                        } else {
-                                            road.episodes.indices
-                                                .map { "$roadIndex:$it" }
-                                                .toSet()
-                                        }
+                                    IconButton(onClick = {
+                                        episodeSelecting = !episodeSelecting
+                                        if (!episodeSelecting) selectedEpisodeKeys = emptySet()
                                     }) {
-                                        Text(
-                                            stringResource(
-                                                if (allSelected) R.string.anime_download_none
-                                                else R.string.anime_download_all,
-                                            ),
+                                        Icon(
+                                            Icons.Filled.Checklist,
+                                            contentDescription = stringResource(R.string.anime_player_select_episodes),
                                         )
                                     }
-                                    TextButton(
-                                        enabled = selectedCount > 0,
-                                        onClick = { downloadSelectedEpisodes() },
-                                    ) {
-                                        Text(stringResource(R.string.anime_download_start))
-                                    }
-                                    TextButton(onClick = { clearEpisodeSelection() }) {
-                                        Text(stringResource(R.string.anime_download_cancel))
+                                    FilledTonalIconButton(onClick = {
+                                        episodeSelecting = true
+                                        if (selectedEpisodeKeys.isEmpty() && currentIndex >= 0) {
+                                            selectedEpisodeKeys = setOf("$roadIndex:$currentIndex")
+                                        }
+                                    }) {
+                                        Icon(
+                                            Icons.Filled.Download,
+                                            contentDescription = stringResource(R.string.anime_player_download_episodes),
+                                        )
                                     }
                                 }
                             }
-                        } else {
-                            item {
-                                Text(
-                                    stringResource(R.string.anime_download_long_press),
-                                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (episodeSelecting) {
+                                val selectedCount = road.episodes.indices.count {
+                                    "$roadIndex:$it" in selectedEpisodeKeys
+                                }
+                                val allSelected = road.episodes.isNotEmpty() && selectedCount == road.episodes.size
+                                item {
+                                    Row(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.anime_download_selected, selectedCount),
+                                            Modifier.weight(1f),
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                        TextButton(onClick = {
+                                            selectedEpisodeKeys = if (allSelected) {
+                                                emptySet()
+                                            } else {
+                                                road.episodes.indices
+                                                    .map { "$roadIndex:$it" }
+                                                    .toSet()
+                                            }
+                                        }) {
+                                            Text(
+                                                stringResource(
+                                                    if (allSelected) R.string.anime_download_none
+                                                    else R.string.anime_download_all,
+                                                ),
+                                            )
+                                        }
+                                        TextButton(
+                                            enabled = selectedCount > 0,
+                                            onClick = { downloadSelectedEpisodes() },
+                                        ) {
+                                            Text(stringResource(R.string.anime_download_start))
+                                        }
+                                        TextButton(onClick = { clearEpisodeSelection() }) {
+                                            Text(stringResource(R.string.anime_download_cancel))
+                                        }
+                                    }
+                                }
+                            } else {
+                                item {
+                                    Text(
+                                        stringResource(R.string.anime_download_long_press),
+                                        Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            itemsIndexed(
+                                road.episodes,
+                                key = { index, _ -> "$roadIndex:$index" },
+                            ) { index, episode ->
+                                val keyIndex = "$roadIndex:$index"
+                                EpisodeCard(
+                                    episode = episode,
+                                    selected = selectedEpisode?.url == episode.url,
+                                    selecting = episodeSelecting,
+                                    checked = keyIndex in selectedEpisodeKeys,
+                                    cached = episode.name in cachedEpisodeNames,
+                                    downloading = episode.name in downloadingEpisodeNames,
+                                    onClick = {
+                                        if (episodeSelecting) {
+                                            toggleEpisodeSelection(index)
+                                        } else {
+                                            playEpisode(episode)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        if (!episodeSelecting) {
+                                            episodeSelecting = true
+                                            selectedEpisodeKeys = setOf(keyIndex)
+                                        } else {
+                                            toggleEpisodeSelection(index)
+                                        }
+                                    },
                                 )
                             }
                         }
-                        itemsIndexed(road.episodes) { index, episode ->
-                            val key = "$roadIndex:$index"
-                            EpisodeRow(
-                                episode = episode,
-                                selected = selectedEpisode?.url == episode.url,
-                                selecting = episodeSelecting,
-                                checked = key in selectedEpisodeKeys,
-                                onClick = {
-                                    if (episodeSelecting) {
-                                        toggleEpisodeSelection(index)
-                                    } else {
-                                        playEpisode(episode)
-                                    }
-                                },
-                                onLongClick = {
-                                    if (!episodeSelecting) {
-                                        episodeSelecting = true
-                                        selectedEpisodeKeys = setOf(key)
-                                    } else {
-                                        toggleEpisodeSelection(index)
-                                    }
-                                },
+                    }
+                }
+            } else {
+                item {
+                    Text(
+                        stringResource(R.string.anime_player_comments_placeholder),
+                        Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                subject?.summary?.takeIf { it.isNotBlank() }?.let { summary ->
+                    item {
+                        Column(
+                            Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.anime_player_summary),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                summary,
+                                style = MaterialTheme.typography.bodyMedium,
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    if (settingsDialog) {
+        AlertDialog(
+            onDismissRequest = { settingsDialog = false },
+            title = { Text(stringResource(R.string.anime_player_settings)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    TextButton(
+                        onClick = {
+                            settingsDialog = false
+                            ruleDialog = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(R.string.anime_player_change_source),
+                            Modifier.fillMaxWidth(),
+                        )
+                    }
+                    TextButton(
+                        enabled = videoUrl != null,
+                        onClick = {
+                            settingsDialog = false
+                            qualityDialog = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(R.string.anime_player_quality) + "：" + qualityLabel,
+                            Modifier.fillMaxWidth(),
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            val next = when (videoResizeMode) {
+                                AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                                AspectRatioFrameLayout.RESIZE_MODE_FILL -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                else -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            }
+                            videoResizeMode = next
+                            store.videoResizeMode = resizeModeKey(next)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(R.string.anime_player_aspect_ratio) + "：" +
+                                stringResource(resizeModeLabel(videoResizeMode)),
+                            Modifier.fillMaxWidth(),
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            settingsDialog = false
+                            fullScreen = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(R.string.anime_player_fullscreen),
+                            Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.anime_player_danmaku),
+                            Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = danmakuVisible,
+                            onCheckedChange = {
+                                danmakuVisible = it
+                                store.showDanmaku = it
+                            },
+                        )
+                    }
+                    if (!danmakuVisible) {
+                        danmakuMessage?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { settingsDialog = false }) {
+                    Text(stringResource(R.string.anime_player_close))
+                }
+            },
+        )
     }
 
     if (ruleDialog) {
@@ -1426,44 +1635,171 @@ private fun DanmakuOverlay(
     }
 }
 
+@Composable
+private fun AnimeTabRow(selected: Int, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth()) {
+        AnimeTab(
+            label = stringResource(R.string.anime_player_tab_episodes),
+            selected = selected == 0,
+            modifier = Modifier.weight(1f),
+            onClick = { onSelect(0) },
+        )
+        AnimeTab(
+            label = stringResource(R.string.anime_player_tab_comments),
+            selected = selected == 1,
+            modifier = Modifier.weight(1f),
+            onClick = { onSelect(1) },
+        )
+    }
+}
+
+@Composable
+private fun AnimeTab(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+        Box(
+            Modifier
+                .width(28.dp)
+                .height(3.dp)
+                .background(
+                    if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    RoundedCornerShape(2.dp),
+                ),
+        )
+    }
+}
+
+@Composable
+private fun LineCard(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    trailing: @Composable () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clickable(onClick = onClick),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    value,
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                trailing()
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EpisodeRow(
+private fun EpisodeCard(
     episode: AnimeEpisode,
     selected: Boolean,
     selecting: Boolean,
     checked: Boolean,
+    cached: Boolean,
+    downloading: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    Row(
-        Modifier
+    val background = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    val foreground = if (selected) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val secondary = if (selected) {
+        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f)
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val subtitle = when {
+        selected -> stringResource(R.string.anime_player_current_episode)
+        cached -> stringResource(R.string.anime_player_cached)
+        downloading -> stringResource(R.string.anime_player_downloading)
+        else -> null
+    }
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = background,
+        modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
-        if (selecting) {
-            Checkbox(
-                checked = checked,
-                onCheckedChange = { onClick() },
-                modifier = Modifier.size(24.dp),
-            )
-        } else {
-            Icon(
-                Icons.Filled.PlayArrow,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .padding(horizontal = 18.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    episode.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = foreground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle != null) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = secondary,
+                    )
+                }
+            }
+            if (selecting) {
+                Checkbox(
+                    checked = checked,
+                    onCheckedChange = { onClick() },
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
-        Text(
-            episode.name,
-            Modifier.weight(1f).padding(start = 8.dp),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        )
     }
 }
 

@@ -4,6 +4,7 @@ import android.content.Context
 import okhttp3.OkHttpClient
 import top.aryun.cloudmusic.core.bangumi.BangumiStore
 import top.aryun.cloudmusic.core.data.SessionStore
+import top.aryun.cloudmusic.core.customsource.CustomSourceManager
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliClient
 import top.aryun.cloudmusic.core.net.KugouClient
@@ -41,6 +42,10 @@ object AppGraph {
     lateinit var bangumiStore: BangumiStore
         private set
 
+    /** 用户导入的 LX / MusicFree 自定义音源。 */
+    lateinit var customSources: CustomSourceManager
+        private set
+
     /** 一起听本地偏好（服务端地址、昵称、身份 UUID、房间默认设置）。 */
     lateinit var listenTogetherPrefs: ListenTogetherPrefs
         private set
@@ -67,6 +72,7 @@ object AppGraph {
         applicationContext = app
         store = SessionStore(app)
         bangumiStore = BangumiStore(app)
+        customSources = CustomSourceManager(app)
         netease = NeteaseClient().apply { setPersistedCookies(store.neteaseCookieMap()) }
         kugou = KugouClient(app).apply { seed(store.cookieMap(Source.KUGOU)) }
         bilibili = BiliClient().apply { seed(store.cookieMap(Source.BILIBILI)) }

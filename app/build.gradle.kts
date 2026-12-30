@@ -16,8 +16,8 @@ android {
         // versionCode 由 versionName 去点编码：3.3.0 → 3300000，
         // major*100万 + minor*10万 + patch（patch 需小于 10 万），保证版本号单调递增；
         // versionName 末尾的 beta 之类后缀只写进 name，不参与 versionCode 计算
-        versionCode = 3505000
-        versionName = "3.5.5"
+        versionCode = 3506000
+        versionName = "3.5.6"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -124,6 +124,8 @@ dependencies {
     // 网络
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jsoup:jsoup:1.18.3")
+    // 自定义音源（LX Music / MusicFree 插件）的 JavaScript 运行时
+    implementation("io.github.dokar3:quickjs-kt:1.0.4")
 
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
@@ -154,4 +156,14 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.9.0")
     implementation("androidx.media3:media3-datasource-okhttp:1.9.0")
 
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+}
+
+// Local JVM tests use the desktop QuickJS library; Android devices keep the AAR.
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("io.github.dokar3:quickjs-kt-android"))
+            .using(module("io.github.dokar3:quickjs-kt-jvm:1.0.4"))
+    }
 }

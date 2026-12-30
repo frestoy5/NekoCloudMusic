@@ -253,13 +253,16 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Fixed Migu playlists after sign-in: resolve the missing uid, support more login tokens, and add multi-endpoint / cookie-free fallbacks
-2. Settings → About now lets you browse the software terms and the six-step welcome flow
-3. The agreement button now waits for a 10-second countdown before it can be tapped
-4. The welcome flow is now: Welcome → Language → Phone/tablet screen → App icon → Terms → Get started
-5. The built-in browser can open the system browser and other apps; welcome and Migu playlist loading are smoother
-6. Removed Soda Music from membership claiming
-7. A proxy / VPN reminder now warns that song search may slow down, with Continue; Settings → Cleanup can turn the reminder on or off</string>
+    <string name="set_changelog_body">1. Added custom sources: import LX Music / MusicFree scripts from files, links, or pasted text and run them in an isolated QuickJS sandbox; enable, disable, delete, configure variables; try custom sources first during playback and fall back to built-in sources
+2. Support common MusicFree modules (axios, crypto-js, cheerio, qs, he, dayjs, big-integer) and LX musicUrl / MusicFree search and getMediaSource; playback headers returned by a plugin are passed to the player
+3. Reworked the software terms with sections for custom sources, anime rules, proxies/VPNs, and open-source components; the terms screen now shows key points
+4. Redesigned the anime player after Kazumi: back/refresh/settings inside the player, Episodes/Comments tabs, playback-line dropdown, episode cards, current/cached markers, download selection
+5. Fixed anime source resolution: POST-returned m3u8 playlists are written to a local cache with absolute segment URLs; media URLs nested in iframe query parameters and XHR/fetch methods are recognized; local playlists play through ExoPlayer
+6. Redesigned rule management: My rules card, search/filter, Add rule / Rule repository, import JSON/URL/kazumi:// links, enable/disable, drag reorder, delete local rules; local rules remain available offline
+7. Fixed missing transition animation when entering/leaving settings → Bangumi settings pages
+8. Synced the Play All / player dock, draggable player sheet and new transport controls from main
+Note: custom sources resolve playback URLs and do not add search-page results. MusicFree uses a compatibility layer for common modules; plugins that need login cookies or unbuilt Node modules may not work.
+</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
@@ -434,4 +437,29 @@
     <string name="proxy_prompt_message">A network proxy or VPN is active. Song search may be slower (YouTube is not affected). We recommend turning it off.</string>
     <string name="proxy_prompt_continue">Continue</string>
     <string name="proxy_prompt_disable">Turn off proxy</string>
+    <string name="set_delete">Delete</string>
+    <string name="set_sec_custom_sources_title">Custom sources</string>
+    <string name="set_sec_custom_sources_desc">LX / MusicFree sources</string>
+    <string name="custom_sources_desc">Import third-party LX Music or MusicFree scripts. Scripts run in an isolated sandbox and cannot read this app’s account cookies. You are responsible for confirming the rights to audio returned by a source.</string>
+    <string name="custom_sources_prefer_title">Prefer custom sources</string>
+    <string name="custom_sources_prefer_desc">Try enabled custom sources first and fall back to built-in sources on failure. When off, use custom sources only after built-in sources fail.</string>
+    <string name="custom_sources_import_file">Import file</string>
+    <string name="custom_sources_import_text">Import link or paste</string>
+    <string name="custom_sources_empty">No sources imported yet. LX scripts and MusicFree plugins are supported.</string>
+    <string name="custom_sources_list_title">Imported sources</string>
+    <string name="custom_sources_type_lx">LX</string>
+    <string name="custom_sources_type_mf">MusicFree</string>
+    <string name="custom_sources_needs_variables">Needs configuration</string>
+    <string name="custom_sources_import_title">Import custom source</string>
+    <string name="custom_sources_import_desc">Paste a JS script, or enter an http(s):// download URL (MusicFree single-plugin links are supported). Import only trusted sources; scripts are saved after initialization succeeds.</string>
+    <string name="custom_sources_import_hint">Paste script or enter link</string>
+    <string name="custom_sources_import_action">Import</string>
+    <string name="custom_sources_importing">Importing…</string>
+    <string name="custom_sources_import_done">Imported: %1$s</string>
+    <string name="custom_sources_import_failed">Import failed</string>
+    <string name="custom_sources_delete_title">Delete custom source</string>
+    <string name="custom_sources_delete_desc">Delete “%1$s”?</string>
+    <string name="custom_sources_config_title">Configure source</string>
+    <string name="custom_sources_config_desc">These values are passed only to this source script for plugin settings such as login or a custom server.</string>
+    <string name="custom_sources_config_saved">Saved</string>
 </resources>

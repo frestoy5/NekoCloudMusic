@@ -319,6 +319,11 @@ private enum class SettingSection(
         R.string.set_sec_membership_desc,
         Icons.Outlined.CardGiftcard,
     ),
+    CUSTOM_SOURCES(
+        R.string.set_sec_custom_sources_title,
+        R.string.set_sec_custom_sources_desc,
+        Icons.Outlined.Code,
+    ),
     BANGUMI(R.string.set_sec_bangumi_title, R.string.set_sec_bangumi_desc, Icons.Filled.Tv),
     CLEANUP(R.string.set_sec_cleanup_title, R.string.set_sec_cleanup_desc, Icons.Filled.FilterAlt),
     CACHE(R.string.set_sec_cache_title, R.string.set_sec_cache_desc, Icons.Outlined.Storage),
@@ -334,7 +339,13 @@ private enum class SettingSection(
 /** 主页分组：账号/主题、音质/播放/歌词、缓存/一起听/Hook/关于。 */
 private val settingsGroups = listOf(
     listOf(SettingSection.ACCOUNTS, SettingSection.THEME),
-    listOf(SettingSection.QUALITY, SettingSection.PLAYBACK, SettingSection.LYRICS, SettingSection.MEMBERSHIP),
+    listOf(
+        SettingSection.QUALITY,
+        SettingSection.PLAYBACK,
+        SettingSection.LYRICS,
+        SettingSection.MEMBERSHIP,
+        SettingSection.CUSTOM_SOURCES,
+    ),
     listOf(SettingSection.BANGUMI, SettingSection.CLEANUP),
     listOf(SettingSection.CACHE, SettingSection.LISTEN_TOGETHER, SettingSection.HOOK, SettingSection.ABOUT),
 )
@@ -453,6 +464,7 @@ private fun SettingsDetail(
             SettingSection.PLAYBACK -> PlaybackSection()
             SettingSection.LYRICS -> LyricsSection()
             SettingSection.MEMBERSHIP -> MembershipClaimCards()
+            SettingSection.CUSTOM_SOURCES -> CustomSourcesSection()
             SettingSection.BANGUMI -> BangumiSettingsSection(
                 pageName = bangumiPageName,
                 onPageNameChange = { bangumiPageName = it },

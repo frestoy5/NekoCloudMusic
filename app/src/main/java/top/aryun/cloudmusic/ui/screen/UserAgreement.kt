@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.ui.widgets.AlertDialog
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
@@ -79,11 +80,34 @@ internal fun AgreementDocument(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
-            SelectionContainer {
-                Text(
-                    stringResource(R.string.agreement_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.agreement_summary_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Text(
+                            stringResource(R.string.agreement_summary),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.86f),
+                        )
+                    }
+                }
+                SelectionContainer {
+                    Text(
+                        stringResource(R.string.agreement_body),
+                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp),
+                    )
+                }
             }
         }
     }

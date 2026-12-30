@@ -485,6 +485,7 @@ object AnimeDownloadManager {
         }
 
     private fun fetchText(url: String, referer: String): String {
+        if (url.startsWith("file:")) return File(URI(url)).readText()
         val request = request(url, referer)
         client.newCall(request).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
@@ -493,6 +494,7 @@ object AnimeDownloadManager {
     }
 
     private fun fetchBytes(url: String, referer: String): ByteArray {
+        if (url.startsWith("file:")) return File(URI(url)).readBytes()
         val request = request(url, referer)
         client.newCall(request).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")

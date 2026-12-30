@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONArray
+import org.json.JSONObject
+import top.aryun.cloudmusic.core.anime.AnimeRule
 
 /** 追番记录与番剧设置。追番默认只存本机；同步设置里填写 Bangumi 用户名/Token 后可拉取云端收藏。 */
 class BangumiStore(context: Context) {
@@ -71,6 +73,59 @@ class BangumiStore(context: Context) {
             .putString("rules_cache", json)
             .apply()
     }
+
+    /** 本地导入的规则；和仓库规则按名字合并，自定义规则优先。 */
+    fun customRules(): List<AnimeRule> {
+        val raw = prefs.getString(KEY_CUSTOM_RULES, "").orEmpty()
+        if (raw.isBlank()) return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val o = array.optJSONObject(i) ?: continue
+                    runCatching { AnimeRule.fromJson(o) }.getOrNull()
+                        ?.takeIf { it.name.isNotBlank() }?.let { add(it) }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun addOrReplaceCustomRules(rules: List<AnimeRule>) {
+        if (rules.isEmpty()) return
+        val merged = LinkedHashMap<String, AnimeRule>()
+        customRules().forEach { merged[it.name] = it }
+        rules.forEach { merged[it.name] = it }
+        val array = JSONArray().apply { merged.values.forEach { put(it.toJson()) } }
+        prefs.edit().putString(KEY_CUSTOM_RULES, array.toString()).apply()
+        settingsRevision.value++
+    }
+
+    fun removeCustomRule(name: String) {
+        val next = customRules().filterNot { it.name == name }
+        val array = JSONArray().apply { next.forEach { put(it.toJson()) } }
+        prefs.edit()
+            .putString(KEY_CUSTOM_RULES, array.toString())
+            .putStringSet("disabled_rules", disabledRules - name)
+            .apply()
+        ruleOrder = ruleOrder.filterNot { it == name }
+        settingsRevision.value++
+    }
+
+    /** 规则搜索顺序；名字列表，未保存的规则排在后面。 */
+    var ruleOrder: List<String>
+        get() {
+            val raw = prefs.getString(KEY_RULE_ORDER, "").orEmpty()
+            if (raw.isBlank()) return emptyList()
+            return runCatching {
+                val array = JSONArray(raw)
+                buildList { for (i in 0 until array.length()) array.optString(i).takeIf { it.isNotBlank() }?.let { add(it) } }
+            }.getOrDefault(emptyList())
+        }
+        set(value) {
+            val array = JSONArray().apply { value.forEach { put(it) } }
+            prefs.edit().putString(KEY_RULE_ORDER, array.toString()).apply()
+            settingsRevision.value++
+        }
 
     // ---------- 番剧设置（与 Kazumi 设置分类对应，部分播放/弹幕项先保存供后续接入） ----------
     var showRating: Boolean
@@ -156,5 +211,7 @@ class BangumiStore(context: Context) {
 
     private companion object {
         const val KEY_COLLECTIONS = "collections"
+        const val KEY_CUSTOM_RULES = "custom_rules"
+        const val KEY_RULE_ORDER = "rule_order"
     }
 }

@@ -99,9 +99,28 @@ object PlaybackResolver {
         } else this
 
     suspend fun resolve(song: Song): ResolveResult {
-        // 本源上次已证实放不出（如酷狗无版权那条坏链接）时直接跳过，省一次取链
+        // 本地缓存永远优先；自定义音源只处理可在其协议里找到的在线曲目。
+        AudioCache.cachedSource(song.key)?.let { cached ->
+            return ResolveResult(url = cached, source = song.source, fromCache = true)
+        }
+        val custom = AppGraph.customSources
+        val customSupported = song.source in setOf(
+            Source.NETEASE, Source.QQ, Source.KUGOU, Source.KUWO, Source.MIGU,
+        )
+        val hasCustom = customSupported && custom.store.snapshot().any { it.enabled }
+        var customTried = false
+
+        // 记录里已标记坏链的本源照样跳过；自定义音源先试还是后试由设置决定。
         val own = if (SourceFallback.isDead(song.key, song.source)) null else resolveOwn(song)
+        if (customSupported && hasCustom && custom.preferCustom()) {
+            custom.resolve(song, AppGraph.store.playQuality)?.let { if (it.ok) return it }
+            customTried = true
+        }
         if (own?.ok == true) return own
+
+        if (customSupported && hasCustom && !customTried) {
+            custom.resolve(song, AppGraph.store.playQuality)?.let { if (it.ok) return it }
+        }
 
         if (AppGraph.store.autoSourceFallback) {
             for (source in SourceFallback.order(song.source)) {
