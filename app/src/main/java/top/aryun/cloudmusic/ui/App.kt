@@ -75,8 +75,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -90,6 +93,8 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.widget.Toast
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -126,6 +131,10 @@ import top.aryun.cloudmusic.ui.components.GlassTab
 import top.aryun.cloudmusic.ui.components.LaunchSplashScreen
 import top.aryun.cloudmusic.ui.components.LiquidGlassBottomBar
 import top.aryun.cloudmusic.ui.components.MiniPlayer
+import top.aryun.cloudmusic.ui.components.DockScroll
+import top.aryun.cloudmusic.ui.components.PlayerDock
+import top.aryun.cloudmusic.ui.components.PlayerSheet
+import top.aryun.cloudmusic.ui.components.PlayerSheetState
 import top.aryun.cloudmusic.ui.components.UpdatePromptHost
 import top.aryun.cloudmusic.ui.components.formatDuration
 import top.aryun.cloudmusic.ui.components.minutesLabel
@@ -604,6 +613,14 @@ fun App() {
     val screenWidthDp = (rememberWindowWidthDp() / AppTheme.uiScale).roundToInt()
     val isWide = screenWidthDp >= WIDE_SCREEN_MIN_DP
     val railVisible = isWide && showBar
+    val playerSheet = remember(backStackEntry) { PlayerSheetState(backStackEntry?.savedStateHandle) }
+    val hasSong by remember {
+        PlayerController.state.map { it.current != null }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = PlayerController.state.value.current != null)
+    val selectedTab = if (hasSong && !isWide) visibleTopTabs.firstOrNull { it.route == route } else null
+    val threshold = with(LocalDensity.current) { 16.dp.toPx() }
+    val dockScroll = remember(backStackEntry, selectedTab, threshold) { DockScroll(threshold) }
+    val behindPlayer = if (playerSheet.visible) Modifier.clearAndSetSemantics { } else Modifier
     val miuix = AppTheme.miuix
     val tabDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
     val push = miuixPageMotion(false)
@@ -642,12 +659,14 @@ fun App() {
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
-        MainDrawer(nav, route, visibleTopTabs, isWide) {
+        MainDrawer(nav, route, visibleTopTabs, isWide, playerSheet.visible) {
             // 内容层：液态玻璃底栏开启时录进 glassBackdrop 供 drawBackdrop 采样；
             // 关闭时不挂 layerBackdrop，免得白白多一层离屏录制
             Box(
                 Modifier
                     .fillMaxSize()
+                    .then(behindPlayer)
+                    .then(if (selectedTab != null) Modifier.nestedScroll(dockScroll) else Modifier)
                     .then(if (glassBackdrop != null) Modifier.layerBackdrop(glassBackdrop) else Modifier)
                     .background(MaterialTheme.colorScheme.background),
             ) {
@@ -901,37 +920,43 @@ fun App() {
                 !route.startsWith("comments") &&
                 !route.startsWith("biliComments")
             if (showBar || showMini) {
-                Column(
+                PlayerDock(
+                    scroll = dockScroll,
+                    tab = selectedTab?.let { GlassTab(it.icon, stringResource(it.label)) },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
+                        .then(behindPlayer)
                         // 宽屏时让开侧边导航栏，迷你播放条不被导航栏压住
                         .padding(start = if (railVisible) RAIL_WIDTH_DP.dp else 0.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (showMini) {
-                        // 无网络时在播放卡片正上方提示
-                        if (NetworkStatus.offline) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.errorContainer,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    stringResource(R.string.app_offline),
-                                    Modifier.padding(vertical = 6.dp),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    textAlign = TextAlign.Center,
-                                )
+                    mini = {
+                        if (showMini) {
+                            if (NetworkStatus.offline) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        stringResource(R.string.app_offline),
+                                        Modifier.padding(vertical = 6.dp),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
                             }
+                            MiniPlayer(
+                                sheet = playerSheet,
+                                onExpand = {
+                                    if (isWide) nav.navigate(Routes.PLAYER) else playerSheet.settle(true)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(if (showBar && !isWide) Modifier else Modifier.navigationBarsPadding()),
+                            )
                         }
-                        MiniPlayer(
-                            nav = nav,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(if (showBar && !isWide) Modifier else Modifier.navigationBarsPadding()),
-                        )
-                    }
+                    },
+                ) {
                     // 宽屏由左侧导航栏负责顶层切换，底栏只在手机形态下出现
                     if (showBar && !isWide) {
                         if (miuix) {
@@ -976,6 +1001,7 @@ fun App() {
                 }
             }
 
+            if (showMini) PlayerSheet(nav, playerSheet)
             UpdatePromptHost()
             if (showLaunch) {
                 LaunchSplashScreen(onFinished = { showLaunch = false })
@@ -1003,6 +1029,7 @@ private fun MainDrawer(
     route: String?,
     tabs: List<TopTab>,
     wide: Boolean,
+    playerVisible: Boolean,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val context = LocalContext.current
@@ -1011,7 +1038,7 @@ private fun MainDrawer(
     val open: () -> Unit = remember(drawer, scope) { { scope.launch { drawer.open() } } }
     ModalNavigationDrawer(
         drawerState = drawer,
-        gesturesEnabled = route in topLevel || drawer.isOpen,
+        gesturesEnabled = !playerVisible && (route in topLevel || drawer.isOpen),
         drawerContent = {
             val m = MiuixTheme.colorScheme
             ModalDrawerSheet(

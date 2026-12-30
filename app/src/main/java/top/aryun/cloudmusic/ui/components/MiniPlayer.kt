@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -27,19 +28,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.player.PlayerController
-import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.LocalWideLayout
 
 /** 迷你播放器和底部导航独立布局，确保无底栏的页面仍可避开系统手势区。 */
 @Composable
-fun MiniPlayer(nav: NavController, modifier: Modifier = Modifier) {
+internal fun MiniPlayer(
+    sheet: PlayerSheetState,
+    onExpand: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by PlayerController.state.collectAsStateWithLifecycle()
     val song = state.current ?: return
 
@@ -49,8 +55,12 @@ fun MiniPlayer(nav: NavController, modifier: Modifier = Modifier) {
     val progress by animateFloatAsState(targetValue = target, label = "miniProgress")
 
     Surface(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-        onClick = { nav.navigate(Routes.PLAYER) },
+        modifier = modifier
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .onGloballyPositioned { sheet.card = it.playerBounds() }
+            .then(if (LocalWideLayout.current) Modifier else sheet.dragModifier())
+            .graphicsLayer { alpha = (1f - sheet.progress * 3f).coerceAtLeast(0f) },
+        onClick = onExpand,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = 2.dp,
@@ -64,13 +74,20 @@ fun MiniPlayer(nav: NavController, modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                CoilImage(
-                    url = song.cover,
-                    contentDescription = song.name,
+                Box(
                     modifier = Modifier
                         .size(42.dp)
+                        .onGloballyPositioned { sheet.thumbnail = it.playerBounds() }
+                        .graphicsLayer { alpha = if (sheet.progress == 0f) 1f else 0f }
                         .clip(RoundedCornerShape(14.dp)),
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (song.cover.isBlank()) {
+                        Icon(Icons.Filled.MusicNote, contentDescription = null)
+                    } else {
+                        CoilImage(song.cover, song.name, Modifier.fillMaxSize())
+                    }
+                }
                 Column(Modifier.weight(1f)) {
                     Text(
                         song.name,

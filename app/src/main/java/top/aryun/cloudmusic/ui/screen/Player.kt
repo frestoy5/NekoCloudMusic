@@ -180,7 +180,12 @@ import kotlin.math.sin
 import kotlin.math.roundToInt
 
 @Composable
-fun PlayerScreen(nav: NavController) {
+fun PlayerScreen(
+    nav: NavController,
+    onCollapse: () -> Unit = { nav.popBackStack() },
+    contentModifier: Modifier = Modifier,
+    coverModifier: Modifier = Modifier,
+) {
     val state by PlayerController.state.collectAsStateWithLifecycle()
     val song = state.current
     val context = LocalContext.current
@@ -419,10 +424,10 @@ fun PlayerScreen(nav: NavController) {
             ) {
                 Text(stringResource(R.string.pl_nothing_playing), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = { nav.popBackStack() }) { Text(stringResource(R.string.pl_back)) }
+                Button(onClick = onCollapse) { Text(stringResource(R.string.pl_back)) }
             }
             IconButton(
-                onClick = { nav.popBackStack() },
+                onClick = onCollapse,
                 modifier = Modifier
                     .statusBarsPadding()
                     .padding(4.dp)
@@ -558,7 +563,7 @@ fun PlayerScreen(nav: NavController) {
         PlayerBackdrop(song)
 
         Column(
-            Modifier
+            contentModifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding(),
@@ -569,7 +574,7 @@ fun PlayerScreen(nav: NavController) {
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = { nav.popBackStack() }) {
+                IconButton(onClick = onCollapse) {
                     Icon(
                         if (wide) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.KeyboardArrowDown,
                         contentDescription = stringResource(R.string.pl_collapse),
@@ -687,6 +692,7 @@ fun PlayerScreen(nav: NavController) {
                         PlayerCover(
                             song = song,
                             modifier = Modifier.weight(1f).fillMaxWidth(),
+                            artworkModifier = coverModifier,
                         )
                         PlayerTransport(
                             song = song,
@@ -760,6 +766,7 @@ fun PlayerScreen(nav: NavController) {
                                 PlayerCover(
                                     song = song,
                                     modifier = Modifier.fillMaxWidth(),
+                                    artworkModifier = coverModifier,
                                 )
                             }
                             PlayerTransport(
@@ -1039,7 +1046,7 @@ private fun LyricBottomBar(
  * 这里取宽高的较小值做成正方形，避免封面溢出面板。
  */
 @Composable
-private fun PlayerCover(song: Song, modifier: Modifier = Modifier) {
+private fun PlayerCover(song: Song, modifier: Modifier = Modifier, artworkModifier: Modifier = Modifier) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val side = minOf(maxWidth, maxHeight)
         val density = LocalDensity.current
@@ -1067,7 +1074,7 @@ private fun PlayerCover(song: Song, modifier: Modifier = Modifier) {
         // 封面缺失或加载失败时给兜底占位，否则播放页是一整块空白
         var coverFailed by remember(shownCover) { mutableStateOf(false) }
         Box(
-            modifier = Modifier
+            modifier = artworkModifier
                 .size(side)
                 .graphicsLayer {
                     rotationY = rotation.value
