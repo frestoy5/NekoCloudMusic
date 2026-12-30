@@ -81,6 +81,10 @@
     <string name="set_theme_light">Light</string>
     <string name="set_theme_dark">Dark</string>
     <string name="set_player_style_title">Player style</string>
+    <string name="set_player_version">Player layout</string>
+    <string name="set_player_version_desc">In the original layout, tap to change tracks. In the new layout, tap to skip 30 seconds or hold to change tracks.</string>
+    <string name="set_player_legacy">Original</string>
+    <string name="set_player_expressive">New</string>
     <string name="set_player_style_desc">Background blur, cover corners and top bar layout of the player</string>
     <string name="set_player_style_classic">Classic</string>
     <string name="set_player_style_immersive">Immersive</string>

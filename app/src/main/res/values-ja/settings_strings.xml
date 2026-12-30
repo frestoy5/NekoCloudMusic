@@ -81,6 +81,10 @@
     <string name="set_theme_light">ライト</string>
     <string name="set_theme_dark">ダーク</string>
     <string name="set_player_style_title">再生画面スタイル</string>
+    <string name="set_player_version">再生画面のレイアウト</string>
+    <string name="set_player_version_desc">旧版はタップで曲を切り替えます。新版はタップで30秒送り・戻し、長押しで曲を切り替えます。</string>
+    <string name="set_player_legacy">旧版</string>
+    <string name="set_player_expressive">新版</string>
     <string name="set_player_style_desc">再生画面の背景ぼかし、カバー角丸、上部レイアウトのスタイル</string>
     <string name="set_player_style_classic">クラシック</string>
     <string name="set_player_style_immersive">没入型</string>

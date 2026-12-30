@@ -84,6 +84,10 @@
     <string name="set_theme_light">白天</string>
     <string name="set_theme_dark">黑夜</string>
     <string name="set_player_style_title">播放页样式</string>
+    <string name="set_player_version">播放界面</string>
+    <string name="set_player_version_desc">旧版点按切歌。新版点按快进或后退 30 秒，长按切歌。</string>
+    <string name="set_player_legacy">旧版</string>
+    <string name="set_player_expressive">新版</string>
     <string name="set_player_style_desc">播放页的背景模糊、封面圆角与顶部布局风格</string>
     <string name="set_player_style_classic">经典</string>
     <string name="set_player_style_immersive">沉浸</string>

@@ -1017,6 +1017,10 @@ class SessionStore(context: Context) {
 
     // ---------- 播放页样式 ----------
 
+    var useExpressivePlayer: Boolean
+        get() = prefs.getBoolean(KEY_USE_EXPRESSIVE_PLAYER, false)
+        set(value) = prefs.edit { putBoolean(KEY_USE_EXPRESSIVE_PLAYER, value) }
+
     /** 播放页风格：classic / immersive / apple。 */
     var playerStyle: String
         get() = prefs.getString(KEY_PLAYER_STYLE, "classic") ?: "classic"
@@ -1450,6 +1454,7 @@ class SessionStore(context: Context) {
         private const val KEY_LYRIC_GLOW = "lyric_glow"
         private const val KEY_LYRIC_SHOW_TRANSLATION = "lyric_show_translation"
         private const val KEY_LYRIC_ALIGNMENT = "lyric_alignment"
+        private const val KEY_USE_EXPRESSIVE_PLAYER = "use_expressive_player"
         private const val KEY_PLAYER_STYLE = "player_style"
         private const val KEY_PLAYER_COVER_ANIMATION = "player_cover_animation"
         private const val KEY_PLAYER_BACKDROP_BLUR = "player_backdrop_blur"

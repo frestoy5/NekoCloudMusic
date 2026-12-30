@@ -498,6 +498,7 @@ private fun ThemeSection() {
     var language by remember { mutableStateOf(store.language) }
     var uiScale by remember { mutableStateOf(AppTheme.uiScale) }
     var fontScale by remember { mutableStateOf(AppTheme.fontScale) }
+    var useExpressivePlayer by remember { mutableStateOf(store.useExpressivePlayer) }
     var playerStyle by remember { mutableStateOf(store.playerStyle) }
     var playerCoverAnimation by remember { mutableStateOf(store.playerCoverAnimation) }
     var playerBackdropBlur by remember { mutableStateOf(store.playerBackdropBlur) }
@@ -746,6 +747,21 @@ private fun ThemeSection() {
     }
 
     SegmentedGroup(title = stringResource(R.string.set_player_style_title)) {
+        item(key = "playerVersion") {
+            SettingBlockItem(
+                title = stringResource(R.string.set_player_version),
+                description = stringResource(R.string.set_player_version_desc),
+            ) {
+                ChoiceStrip(
+                    labels = listOf(stringResource(R.string.set_player_legacy), stringResource(R.string.set_player_expressive)),
+                    selectedIndex = if (useExpressivePlayer) 1 else 0,
+                    onSelect = {
+                        useExpressivePlayer = it == 1
+                        store.useExpressivePlayer = useExpressivePlayer
+                    },
+                )
+            }
+        }
         item(key = "playerStyle") {
             SettingBlockItem(description = stringResource(R.string.set_player_style_desc)) {
                 ChoiceStrip(

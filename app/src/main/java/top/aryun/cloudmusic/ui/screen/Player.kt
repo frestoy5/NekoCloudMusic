@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -70,7 +71,10 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
@@ -121,6 +125,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -132,6 +137,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.async
@@ -161,6 +167,7 @@ import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.PageLoader
+import top.aryun.cloudmusic.ui.components.WaveProgress
 import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.rememberWindowWidthDp
 import top.aryun.cloudmusic.util.NPLogger
@@ -183,6 +190,7 @@ fun PlayerScreen(
     val song = state.current
     val context = LocalContext.current
     val playerStyle = AppGraph.store.playerStyle
+    val expressive = AppGraph.store.useExpressivePlayer
 
     val pagerState = rememberPagerState(pageCount = {
         if (song?.source == Source.BILIBILI) 3 else 2
@@ -566,7 +574,7 @@ fun PlayerScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-        PlayerBackdrop(song)
+        PlayerBackdrop(song, expressive)
 
         Column(
             contentModifier
@@ -581,14 +589,13 @@ fun PlayerScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onCollapse) {
-                    androidx.compose.material3.Icon(
-                        if (wide) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.KeyboardArrowDown,
-                        contentDescription = stringResource(R.string.pl_collapse),
-                    )
+                    val icon = if (wide) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.KeyboardArrowDown
+                    val label = stringResource(R.string.pl_collapse)
+                    if (expressive) androidx.compose.material3.Icon(icon, label) else Icon(icon, label)
                 }
                 Column(
                     Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    horizontalAlignment = if (expressive || wide || playerStyle == "apple") Alignment.CenterHorizontally else Alignment.Start,
                 ) {
                     if (!wide && playerStyle == "classic") {
                         Row(
@@ -657,7 +664,7 @@ fun PlayerScreen(
                         title = song.name,
                     )
                 }
-                moreButton()
+                if (expressive || wide || pagerState.currentPage != 0) moreButton()
             }
 
             // 一起听房间状态条（在房间中才显示，点击进入房间页）
@@ -691,6 +698,9 @@ fun PlayerScreen(
                     PlayerCoverPane(
                         song = song,
                         state = state,
+                        expressive = expressive,
+                        wide = true,
+                        moreButton = moreButton,
                         onCast = { showCastOutput = true },
                         coverModifier = coverModifier,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -744,6 +754,9 @@ fun PlayerScreen(
                         PlayerCoverPane(
                             song = song,
                             state = state,
+                            expressive = expressive,
+                            wide = false,
+                            moreButton = moreButton,
                             onCast = { showCastOutput = true },
                             coverModifier = coverModifier,
                             modifier = Modifier.fillMaxSize(),
@@ -829,7 +842,7 @@ private const val WIDE_MIN_WIDTH_DP = 600
  * 这层始终在页面最底下；深色主题用黑遮罩，浅色主题用 surface 遮罩保证文字可读。
  */
 @Composable
-private fun PlayerBackdrop(song: Song) {
+private fun PlayerBackdrop(song: Song, expressive: Boolean) {
     val dark = AppTheme.isDark()
     val style = AppGraph.store.playerStyle
     val blurEnabled = AppGraph.store.playerBackdropBlur
@@ -863,15 +876,13 @@ private fun PlayerBackdrop(song: Song) {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        if (dark) {
-                            listOf(
-                                Color(0xFF1C1823).copy(alpha = 0.75f),
-                                Color(0xFF1C1823),
-                            )
-                        } else {
-                            listOf(
-                                Color(0xFFF3EDF7).copy(alpha = 0.88f),
-                                Color(0xFFF3EDF7),
+                        when {
+                            expressive && dark -> listOf(Color(0xFF1C1823).copy(alpha = 0.75f), Color(0xFF1C1823))
+                            expressive -> listOf(Color(0xFFF3EDF7).copy(alpha = 0.88f), Color(0xFFF3EDF7))
+                            dark -> listOf(Color.Black.copy(alpha = 0.58f), Color.Black.copy(alpha = 0.78f))
+                            else -> listOf(
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.93f),
                             )
                         },
                     ),
@@ -1185,23 +1196,167 @@ private fun LyricsPane(
 private fun PlayerCoverPane(
     song: Song,
     state: PlayState,
+    expressive: Boolean,
+    wide: Boolean,
+    moreButton: @Composable () -> Unit,
     onCast: () -> Unit,
     coverModifier: Modifier,
     modifier: Modifier,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val compact = maxHeight < 560.dp
-        val width = (maxWidth * if (compact) 0.9f else 0.82f).coerceAtMost(440.dp)
+        val width = if (expressive) (maxWidth * if (compact) 0.9f else 0.82f).coerceAtMost(440.dp) else maxWidth
         Column(
             Modifier.width(width).fillMaxHeight(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             PlayerCover(
                 song = song,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (expressive) 0.dp else 24.dp),
                 artworkModifier = coverModifier,
             )
-            PlayerTransport(state, compact, onCast)
+            if (expressive) {
+                PlayerTransport(state, compact, onCast)
+            } else {
+                LegacyPlayerTransport(song, state, wide, moreButton)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegacyPlayerTransport(
+    song: Song,
+    state: PlayState,
+    wide: Boolean,
+    moreButton: @Composable () -> Unit,
+) {
+    var seeking by remember(song.key) { mutableStateOf<Float?>(null) }
+    val duration = state.durationMs.coerceAtLeast(0L)
+    val position = state.positionMs.coerceIn(0L, duration)
+    val progress = seeking ?: (position.toFloat() / duration.coerceAtLeast(1L))
+    Column(Modifier.fillMaxWidth().padding(horizontal = if (wide) 44.dp else 20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val shownMs = seeking?.let { (it * duration).toLong() } ?: position
+            Text(
+                formatDuration(shownMs),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Slider(
+                value = progress,
+                onValueChange = { seeking = it },
+                onValueChangeFinished = {
+                    if (duration > 0) seeking?.let { PlayerController.seekTo((it * duration).toLong()) }
+                    seeking = null
+                },
+                track = { slider ->
+                    WaveProgress(
+                        progress = { slider.value },
+                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
+                        moving = state.playing && seeking == null,
+                    )
+                },
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+            )
+            Text(
+                formatDuration(duration),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { PlayerController.toggleShuffle() }) {
+                Icon(
+                    Icons.Filled.Shuffle,
+                    contentDescription = stringResource(R.string.pl_shuffle),
+                    tint = if (state.shuffle) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+            IconButton(onClick = { PlayerController.prev() }) {
+                Icon(
+                    Icons.Filled.SkipPrevious,
+                    contentDescription = stringResource(R.string.pl_prev),
+                    modifier = Modifier.size(34.dp),
+                )
+            }
+            val playCorner by animateDpAsState(
+                targetValue = if (state.playing) 20.dp else 32.dp,
+                label = "playCorner",
+            )
+            Surface(
+                onClick = { PlayerController.togglePlay() },
+                shape = RoundedCornerShape(playCorner),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(width = 76.dp, height = 64.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (state.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (state.playing) {
+                            stringResource(R.string.pl_pause)
+                        } else {
+                            stringResource(R.string.pl_play)
+                        },
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(34.dp),
+                    )
+                }
+            }
+            IconButton(onClick = { PlayerController.next() }) {
+                Icon(
+                    Icons.Filled.SkipNext,
+                    contentDescription = stringResource(R.string.pl_next),
+                    modifier = Modifier.size(34.dp),
+                )
+            }
+            IconButton(onClick = { PlayerController.cycleRepeatMode() }) {
+                val repeatOne = state.repeatMode == Player.REPEAT_MODE_ONE
+                Icon(
+                    if (repeatOne) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                    contentDescription = when (state.repeatMode) {
+                        Player.REPEAT_MODE_ONE -> stringResource(R.string.pl_repeat_one)
+                        Player.REPEAT_MODE_ALL -> stringResource(R.string.pl_repeat_all)
+                        else -> stringResource(R.string.pl_repeat_off)
+                    },
+                    tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+        }
+
+        state.error?.let { msg ->
+            Text(
+                msg,
+                Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                SourceBadge(
+                    songSource = song.source,
+                    resolvedSource = state.currentSource,
+                    fromCache = state.fromCache,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                )
+            }
+            if (!wide) moreButton()
         }
     }
 }
