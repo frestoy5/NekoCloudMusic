@@ -77,7 +77,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -95,7 +94,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
 import androidx.navigation.NavController
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -119,6 +117,7 @@ import top.aryun.cloudmusic.ui.components.AnimeVideoResolver
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.ResolvedVideo
 import top.aryun.cloudmusic.util.applyScreenOrientation
+import top.aryun.cloudmusic.util.PictureInPictureState
 
 private data class VideoQualityOption(
     val label: String,
@@ -227,6 +226,11 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     var settingsDialog by remember { mutableStateOf(false) }
     var roadMenuExpanded by remember { mutableStateOf(false) }
     var playerNonce by remember { mutableIntStateOf(0) }
+    var fallback by remember(videoUrl, playerNonce) { mutableStateOf<VideoResume?>(null) }
+    var preview by remember { mutableStateOf<PreviewSource?>(null) }
+    var controlsVisible by remember(player) { mutableStateOf(true) }
+    val inPip = PictureInPictureState.isInPip
+    val expanded = fullScreen || inPip
     var resolveNonce by remember { mutableIntStateOf(0) }
     val downloadRecords by AnimeDownloadManager.records.collectAsStateWithLifecycle()
     val cachedEpisodeNames = remember(downloadRecords, subjectId) {
@@ -606,8 +610,9 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     val currentEpisode by rememberUpdatedState(selectedEpisode)
     val currentAutoPlay by rememberUpdatedState(AppGraph.bangumiStore.autoPlay)
 
-    LaunchedEffect(videoUrl, videoMime, selectedEpisode?.url, playerNonce) {
+    LaunchedEffect(videoUrl, videoMime, selectedEpisode?.url, playerNonce, fallback) {
         player = null
+        preview = null
         trackSelector = null
         qualityOptions = emptyList()
         qualityLabel = autoQualityLabel
@@ -640,14 +645,22 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
             val mediaItem = MediaItem.Builder().setUri(url).apply {
                 videoMime?.takeIf { it.isNotBlank() }?.let { setMimeType(it) }
             }.build()
+            preview = PreviewSource(mediaItem, dataSource)
+            val resume = fallback
+            val upscale = store.superResolution && resume == null
             val built = ExoPlayer.Builder(context).setTrackSelector(selector).build()
-            built.setMediaSource(DefaultMediaSourceFactory(dataSource).createMediaSource(mediaItem))
+            if (upscale) built.setVideoEffects(listOf(VideoUpscale))
+            built.setMediaSource(DefaultMediaSourceFactory(dataSource).createMediaSource(mediaItem), resume?.position ?: 0L)
             built.addListener(object : Player.Listener {
                 override fun onTracksChanged(tracks: Tracks) {
                     qualityOptions = buildQualityOptions(tracks)
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
+                    if (upscale) built.recoverUpscale(context, error)?.let {
+                        fallback = it
+                        return
+                    }
                     playerError = error.message ?: "播放失败"
                 }
 
@@ -660,7 +673,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                 }
             })
             built.prepare()
-            built.playWhenReady = true
+            built.playWhenReady = resume?.playing ?: true
             player = built
             trackSelector = selector
             built
@@ -693,36 +706,36 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .then(
-                if (fullScreen) Modifier
+                if (expanded) Modifier
                 else Modifier.statusBarsPadding().navigationBarsPadding(),
             ),
     ) {
         Box(
             Modifier
                 .then(
-                    if (fullScreen) Modifier.fillMaxSize()
+                    if (expanded) Modifier.fillMaxSize()
                     else Modifier.fillMaxWidth().aspectRatio(16f / 9f),
                 )
                 .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
             when {
-                player != null -> AndroidView(
-                    factory = { ctx ->
-                        PlayerView(ctx).apply {
-                            layoutParams = android.view.ViewGroup.LayoutParams(
-                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                            )
-                            useController = true
-                        }
-                    },
-                    update = { view ->
-                        view.player = player
-                        view.resizeMode = videoResizeMode
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                activePlayer != null -> VideoPlayer(
+                    player = activePlayer,
+                    preview = preview,
+                    resizeMode = videoResizeMode,
+                    onFullscreen = if (fullScreen) null else ({ fullScreen = true }),
+                    onVisibilityChange = { controlsVisible = it },
+                ) {
+                    if (danmakuVisible && danmakuItems.isNotEmpty()) {
+                        DanmakuOverlay(
+                            player = activePlayer,
+                            items = danmakuItems,
+                            opacity = store.danmakuOpacity,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
                 resolving -> Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -739,14 +752,6 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                     else stringResource(R.string.anime_player_resolving),
                     color = Color.White.copy(alpha = 0.8f),
                     style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            if (danmakuVisible && danmakuItems.isNotEmpty()) {
-                DanmakuOverlay(
-                    player = player,
-                    items = danmakuItems,
-                    opacity = store.danmakuOpacity,
-                    modifier = Modifier.fillMaxSize(),
                 )
             }
             if (resolving && selectedEpisode != null) {
@@ -794,7 +799,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                     },
                 )
             }
-            if (fullScreen) {
+            if (fullScreen && !inPip && controlsVisible) {
                 Row(
                     modifier = Modifier.align(Alignment.TopEnd),
                     verticalAlignment = Alignment.CenterVertically,
@@ -824,7 +829,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                 }
             }
 
-            if (!fullScreen) {
+            if (!expanded && controlsVisible) {
                 Row(
                     Modifier.align(Alignment.TopStart).padding(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -859,7 +864,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
             }
         }
 
-        if (!fullScreen && (playerError != null || resolveError != null)) {
+        if (!expanded && (playerError != null || resolveError != null)) {
             Text(
                 playerError ?: resolveError.orEmpty(),
                 Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -868,7 +873,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
             )
         }
 
-        if (!fullScreen) LazyColumn(
+        if (!expanded) LazyColumn(
             Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
@@ -1216,6 +1221,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
         }
     }
 
+    if (inPip) return
     if (settingsDialog) {
         AlertDialog(
             onDismissRequest = { settingsDialog = false },

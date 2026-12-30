@@ -35,6 +35,11 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
+import androidx.compose.material.icons.rounded.Preview
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Pages
 import androidx.compose.material.icons.outlined.Palette
@@ -83,6 +88,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.aryun.cloudmusic.ui.components.ExpressiveSwitch
+import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBlockItem
@@ -183,7 +189,7 @@ internal fun BangumiSettingsSection(
                 when (current) {
                     BangumiPage.PLAY -> PlaySettings()
                     BangumiPage.DANMAKU -> DanmakuSettings()
-                    BangumiPage.CONTROLS -> ControlSettings()
+                    BangumiPage.CONTROLS -> VideoControlSettings()
                     BangumiPage.RULES -> RuleSettings()
                     BangumiPage.DOWNLOAD -> DownloadSettings()
                     BangumiPage.APPEARANCE -> AppearanceSettings()
@@ -260,20 +266,24 @@ private fun DanmakuSettings() {
 }
 
 @Composable
-private fun ControlSettings() {
+internal fun VideoControlSettings() {
     val store = AppGraph.bangumiStore
     val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
     val gestureSeek = remember(settingsRev) { store.gestureSeek }
     val longPressSpeed = remember(settingsRev) { store.longPressSpeed }
+    val speed = remember(settingsRev) { store.holdSpeed }
+    val preview = remember(settingsRev) { store.seekPreview }
+    val autoPip = remember(settingsRev) { store.autoPip }
+    val upscale = remember(settingsRev) { store.superResolution }
     val textColor = MaterialTheme.colorScheme.onSurface
-    SegmentedGroup {
+    SegmentedGroup(title = stringResource(R.string.video_settings)) {
         item(key = "gestureSeek") {
             SwitchRow(
                 title = R.string.bangumi_settings_gesture_seek,
                 desc = R.string.bangumi_settings_gesture_seek_desc,
                 checked = gestureSeek,
                 textColor = textColor,
-                icon = Icons.Outlined.Keyboard,
+                icon = Icons.Rounded.Swipe,
             ) { store.gestureSeek = it }
         }
         item(key = "longPress") {
@@ -282,8 +292,38 @@ private fun ControlSettings() {
                 desc = R.string.bangumi_settings_long_press_speed_desc,
                 checked = longPressSpeed,
                 textColor = textColor,
-                icon = Icons.Outlined.Keyboard,
+                icon = Icons.Rounded.Speed,
             ) { store.longPressSpeed = it }
+        }
+        if (longPressSpeed) {
+            item(key = "holdSpeed") {
+                SettingBlockItem(title = stringResource(R.string.video_hold_speed)) {
+                    val rates = listOf(1.5f, 2f, 2.5f, 3f)
+                    ChoiceStrip(
+                        labels = rates.map(::videoSpeedLabel),
+                        selectedIndex = rates.indexOf(speed),
+                        onSelect = { store.holdSpeed = rates[it] },
+                    )
+                }
+            }
+        }
+        item(key = "preview") {
+            SwitchRow(
+                R.string.video_preview, R.string.video_preview_desc, preview,
+                textColor, Icons.Rounded.Preview,
+            ) { store.seekPreview = it }
+        }
+        item(key = "autoPip") {
+            SwitchRow(
+                R.string.video_auto_pip, R.string.video_auto_pip_desc, autoPip,
+                textColor, Icons.Rounded.PictureInPictureAlt,
+            ) { store.autoPip = it }
+        }
+        item(key = "upscale") {
+            SwitchRow(
+                R.string.video_upscale, R.string.video_upscale_desc, upscale,
+                textColor, Icons.Rounded.HighQuality,
+            ) { store.superResolution = it }
         }
     }
 }

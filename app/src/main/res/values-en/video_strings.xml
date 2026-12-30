@@ -1,0 +1,14 @@
+<resources>
+    <string name="video_settings">Video playback · Anime and Bilibili</string>
+    <string name="video_hold_speed">Playback speed while holding</string>
+    <string name="video_preview">Seek previews</string>
+    <string name="video_preview_desc">Show nearby frames while seeking. May use extra data.</string>
+    <string name="video_auto_pip">Automatic picture-in-picture</string>
+    <string name="video_auto_pip_desc">Open a floating window when going home during playback</string>
+    <string name="video_upscale">Video upscaling</string>
+    <string name="video_upscale_desc">GPU edge enhancement up to 2× for low-resolution video. Applies on next load and uses more power.</string>
+    <string name="video_pip_failed">Cannot enter picture-in-picture. Check system permissions.</string>
+    <string name="video_upscale_failed">Upscaling unavailable. Playing at original resolution.</string>
+    <string name="video_back">Back 10 seconds</string>
+    <string name="video_forward">Forward 10 seconds</string>
+</resources>

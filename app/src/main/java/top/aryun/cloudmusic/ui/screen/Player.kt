@@ -23,6 +23,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import top.aryun.cloudmusic.util.PictureInPictureState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -384,7 +385,8 @@ fun PlayerScreen(
 
     // 平板 / 横屏（宽度 ≥ 600dp）：主区分成左右两栏，右边歌词常驻
     // 宽度取真实窗口测量：与 App.kt 的侧边导航判定同源，避免一处刷新一处冻结的错位
-    val wide = rememberWindowWidthDp() >= WIDE_MIN_WIDTH_DP
+    val videoPip = PictureInPictureState.isInPip && pagerState.currentPage == 2
+    val wide = rememberWindowWidthDp() >= WIDE_MIN_WIDTH_DP && !videoPip
     val lyricPaneVisible = wide || pagerState.currentPage == 1
 
     // 歌词区实际高度（px）。滚动偏移与上下留白都按它算，不能再写死像素：
@@ -579,10 +581,9 @@ fun PlayerScreen(
         Column(
             contentModifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+                .then(if (videoPip) Modifier else Modifier.statusBarsPadding().navigationBarsPadding()),
         ) {
-            Row(
+            if (!videoPip) Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -669,7 +670,7 @@ fun PlayerScreen(
 
             // 一起听房间状态条（在房间中才显示，点击进入房间页）
             val ltSession by AppGraph.listenTogether.sessionState.collectAsStateWithLifecycle()
-            if (!ltSession.roomId.isNullOrBlank()) {
+            if (!videoPip && !ltSession.roomId.isNullOrBlank()) {
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = MaterialTheme.colorScheme.primaryContainer,
@@ -824,7 +825,7 @@ fun PlayerScreen(
                 }
             }
         }
-        if (floatingLyric) {
+        if (!videoPip && floatingLyric) {
             FloatingLyricOverlay(
                 songName = song.name,
                 current = lyrics.getOrNull(activeIndex)?.text.orEmpty(),

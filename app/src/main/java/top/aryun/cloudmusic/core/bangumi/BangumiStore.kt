@@ -165,6 +165,22 @@ class BangumiStore(context: Context) {
         get() = prefs.getBoolean("long_press_speed", true)
         set(value) = setting { putBoolean("long_press_speed", value) }
 
+    var holdSpeed: Float
+        get() = prefs.getFloat("video_hold_speed", 2f).coerceIn(1.5f, 3f)
+        set(value) = setting { putFloat("video_hold_speed", value.coerceIn(1.5f, 3f)) }
+
+    var seekPreview: Boolean
+        get() = prefs.getBoolean("video_seek_preview", true)
+        set(value) = setting { putBoolean("video_seek_preview", value) }
+
+    var autoPip: Boolean
+        get() = prefs.getBoolean("video_auto_pip", false)
+        set(value) = setting { putBoolean("video_auto_pip", value) }
+
+    var superResolution: Boolean
+        get() = prefs.getBoolean("video_super_resolution", false)
+        set(value) = setting { putBoolean("video_super_resolution", value) }
+
     var wifiOnlyDownload: Boolean
         get() = prefs.getBoolean("wifi_only_download", false)
         set(value) = setting { putBoolean("wifi_only_download", value) }

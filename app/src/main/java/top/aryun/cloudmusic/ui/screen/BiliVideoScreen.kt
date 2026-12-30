@@ -1,6 +1,5 @@
 package top.aryun.cloudmusic.ui.screen
 
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -42,7 +40,6 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import androidx.media3.ui.PlayerView
 import androidx.navigation.NavController
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
@@ -55,6 +52,7 @@ import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.BiliQuadButton
 import top.aryun.cloudmusic.ui.components.InlineLoader
+import top.aryun.cloudmusic.util.PictureInPictureState
 
 /**
  * 应用内观看 B 站投稿：取直链后用 ExoPlayer 播放（DASH 画面轨 + 声音轨合并成一路）。
@@ -105,18 +103,29 @@ internal fun BiliVideoContent(
     var error by remember { mutableStateOf<String?>(null) }
     var retryTick by remember { mutableStateOf(0) }
     // DASH 的 AV1/HEVC 轨在部分手机硬解失败时，回退到 durl 渐进 MP4（音画一体）。
-    var progressive by remember { mutableStateOf(false) }
+    var progressive by remember(bvid, cid) { mutableStateOf(false) }
+    var fallback by remember(bvid, cid, retryTick) { mutableStateOf<VideoResume?>(null) }
+    var preview by remember(streams) { mutableStateOf<PreviewSource?>(null) }
+    var controlsVisible by remember(streams, active) { mutableStateOf(true) }
+    val inPip = PictureInPictureState.isInPip
     var mvInfo by remember { mutableStateOf<top.aryun.cloudmusic.core.net.BiliVideoInfo?>(null) }
     var savedMv by remember { mutableStateOf(MvFavorites.isFavorite(AppGraph.store, bvid)) }
 
     // 进出这个页面各建各的播放器，退出即释放
-    val player = remember {
-        ExoPlayer.Builder(context).build()
+    val upscale = remember(bvid, cid, retryTick) { AppGraph.bangumiStore.superResolution } && fallback == null
+    val player = remember(bvid, cid, upscale) {
+        ExoPlayer.Builder(context).build().apply {
+            if (upscale) setVideoEffects(listOf(VideoUpscale))
+        }
     }
-    DisposableEffect(Unit) { onDispose { player.release() } }
+    DisposableEffect(player) { onDispose { player.release() } }
     DisposableEffect(player, progressive) {
         val listener = object : Player.Listener {
             override fun onPlayerError(playbackError: PlaybackException) {
+                if (upscale) player.recoverUpscale(context, playbackError)?.let {
+                    fallback = it
+                    return
+                }
                 if (!progressive) {
                     // 第一次失败先自动换渐进流；仍失败才把错误显示给用户。
                     progressive = true
@@ -159,18 +168,15 @@ internal fun BiliVideoContent(
     }
 
     // 直链到手后组装音画两路并开播；数据源带上 B 站 CDN 要求的 Referer / UA，否则 403
-    LaunchedEffect(streams, active) {
+    LaunchedEffect(streams, active, player) {
         if (!active) return@LaunchedEffect
         val s = streams ?: return@LaunchedEffect
         val factory = DefaultHttpDataSource.Factory()
             .setDefaultRequestProperties(PlaybackService.BILI_REQUEST_HEADERS)
-        val video = ProgressiveMediaSource.Factory(factory)
-            .createMediaSource(
-                MediaItem.Builder()
-                    .setUri(s.videoUrl)
-                    .setMimeType(s.videoMime.ifBlank { "video/mp4" })
-                    .build(),
-            )
+        val item = MediaItem.Builder().setUri(s.videoUrl)
+            .setMimeType(s.videoMime.ifBlank { "video/mp4" }).build()
+        preview = PreviewSource(item, factory)
+        val video = ProgressiveMediaSource.Factory(factory).createMediaSource(item)
         val mediaSource = if (s.audioUrl.isBlank()) {
             // durl 兜底的整条 MP4 自带音轨
             video
@@ -183,9 +189,9 @@ internal fun BiliVideoContent(
                     ),
             )
         }
-        player.setMediaSource(mediaSource)
+        player.setMediaSource(mediaSource, fallback?.position ?: 0L)
         player.prepare()
-        player.playWhenReady = true
+        player.playWhenReady = fallback?.playing ?: true
     }
 
     fun toggleMvFavorite() {
@@ -226,23 +232,17 @@ internal fun BiliVideoContent(
                 TextButton(onClick = { retryTick++ }) { Text(stringResource(R.string.bili_retry)) }
             }
 
-            else -> AndroidView(
-                factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        layoutParams = ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                        )
-                        useController = true
-                    }
-                },
-                update = { view -> view.player = player },
-                modifier = Modifier.fillMaxSize(),
+            active -> VideoPlayer(
+                player = player,
+                preview = preview,
+                embedded = !showTopBar,
+                applyInsets = showTopBar,
+                onVisibilityChange = { controlsVisible = it },
             )
         }
 
         // 顶部：返回 + 投稿标题，盖在画面上
-        if (showTopBar) {
+        if (showTopBar && !inPip && controlsVisible) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -294,7 +294,7 @@ internal fun BiliVideoContent(
                 )
             }
         }
-        if (!showTopBar) {
+        if (!showTopBar && !inPip && controlsVisible) {
             IconButton(
                 onClick = { toggleMvFavorite() },
                 modifier = Modifier

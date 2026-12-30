@@ -635,7 +635,7 @@ fun App() {
     // 宽屏内容列的可用宽度（扣掉侧边导航栏），据此算左右留白；
     // 手机上 maxWidth < 640 → 留白恒为 0，布局与原先完全一致。
     // 全屏页（B 站投稿播放 / 直播间）不吃这套限宽，否则平板上画面两侧会露出底色。
-    val fullScreen = route == Routes.BILI_VIDEO || route == Routes.LIVE_ROOM
+    val fullScreen = route == Routes.BILI_VIDEO || route == Routes.LIVE_ROOM || route == Routes.ANIME_PLAY
     val contentWidthDp = screenWidthDp - if (railVisible) RAIL_WIDTH_DP else 0
     val sidePadDp = if (fullScreen) {
         0

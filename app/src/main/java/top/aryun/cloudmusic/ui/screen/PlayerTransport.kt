@@ -143,7 +143,7 @@ private fun SeekRow(state: PlayState, ink: Color) {
             style = MaterialTheme.typography.labelLarge,
             color = ink,
         )
-        Slider(
+        ExpressiveSeekSlider(
             value = fraction,
             onValueChange = { seeking = it },
             onValueChangeFinished = {
@@ -152,28 +152,49 @@ private fun SeekRow(state: PlayState, ink: Color) {
             },
             enabled = duration > 0L,
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { contentDescription = label },
-            thumb = {
-                Box(Modifier.width(4.dp).height(22.dp).background(ink, CircleShape))
-            },
-            track = { slider ->
-                BoxWithConstraints(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
-                    val inset = 6.dp / maxWidth.coerceAtLeast(12.dp)
-                    LinearWavyProgressIndicator(
-                        progress = { (slider.value - inset).coerceAtLeast(0f) },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = ink,
-                        trackColor = ink.copy(alpha = 0.24f),
-                        gapSize = 12.dp,
-                        stopSize = 0.dp,
-                        amplitude = { 0.8f },
-                        wavelength = 38.dp,
-                        waveSpeed = if (state.playing && seeking == null) 28.dp else 0.dp,
-                    )
-                }
-            },
+            ink = ink,
+            waving = state.playing && seeking == null,
         )
         Text(formatDuration(duration), style = MaterialTheme.typography.labelLarge, color = ink)
     }
+}
+
+@Composable
+internal fun ExpressiveSeekSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier,
+    ink: Color,
+    waving: Boolean,
+) {
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
+        enabled = enabled,
+        modifier = modifier,
+        thumb = {
+            Box(Modifier.width(4.dp).height(22.dp).background(ink, CircleShape))
+        },
+        track = { slider ->
+            BoxWithConstraints(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
+                val inset = 6.dp / maxWidth.coerceAtLeast(12.dp)
+                LinearWavyProgressIndicator(
+                    progress = { (slider.value - inset).coerceAtLeast(0f) },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = ink,
+                    trackColor = ink.copy(alpha = 0.24f),
+                    gapSize = 12.dp,
+                    stopSize = 0.dp,
+                    amplitude = { 0.8f },
+                    wavelength = 38.dp,
+                    waveSpeed = if (waving) 28.dp else 0.dp,
+                )
+            }
+        },
+    )
 }
 
 private class ButtonPress {

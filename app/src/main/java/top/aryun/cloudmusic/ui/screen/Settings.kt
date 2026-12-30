@@ -1288,6 +1288,8 @@ private fun PlaybackSection() {
         }
     }
 
+    VideoControlSettings()
+
     // 长时长确认：超长音频（电台、直播回放、长视频）点开前先弹「确定播放 → 算题」
     SegmentedGroup(title = stringResource(R.string.set_pb_longwarn_title)) {
         item(key = "longWarn") {

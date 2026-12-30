@@ -1,0 +1,14 @@
+<resources>
+    <string name="video_settings">视频播放 · 番剧与 B 站</string>
+    <string name="video_hold_speed">长按时的播放速度</string>
+    <string name="video_preview">拖动预览</string>
+    <string name="video_preview_desc">拖动时显示附近的画面，可能额外消耗流量</string>
+    <string name="video_auto_pip">自动画中画</string>
+    <string name="video_auto_pip_desc">播放中回到桌面时自动进入小窗</string>
+    <string name="video_upscale">视频超分</string>
+    <string name="video_upscale_desc">通过 GPU 增强低分辨率视频的边缘，最高 2 倍。下次加载生效，耗电会增加</string>
+    <string name="video_pip_failed">无法进入画中画，请检查系统权限</string>
+    <string name="video_upscale_failed">超分不可用，已切换至原画播放</string>
+    <string name="video_back">后退 10 秒</string>
+    <string name="video_forward">前进 10 秒</string>
+</resources>
