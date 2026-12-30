@@ -1,5 +1,5 @@
 <resources>
-    <string name="video_settings">视频播放 · 番剧与 B 站</string>
+    <string name="video_settings">视频播放</string>
     <string name="video_hold_speed">长按时的播放速度</string>
     <string name="video_preview">拖动预览</string>
     <string name="video_preview_desc">拖动时显示附近的画面，可能额外消耗流量</string>

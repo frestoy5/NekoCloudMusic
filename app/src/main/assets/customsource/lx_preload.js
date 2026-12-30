@@ -80,6 +80,7 @@
       if (!inited) throw new Error('Script did not initialize');
       return JSON.stringify(capabilities);
     },
+    isInited() { return inited; },
     request(key, info) {
       Promise.resolve().then(() => handler.call(lx, info)).then(
         value => results.set(key, {value}),

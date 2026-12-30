@@ -1,4 +1,4 @@
-Custom source runtime for YuefanBox
+Custom source runtime for NekoMusicA
 ===================================
 
 The LX Music and MusicFree compatibility runtime in this application is
@@ -14,8 +14,8 @@ contributors. The adapted files are:
 - app/src/main/java/top/aryun/cloudmusic/core/customsource/LxHttpTransport.kt
 - app/src/main/java/top/aryun/cloudmusic/core/customsource/LxCrypto.kt
 
-Changes: the host bindings and storage were adapted to YuefanBox's
-architecture, and playback resolution is wired into YuefanBox's existing
+Changes: the host bindings and storage were adapted to NekoMusicA's
+architecture, and playback resolution is wired into NekoMusicA's existing
 resolver. The LX and MusicFree protocols remain the work of their respective
 upstream projects. See the Apache License 2.0 in this directory and the
 bundled module notices in musicfree-modules-THIRD_PARTY_NOTICES.txt.

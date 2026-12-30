@@ -4,7 +4,7 @@
     <!-- Bottom / side navigation tabs -->
     <string name="app_tab_home">Home</string>
     <string name="app_tab_search">Search</string>
-    <string name="app_tab_library">History</string>
+    <string name="app_tab_library">Library</string>
     <string name="app_tab_settings">Settings</string>
 
     <!-- Listen-together invite dialog -->
@@ -31,7 +31,7 @@
     <string name="app_durmath_cancel">Do not play</string>
     <string name="app_tab_dynamics">Feed</string>
     <string name="app_open_drawer">Open navigation menu</string>
-    <string name="app_search_hint">Search music &amp; anime</string>
+    <string name="app_search_hint">Search music</string>
     <string name="history_star">Star</string>
     <string name="history_unstar">Unstar</string>
     <string name="history_share">Share song details</string>

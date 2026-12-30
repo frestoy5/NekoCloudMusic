@@ -265,12 +265,12 @@ private fun WelcomeHeader(
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "YueFanBox",
+                    stringResource(R.string.app_name),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    "v${BuildConfig.VERSION_NAME}",
+                    BuildConfig.VERSION_NAME,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -486,7 +486,7 @@ private fun WelcomeIconStep() {
 
     val bitmaps by produceState<Map<AppIconPreset, ImageBitmap>>(initialValue = emptyMap()) {
         value = withContext(Dispatchers.IO) {
-            AppIconPreset.entries.mapNotNull { preset ->
+            AppIconPreset.entries.filterNot { it.hiddenFromPicker }.mapNotNull { preset ->
                 val res = if (preset.launcherIconRes != 0) preset.launcherIconRes else R.mipmap.ic_launcher
                 runCatching {
                     context.getDrawable(res)?.let { preset to drawableToBitmap(it, APP_ICON_SIZE).asImageBitmap() }
@@ -561,7 +561,7 @@ private fun WelcomeIconStep() {
                     },
                 )
             }
-            items(AppIconPreset.entries, key = { it.id }) { preset ->
+            items(AppIconPreset.entries.filterNot { it.hiddenFromPicker }, key = { it.id }) { preset ->
                 IconOptionCard(
                     selected = !customSelected && preset == appIcon,
                     label = stringResource(preset.labelRes),

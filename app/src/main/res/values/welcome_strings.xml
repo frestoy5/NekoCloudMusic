@@ -3,7 +3,7 @@
     <string name="welcome_skip">跳过</string>
     <string name="welcome_next">下一步</string>
     <string name="welcome_start">开始使用</string>
-    <string name="welcome_page1_title">欢迎使用 YueFanBox</string>
+    <string name="welcome_page1_title">欢迎使用 NekoMusicA</string>
     <string name="welcome_page1_desc">听见，就是道理。\n一个应用，听遍你喜欢的音乐。</string>
     <string name="welcome_page2_title">多源音乐，一处畅听</string>
     <string name="welcome_page2_desc">登录常用账号，跨源搜索、播放和收藏，还能一起听。</string>
@@ -20,7 +20,7 @@
     <string name="welcome_step_icon_title">更换软件图标</string>
     <string name="welcome_step_icon_desc">选择内置图标，或从相册选择图片作为独立桌面快捷方式。</string>
     <string name="welcome_step_start_title">准备就绪</string>
-    <string name="welcome_step_start_desc">设置已完成，点击「开始使用」进入 YueFanBox。</string>
+    <string name="welcome_step_start_desc">设置已完成，点击「开始使用」进入 NekoMusicA。</string>
     <string name="welcome_preview_badge">欢迎流程预览</string>
     <string name="welcome_close">关闭</string>
     <string name="welcome_preview_agreement_note">预览模式：同意按钮只用于展示，首次启动时才会保存同意状态。</string>

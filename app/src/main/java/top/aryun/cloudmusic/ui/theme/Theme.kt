@@ -76,13 +76,8 @@ object AppTheme {
     var fontScale: Float by mutableStateOf(AppGraph.store.fontScale)
         private set
 
-    var miuix by mutableStateOf(AppGraph.store.useMiuix)
-        private set
-
-    fun applyMiuix(value: Boolean) {
-        miuix = value
-        AppGraph.store.useMiuix = value
-    }
+    /** Miuix 风格已彻底移除；保留只读字段避免旧分支误用。 */
+    val miuix: Boolean get() = false
 
     fun applyMode(value: String) {
         mode = value

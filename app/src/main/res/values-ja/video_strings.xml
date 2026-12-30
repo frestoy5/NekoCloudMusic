@@ -1,5 +1,5 @@
 <resources>
-    <string name="video_settings">動画再生・アニメと Bilibili</string>
+    <string name="video_settings">動画再生</string>
     <string name="video_hold_speed">長押し中の再生速度</string>
     <string name="video_preview">シークプレビュー</string>
     <string name="video_preview_desc">シーク中に付近の映像を表示します。通信量が増える場合があります。</string>

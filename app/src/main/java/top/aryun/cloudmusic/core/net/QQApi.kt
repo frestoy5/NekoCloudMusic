@@ -196,6 +196,9 @@ object QQApi {
             source = Source.QQ,
             playId = mid,
             playSubId = mediaMid(song),
+            sourceSongId = song.optString("songid").ifBlank {
+                song.optString("songId").ifBlank { mid }
+            },
         )
     }
 

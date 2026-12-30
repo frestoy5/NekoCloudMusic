@@ -167,11 +167,11 @@ object UpdateChecker {
             if (location.isBlank()) return null
             val tag = location.trimEnd('/').substringAfterLast('/')
             if (tag.isBlank()) return null
-            val apkName = "YuefanBox-$tag-release.apk"
+            val apkName = "NekoMusicA-$tag-release.apk"
             val apkUrl = "https://github.com/$OWNER/$REPO/releases/download/$tag/$apkName"
             return UpdateRelease(
                 tagName = tag,
-                version = tag.removePrefix("v").removePrefix("V"),
+                version = versionFromTag(tag),
                 name = tag,
                 body = "",
                 htmlUrl = "https://github.com/$OWNER/$REPO/releases/tag/$tag",
@@ -196,7 +196,8 @@ object UpdateChecker {
                 val name = item.optString("name")
                 if (!name.endsWith(".apk", ignoreCase = true)) continue
                 fallback = fallback ?: item
-                if (name.contains("yuefanbox", ignoreCase = true) ||
+                if (name.contains("nekomusica", ignoreCase = true) ||
+                    name.contains("yuefanbox", ignoreCase = true) ||
                     name.contains("cloudmusic", ignoreCase = true)
                 ) {
                     apk = item
@@ -216,7 +217,7 @@ object UpdateChecker {
             .takeIf { it.length == 64 }
         return UpdateRelease(
             tagName = tagName,
-            version = tagName.removePrefix("v").removePrefix("V"),
+            version = versionFromTag(tagName),
             name = json.optString("name").ifBlank { tagName },
             body = json.optString("body"),
             htmlUrl = json.optString("html_url"),
@@ -228,7 +229,7 @@ object UpdateChecker {
         )
     }
 
-    private fun userAgent() = "YuefanBox/${BuildConfig.VERSION_NAME}"
+    private fun userAgent() = "NekoMusicA/${BuildConfig.VERSION_NAME}"
 
     /** 解析版本号并比较，忽略 -beta 之类的后缀。 */
     fun isNewer(remote: String, local: String): Boolean {
@@ -242,8 +243,11 @@ object UpdateChecker {
         return false
     }
 
+    private fun versionFromTag(tag: String): String =
+        tag.trim().removePrefix("v").removePrefix("V").removePrefix("A").removePrefix("a")
+
     private fun parseVersion(text: String): List<Int>? {
-        val cleaned = text.trim().removePrefix("v").removePrefix("V")
+        val cleaned = versionFromTag(text)
         val head = cleaned.substringBefore('-').substringBefore('+')
         val parts = head.split('.').mapNotNull { it.toIntOrNull() }
         return parts.takeIf { it.isNotEmpty() }
@@ -264,9 +268,9 @@ object UpdateChecker {
         }.distinct()
         if (urls.isEmpty()) throw IOException("release has no apk asset")
 
-        val safeName = (release.apkName ?: "YuefanBox-${release.version}.apk")
+        val safeName = (release.apkName ?: "NekoMusicA-${release.version}.apk")
             .substringAfterLast('/')
-            .ifBlank { "YuefanBox-${release.version}.apk" }
+            .ifBlank { "NekoMusicA-${release.version}.apk" }
         val dir = File(context.filesDir, "updates").apply { mkdirs() }
         val file = File(dir, safeName)
         val part = File(dir, "$safeName.part")

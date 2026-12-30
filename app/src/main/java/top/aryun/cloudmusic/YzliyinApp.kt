@@ -9,7 +9,6 @@ import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import okhttp3.OkHttpClient
 import top.aryun.cloudmusic.core.AppGraph
-import top.aryun.cloudmusic.core.anime.AnimeDownloadManager
 import top.aryun.cloudmusic.core.net.KugouVipManager
 import top.aryun.cloudmusic.core.net.NetworkSettings
 import top.aryun.cloudmusic.core.net.NetworkStatus
@@ -46,7 +45,6 @@ class YzliyinApp : Application() {
         NetworkSettings.init(this)
         installImageLoader()
         AppGraph.init(this)
-        AnimeDownloadManager.init(this)
         PlayerController.init(this)
         ExternalFloatingLyrics.init(this)
         AudioCache.init(this)

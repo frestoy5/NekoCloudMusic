@@ -118,6 +118,26 @@ class CustomSourceRuntimeTest {
     }
 
     @Test
+    fun lxInitializationSurvivesBackgroundUpdateFailure() = runBlocking {
+        val code = """
+            lx.on(lx.EVENT_NAMES.request, ({source, action}) => 'https://example.com/' + source + '.mp3');
+            lx.send(lx.EVENT_NAMES.inited, {sources: {
+              wy: {type: 'music', actions: ['musicUrl'], qualitys: ['128k']}
+            }});
+            // Many community scripts start an update check after sending inited.
+            // Its network failure must not turn a successfully initialized source into
+            // an import failure.
+            lx.request('http://127.0.0.1:1/background-update', {}, () => {});
+        """.trimIndent()
+        val runtime = LxRuntime(lxPreload)
+        val url = runtime.use(LxScriptInfo("background-test", "Background test"), code) {
+            assertTrue(sources.containsKey("wy"))
+            musicUrl("wy", buildJsonObject { put("songmid", "1") }, "128k")
+        }
+        assertEquals("https://example.com/wy.mp3", url)
+    }
+
+    @Test
     fun musicFreeAxiosUsesNativeHttpBridge() = runBlocking {
         val server = MockWebServer()
         server.enqueue(

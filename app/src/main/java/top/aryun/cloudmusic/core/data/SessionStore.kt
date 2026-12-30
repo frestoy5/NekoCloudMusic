@@ -588,10 +588,6 @@ class SessionStore(context: Context) {
     }
 
     // ---------- 外观 ----------
-    var useMiuix: Boolean
-        get() = prefs.getBoolean(KEY_MIUIX, false)
-        set(value) = prefs.edit { putBoolean(KEY_MIUIX, value) }
-
     /** 外观模式：system（跟随系统深色）/ light（白天）/ dark（黑夜）。 */
     var themeMode: String
         get() = prefs.getString(KEY_THEME_MODE, "system") ?: "system"
@@ -1325,7 +1321,6 @@ class SessionStore(context: Context) {
         /** 本地音频索引保留条数（远超缓存容量能容纳的量，只是兜底）。 */
         private const val DOWNLOAD_LIMIT = 500
 
-        private const val KEY_MIUIX = "use_miuix"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_SCREEN_ORIENTATION = "screen_orientation"
         private const val KEY_LIVE_DANMAKU_ENABLED = "live_danmaku_enabled"

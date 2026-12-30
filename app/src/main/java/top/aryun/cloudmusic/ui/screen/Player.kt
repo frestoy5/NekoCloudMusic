@@ -2705,25 +2705,6 @@ internal fun openBilibiliVideo(context: Context, bvid: String) {
     Toast.makeText(context, context.getString(R.string.pl_no_bili_app), Toast.LENGTH_SHORT).show()
 }
 
-/**
- * 在 B 站 App / 浏览器里打开某个直播间。
- * 与 [openBilibiliVideo] 同一套兜底：先试 `bilibili://live/<房间号>`，再退回网页链接。
- */
-internal fun openBilibiliLive(context: Context, roomId: Long) {
-    val urls = listOf(
-        "bilibili://live/$roomId",
-        "https://live.bilibili.com/$roomId",
-    )
-    for (url in urls) {
-        val launched = runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        }.isSuccess
-        if (launched) return
-    }
-    Toast.makeText(context, context.getString(R.string.pl_no_bili_app), Toast.LENGTH_SHORT).show()
-}
 
 /**
  * 在 B 站 App / 浏览器里打开某位 UP 主的主页。

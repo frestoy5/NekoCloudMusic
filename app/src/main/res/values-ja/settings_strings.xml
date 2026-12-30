@@ -70,7 +70,7 @@
 
     <!-- Hook：Xposed -->
     <string name="set_hook_xposed_title">Xposed</string>
-    <string name="set_hook_xposed_desc">インストール後、LSPosed のモジュール一覧で「YuefanBox」を有効化し、システム設定をスコープに追加すると、設定を開き直したときに入口が表示されます</string>
+    <string name="set_hook_xposed_desc">インストール後、LSPosed のモジュール一覧で「NekoMusicA」を有効化し、システム設定をスコープに追加すると、設定を開き直したときに入口が表示されます</string>
     <string name="set_hook_recommended_app">推奨アプリ：%1$s</string>
 
     <!-- 设置节：关于 -->
@@ -93,7 +93,6 @@
     <string name="set_player_cover_animation_desc">曲を切り替えるときにカバーを縦方向に反転してクロスフェードします</string>
     <string name="set_player_backdrop_blur">再生画面の背景ぼかし</string>
     <string name="set_player_backdrop_blur_desc">オフにすると背景カバーがはっきりし、文字のコントラストが上がります</string>
-    <string name="set_ui_style">UI スタイル</string>
     <string name="set_appearance_title">外観モード</string>
     <string name="set_appearance_desc">ライト / ダークをいつでも切り替え、端末のダークモードに従うこともできます</string>
 
@@ -246,20 +245,24 @@
     <!-- 关于 -->
     <string name="set_about_app">アプリ</string>
     <string name="set_about_package">パッケージ名</string>
-    <string name="set_about_sources_label">データソース</string>
-    <string name="set_about_sources">NetEase Music · Kugou Music · bilibili · QQ ミュージック · 酷我ミュージック · YouTube</string>
     <string name="set_about_stack">技術スタック</string>
-    <string name="set_about_license">オープンソースライセンス</string>
-    <string name="set_about_license_value">参考プロジェクト NeriPlayer（GPLv3）に基づき、元の著作権表示を保持しています</string>
 
     <!-- 情報：公式サイトのリンクと更新内容（入るたびに表示） -->
-    <string name="set_about_site">YuefanBox ウェブサイト</string>
+    <string name="set_about_site">NekoMusicA ウェブサイト</string>
     <string name="set_changelog_title">このバージョンの更新内容</string>
     <string name="set_changelog_version">バージョン %1$s</string>
     <string name="set_changelog_ok">わかりました</string>
-    <string name="set_changelog_body">1. プレーヤー画面に旧版 / 新版の切り替えを追加：旧版はタップで曲送り、新版はタップで 30 秒送り/戻し・長押しで曲送り。旧版をデフォルトのフォールバックとして維持
-2. メインブランチのプレーヤー下部 Dock、ドラッグ可能なプレーヤーパネル、新しい再生コントロールを同期
-3. 3.5.6 のカスタム音源、利用規約、アニメ再生/解析、ルール管理、設定サブページのアニメーションをすべて維持</string>
+    <string name="set_changelog_body">1. アプリ名を NekoMusicA に変更し、バージョンを A3.6.0 に更新。今後のタグと APK 名は A で始まります
+2. 底バーを ホーム / 検索 / ライブラリ / 設定 に再配置し、履歴をライブラリに変更。ホーム左上のドロワーを削除し、右上を更新に変更
+3. アニメ、番組表、フィード、ライブ配信、追いかけ、アニメのダウンロードと関連設定を削除
+4. ライブラリ内の咪咕ミュージックと、設定 → アカウントの咪咕ログインを削除
+5. 設定内に検索を追加し、音質・テーマ・アイコン・カスタム音源などをすばやく検索可能に
+6. アプリ情報からデータソース、プラットフォーム一覧、オープンソースライセンスのカードを削除。ライセンス全文は保持し、規約の下にブラウザ入口を追加
+7. ウェルカム画面と利用規約画面で再生カードを自動的に非表示にし、規約を「NekoMusicA へようこそ」+ 番号付き条項に変更
+8. 設定 → テーマから Miuix スタイルと桜・黒金・黒膠・カセットのアイコンを削除
+9. ホームのおすすめ曲とプレイリストを増やし、スクロールしやすく改善
+10. カスタム音源の互換性を修正：バックグラウンド更新チェックの失敗で初期化が失敗しないようにし、LX の songId・strMediaMid・albumMid・types・_types などを補完
+11. ライブラリのタブ切替、設定サブページ、アプリ情報カード、ページ遷移のアニメーションを追加・改善</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">リンクを開けるアプリが見つかりません</string>
@@ -347,7 +350,7 @@
     <string name="ext_float_mode_island">サイドアイランド</string>
     <string name="ext_float_island_guide">サイドアイランド：画面端に縦書きで表示。長押しドラッグで上下に移動、反対側へドラッグで左右を切替</string>
     <string name="ext_float_hide_in_app">アプリ内では非表示</string>
-    <string name="ext_float_hide_in_app_desc">YuefanBox を開いている間は外部フローティング歌詞を隠す</string>
+    <string name="ext_float_hide_in_app_desc">NekoMusicA を開いている間は外部フローティング歌詞を隠す</string>
     <string name="ext_float_long_press_drag">長押しでドラッグ</string>
     <string name="ext_float_long_press_drag_desc">フローティング表示を長押しして移動。オフにするとタッチを受け付けません</string>
     <string name="ext_float_click_through">タッチ透過</string>
@@ -459,4 +462,11 @@
     <string name="custom_sources_config_title">音源を設定</string>
     <string name="custom_sources_config_desc">この値はこの音源スクリプトにのみ渡され、ログインや独自サーバーなどの設定に使われます。</string>
     <string name="custom_sources_config_saved">保存しました</string>
+
+    <string name="set_search_hint">設定を検索</string>
+    <string name="set_search_empty">該当する設定が見つかりません</string>
+    <string name="set_about_group_info">アプリ情報</string>
+    <string name="set_about_group_update">更新</string>
+    <string name="set_about_browser_desc">アプリ内ブラウザを開く</string>
+    <string name="set_about_group_help">ヘルプと規約</string>
 </resources>

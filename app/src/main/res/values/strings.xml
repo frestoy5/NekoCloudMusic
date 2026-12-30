@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">YuefanBox</string>
+    <string name="app_name">NekoMusicA</string>
     <string name="tagline">听见，就是道理</string>
 
     <string name="nav_home">首页</string>
@@ -65,7 +65,7 @@
     <string name="app_icon_note">更换后桌面、最近任务等位置会使用新图标。如果桌面上的图标消失，从应用列表重新拖出即可。</string>
     <string name="app_icon_apply_failed">更换应用图标失败，请查看系统是否限制了应用组件</string>
     <string name="app_icon_classic">经典</string>
-    <string name="app_icon_classic_desc">YuefanBox 默认图标</string>
+    <string name="app_icon_classic_desc">NekoMusicA 默认图标</string>
     <string name="app_icon_sakura">樱</string>
     <string name="app_icon_sakura_desc">樱粉底色上的音理标记</string>
     <string name="app_icon_minimal">极简</string>

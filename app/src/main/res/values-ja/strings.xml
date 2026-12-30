@@ -3,7 +3,7 @@
   日本語。values/ は中国語（デフォルト）なので、ここに無いキーは中国語にフォールバックする。
 -->
 <resources>
-    <string name="app_name">YuefanBox</string>
+    <string name="app_name">NekoMusicA</string>
     <string name="tagline">聴けば、それが理</string>
 
     <string name="nav_home">ホーム</string>
@@ -68,7 +68,7 @@
     <string name="app_icon_note">変更後はホーム画面や最近使ったアプリで新しいアイコンになります。ホーム画面から消えた場合はアプリ一覧から追加し直してください。</string>
     <string name="app_icon_apply_failed">アプリアイコンを変更できませんでした。システムがコンポーネントを制限していないか確認してください</string>
     <string name="app_icon_classic">クラシック</string>
-    <string name="app_icon_classic_desc">YuefanBox の標準アイコン</string>
+    <string name="app_icon_classic_desc">NekoMusicA の標準アイコン</string>
     <string name="app_icon_sakura">さくら</string>
     <string name="app_icon_sakura_desc">桜色に音理のマーク</string>
     <string name="app_icon_minimal">ミニマル</string>

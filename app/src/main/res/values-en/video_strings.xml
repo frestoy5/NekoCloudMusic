@@ -1,5 +1,5 @@
 <resources>
-    <string name="video_settings">Video playback · Anime and Bilibili</string>
+    <string name="video_settings">Video playback</string>
     <string name="video_hold_speed">Playback speed while holding</string>
     <string name="video_preview">Seek previews</string>
     <string name="video_preview_desc">Show nearby frames while seeking. May use extra data.</string>

@@ -205,7 +205,7 @@ class CustomSourceManager(context: Context) {
         if (enabled.isEmpty()) return null
         for (source in enabled) {
             val url = try {
-                withTimeoutOrNull(9_000) {
+                withTimeoutOrNull(20_000) {
                     if (source.isLx) resolveLx(source, song, quality) else resolveMusicFree(source, song, quality)
                 }
             } catch (e: Exception) {
@@ -230,8 +230,9 @@ class CustomSourceManager(context: Context) {
         }
         val capability = source.sources[lxSource] ?: return null
         if ("musicUrl" !in capability.actions) return null
-        val musicInfo = lxMusicInfo(song, lxSource)
+        val musicInfo = lxMusicInfo(song, lxSource, capability.qualitys)
         val qualities = lxQualities(quality).filter { it in capability.qualitys }
+            .ifEmpty { capability.qualitys }
         if (qualities.isEmpty()) return null
         val script = LxScriptInfo(
             id = source.id,
@@ -333,36 +334,70 @@ class CustomSourceManager(context: Context) {
     private fun normalize(value: String): String =
         value.lowercase(Locale.ROOT).replace(Regex("[\\s\\p{Punct}，。！？、：；（）【】《》]+"), "")
 
-    private fun lxMusicInfo(song: Song, lxSource: String): JsonObject = buildJsonObject {
+    private fun lxMusicInfo(song: Song, lxSource: String, qualities: List<String>): JsonObject = buildJsonObject {
         val songmid = song.playId.ifBlank { song.id }
         val mediaMid = song.playSubId.ifBlank { songmid }
+        val hash = song.playId.ifBlank { song.id.removePrefix("cloud:") }
+        val interval = formatInterval(song.durationMs)
         put("songmid", songmid)
         put("strMediaMid", mediaMid)
         put("media_mid", mediaMid)
-        put("hash", song.playId.ifBlank { song.id.removePrefix("cloud:") })
+        put("img", song.cover)
+        put("typeUrl", buildJsonObject {})
+        put("types", buildJsonArray {
+            for (quality in qualities.distinct()) {
+                add(buildJsonObject {
+                    put("type", quality)
+                    if (lxSource == "kg") put("hash", hash)
+                    put("size", JsonNull)
+                })
+            }
+        })
+        put("_types", buildJsonObject {
+            for (quality in qualities.distinct()) {
+                put(quality, buildJsonObject {
+                    if (lxSource == "kg") put("hash", hash)
+                    put("size", JsonNull)
+                })
+            }
+        })
         put("rid", song.id)
         put("musicrid", song.id)
+        put("id", song.id)
         put("contentId", song.playId.ifBlank { song.id })
         put("copyrightId", song.playSubId)
         put("name", song.name)
         put("singer", song.artist)
         put("albumName", song.albumName)
         put("albumId", song.albumId)
-        put("interval", song.durationMs / 1000)
+        put("interval", interval)
         put("duration", song.durationMs)
         put("source", lxSource)
         // Netease LX sources often read the numeric id directly as songmid.
-        if (lxSource == "wy") put("songmid", song.id)
-        if (lxSource == "kw") put("rid", song.id)
-        if (lxSource == "kg") put("hash", song.playId.ifBlank { song.id.removePrefix("cloud:") })
+        when (lxSource) {
+            "wy" -> put("songmid", song.id)
+            "kw" -> put("rid", song.id)
+            "kg" -> put("hash", hash)
+            "tx" -> {
+                put("albumMid", song.albumId)
+                put("songId", song.sourceSongId.ifBlank { song.id })
+            }
+        }
+    }
+
+    private fun formatInterval(durationMs: Long): String {
+        val totalSeconds = (durationMs / 1000L).coerceAtLeast(0L)
+        val minutes = totalSeconds / 60L
+        val seconds = totalSeconds % 60L
+        return "%02d:%02d".format(Locale.ROOT, minutes, seconds)
     }
 
     private fun lxQualities(quality: String): List<String> = when (quality.lowercase(Locale.ROOT)) {
         "standard" -> listOf("128k")
         "higher" -> listOf("320k", "128k")
-        "lossless" -> listOf("flac", "320k", "128k")
-        "hires" -> listOf("flac24bit", "flac", "320k", "128k")
-        else -> listOf("320k", "128k")
+        "lossless" -> listOf("flac", "flac24bit", "320k", "128k")
+        "hires" -> listOf("flac24bit", "hires", "flac", "320k", "128k")
+        else -> listOf("exhigh", "320k", "128k")
     }
 
     private fun musicFreeQuality(quality: String): String = when (quality.lowercase(Locale.ROOT)) {

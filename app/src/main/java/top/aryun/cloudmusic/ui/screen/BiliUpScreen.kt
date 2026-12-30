@@ -128,21 +128,16 @@ import kotlinx.coroutines.launch
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.net.BiliApi
-import top.aryun.cloudmusic.core.net.BiliDynamicItem
 import top.aryun.cloudmusic.core.net.BiliFavFolder
 import top.aryun.cloudmusic.core.net.BiliFavItem
-import top.aryun.cloudmusic.core.net.BiliLiveBrief
 import top.aryun.cloudmusic.core.net.BiliSpaceSearchSession
 import top.aryun.cloudmusic.core.net.BiliSpaceInfo
-import top.aryun.cloudmusic.core.net.BiliSpaceBangumiItem
 import top.aryun.cloudmusic.core.net.BiliSpaceTabItem
 import top.aryun.cloudmusic.core.net.BiliUpCollection
 import top.aryun.cloudmusic.core.net.BiliUpPage
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
-import top.aryun.cloudmusic.ui.components.BiliDynamicCard
 import top.aryun.cloudmusic.ui.components.InlineLoader
-import top.aryun.cloudmusic.ui.components.LiveRoomEntryDialog
 import top.aryun.cloudmusic.ui.components.PageLoader
 import top.aryun.cloudmusic.ui.components.copyTextToClipboard
 import top.aryun.cloudmusic.ui.components.formatCount
@@ -207,8 +202,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
     var pageLoading by remember { mutableStateOf(true) }
     var pageError by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
-    var liveBrief by remember { mutableStateOf<BiliLiveBrief?>(null) }
-    var liveRoomId by remember { mutableStateOf<Long?>(null) }
     var relation by remember { mutableIntStateOf(0) }
     var followBusy by remember { mutableStateOf(false) }
     var previewAvatar by remember { mutableStateOf(false) }
@@ -220,13 +213,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
     val videoState = remember { SpaceVideoListState() }
     val chargingState = remember { SpaceVideoListState() }
 
-    var dynamics by remember { mutableStateOf<List<BiliDynamicItem>>(emptyList()) }
-    var dynOffset by remember { mutableStateOf("") }
-    var dynHasMore by remember { mutableStateOf(true) }
-    var dynLoading by remember { mutableStateOf(false) }
-    var dynError by remember { mutableStateOf<String?>(null) }
-    var dynLoaded by remember { mutableStateOf(false) }
-
     var collections by remember { mutableStateOf<List<BiliUpCollection>>(emptyList()) }
     var collectionsLoading by remember { mutableStateOf(false) }
     var collectionsError by remember { mutableStateOf<String?>(null) }
@@ -237,13 +223,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
     var collectionHasMore by remember { mutableStateOf(false) }
     var collectionPage by remember { mutableIntStateOf(1) }
     var collectionLoading by remember { mutableStateOf(false) }
-
-    var bangumiList by remember { mutableStateOf<List<BiliSpaceBangumiItem>>(emptyList()) }
-    var bangumiPage by remember { mutableIntStateOf(1) }
-    var bangumiHasMore by remember { mutableStateOf(false) }
-    var bangumiLoading by remember { mutableStateOf(false) }
-    var bangumiError by remember { mutableStateOf<String?>(null) }
-    var bangumiLoaded by remember { mutableStateOf(false) }
 
     var favFolders by remember { mutableStateOf<List<BiliFavFolder>>(emptyList()) }
     var favLoading by remember { mutableStateOf(false) }
@@ -271,7 +250,7 @@ fun BiliUpScreen(nav: NavController, mid: String) {
 
     val upTabs by remember {
         derivedStateOf {
-            val supported = setOf("home", "dynamic", "contribute", "favorite", "bangumi")
+            val supported = setOf("home", "contribute", "favorite")
             val fromApi = space?.tabs.orEmpty()
                 .filter { it.param in supported }
                 .map {
@@ -280,9 +259,7 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                         title = it.title.ifBlank {
                             when (it.param) {
                                 "home" -> context.getString(R.string.bili_up_tab_home)
-                                "dynamic" -> context.getString(R.string.bili_up_tab_feed)
                                 "contribute" -> context.getString(R.string.bili_up_tab_videos)
-                                "bangumi" -> "追番"
                                 else -> "收藏"
                             }
                         },
@@ -293,7 +270,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
             } else {
                 listOf(
                     UpTabSpec("home", context.getString(R.string.bili_up_tab_home)),
-                    UpTabSpec("dynamic", context.getString(R.string.bili_up_tab_feed)),
                     UpTabSpec("contribute", context.getString(R.string.bili_up_tab_videos)),
                     UpTabSpec("favorite", "收藏"),
                 )
@@ -351,12 +327,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
         pageLoading = false
     }
 
-    suspend fun loadLive() {
-        if (uid <= 0L) return
-        runCatching { BiliApi.liveBrief(uid) }
-            .onSuccess { liveBrief = it }
-    }
-
     suspend fun loadVideos(target: SpaceVideoListState, charging: Boolean, append: Boolean) {
         if (target.loading || (append && !target.hasMore)) return
         target.loading = true
@@ -389,21 +359,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
         target.loading = false
     }
 
-    suspend fun loadDynamics(append: Boolean) {
-        if (dynLoading || (append && !dynHasMore)) return
-        dynLoading = true
-        runCatching { BiliApi.upDynamics(mid, if (append) dynOffset else "") }
-            .onSuccess { result ->
-                dynamics = if (append) (dynamics + result.items).distinctBy { it.id } else result.items
-                dynOffset = result.offset
-                dynHasMore = result.hasMore
-                dynError = null
-                dynLoaded = true
-            }
-            .onFailure { dynError = it.message ?: context.getString(R.string.bili_up_load_fail) }
-        dynLoading = false
-    }
-
     suspend fun loadCollections() {
         if (collectionsLoading) return
         collectionsLoading = true
@@ -431,23 +386,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                 Toast.makeText(context, it.message ?: context.getString(R.string.bili_up_load_fail), Toast.LENGTH_SHORT).show()
             }
         collectionLoading = false
-    }
-
-    suspend fun loadBangumi(append: Boolean) {
-        if (bangumiLoading || (append && !bangumiHasMore)) return
-        bangumiLoading = true
-        val targetPage = if (append) bangumiPage + 1 else 1
-        runCatching { BiliApi.upSpaceBangumi(mid, targetPage) }
-            .onSuccess { (list, total) ->
-                val merged = if (append) (bangumiList + list).distinctBy { it.seasonId } else list
-                bangumiList = merged
-                bangumiPage = targetPage
-                bangumiHasMore = merged.size < total && list.isNotEmpty()
-                bangumiError = null
-                bangumiLoaded = true
-            }
-            .onFailure { bangumiError = it.message ?: context.getString(R.string.bili_up_load_fail) }
-        bangumiLoading = false
     }
 
     suspend fun loadFavFolders() {
@@ -542,14 +480,12 @@ fun BiliUpScreen(nav: NavController, mid: String) {
 
     LaunchedEffect(mid) {
         loadSpace()
-        launch { loadLive() }
     }
 
     LaunchedEffect(space?.defaultTab, upTabs) {
         if (!userTouchedTab && space != null) {
             val mapped = when (space?.defaultTab.orEmpty()) {
                 "video", "contribute" -> "contribute"
-                "dynamic" -> "dynamic"
                 "favorite" -> "favorite"
                 else -> "home"
             }
@@ -567,9 +503,7 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                     "ugcSeason" -> if (!collectionLoaded) loadCollections()
                 }
             }
-            "dynamic" -> if (!dynLoaded) loadDynamics(append = false)
             "favorite" -> if (!favLoaded) loadFavFolders()
-            "bangumi" -> if (!bangumiLoaded) loadBangumi(append = false)
         }
     }
 
@@ -623,7 +557,7 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                 ) {
                     Text(pageError.orEmpty(), color = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.height(12.dp))
-                    TextButton(onClick = { scope.launch { loadSpace(); loadLive() } }) {
+                    TextButton(onClick = { scope.launch { loadSpace() } }) {
                         Text(stringResource(R.string.bili_retry))
                     }
                 }
@@ -681,7 +615,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                             isSelf = isSelf,
                             relation = relation,
                             followBusy = followBusy,
-                            liveBrief = liveBrief,
                             statusBarDp = statusBarDp,
                             onSizeChanged = { h -> if (headerNaturalPx != h) headerNaturalPx = h },
                             onAvatarClick = { previewAvatar = true },
@@ -699,7 +632,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                             onOpenFollowing = { if (uid > 0L) nav.navigate(Routes.biliRelation(uid, followers = false)) },
                             onOpenFollowers = { if (uid > 0L) nav.navigate(Routes.biliRelation(uid, followers = true)) },
                             onOpenCharging = { if (uid > 0L) openBiliChargingPage(context, uid) },
-                            onOpenLive = { roomId -> liveRoomId = roomId },
                             onOpenUrl = { url -> openBiliLink(context, url) },
                         )
                     }
@@ -722,9 +654,8 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                         when (activeTabParam) {
                             "home" -> HomeTabContent(
                                 space = space,
-                                liveBrief = liveBrief,
                                 refreshing = pageLoading && space != null,
-                                onRefresh = { scope.launch { loadSpace(); loadLive() } },
+                                onRefresh = { scope.launch { loadSpace() } },
                                 onMoreParam = { param ->
                                     userTouchedTab = true
                                     if (upTabs.any { it.param == param }) {
@@ -742,18 +673,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                                     folderSongs = emptyList()
                                     scope.launch { loadFolderPage(folder, 1, append = false) }
                                 },
-                                onLiveClick = { id -> liveRoomId = id },
-                            )
-
-                            "dynamic" -> DynamicTabContent(
-                                nav = nav,
-                                dynamics = dynamics,
-                                loading = dynLoading,
-                                loaded = dynLoaded,
-                                error = dynError,
-                                hasMore = dynHasMore,
-                                onRefresh = { scope.launch { loadDynamics(append = false) } },
-                                onLoadMore = { scope.launch { loadDynamics(append = true) } },
                             )
 
                             "contribute" -> Column(Modifier.fillMaxSize()) {
@@ -824,20 +743,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                                 },
                             )
 
-                            "bangumi" -> BangumiTabContent(
-                                items = bangumiList,
-                                loading = bangumiLoading,
-                                loaded = bangumiLoaded,
-                                error = bangumiError,
-                                hasMore = bangumiHasMore,
-                                onRefresh = { scope.launch { loadBangumi(append = false) } },
-                                onLoadMore = { scope.launch { loadBangumi(append = true) } },
-                                onOpen = { item ->
-                                    if (item.seasonId > 0L) {
-                                        openBiliLink(context, "https://www.bilibili.com/bangumi/play/ss${item.seasonId}")
-                                    }
-                                },
-                            )
                         }
 
                         selectedCollection?.let { col ->
@@ -903,15 +808,12 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                     onRefresh = {
                         scope.launch {
                             loadSpace()
-                            loadLive()
                             when (activeTabParam) {
                                 "contribute" -> when (activeSubParam) {
                                     "video" -> loadVideos(videoState, false, false)
                                     "charging_video" -> loadVideos(chargingState, true, false)
                                     else -> loadCollections()
                                 }
-                                "dynamic" -> loadDynamics(false)
-                                "bangumi" -> loadBangumi(false)
                                 "favorite" -> loadFavFolders()
                             }
                         }
@@ -921,8 +823,6 @@ fun BiliUpScreen(nav: NavController, mid: String) {
             }
         }
     }
-
-    LiveRoomEntryDialog(roomId = liveRoomId, nav = nav, onDismiss = { liveRoomId = null })
 
     pendingItem?.let { target ->
         val songs = pendingSongList
@@ -1115,7 +1015,6 @@ private fun UserInfoHeader(
     isSelf: Boolean,
     relation: Int,
     followBusy: Boolean,
-    liveBrief: BiliLiveBrief?,
     statusBarDp: Dp,
     onSizeChanged: (Int) -> Unit,
     onAvatarClick: () -> Unit,
@@ -1125,7 +1024,6 @@ private fun UserInfoHeader(
     onOpenFollowing: () -> Unit,
     onOpenFollowers: () -> Unit,
     onOpenCharging: () -> Unit,
-    onOpenLive: (Long) -> Unit,
     onOpenUrl: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -1294,23 +1192,6 @@ private fun UserInfoHeader(
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
                                     maxLines = 1,
-                                )
-                            }
-                        }
-                        val roomId = space?.live?.takeIf { it.liveStatus == 1 }?.roomId
-                            ?: liveBrief?.takeIf { it.liveStatus == 1 }?.roomId
-                        if (roomId != null && roomId > 0L) {
-                            Surface(
-                                onClick = { onOpenLive(roomId) },
-                                shape = RoundedCornerShape(50),
-                                color = BiliPink,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.live_on_air),
-                                    color = Color.White,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                 )
                             }
                         }
@@ -1541,14 +1422,10 @@ private fun UserInfoHeader(
                 .clickable(onClick = onAvatarClick),
             contentAlignment = Alignment.Center,
         ) {
-            val isLiveOnAir = (space?.live?.liveStatus == 1) || (liveBrief?.liveStatus == 1)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(
-                        if (isLiveOnAir) Modifier.border(2.dp, BiliPink, CircleShape)
-                        else Modifier.border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
-                    )
+                    .then(Modifier.border(2.dp, MaterialTheme.colorScheme.surface, CircleShape))
                     .padding(3.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
@@ -1716,14 +1593,12 @@ private fun ContributeCapsuleTabs(
 @Composable
 private fun HomeTabContent(
     space: BiliSpaceInfo?,
-    liveBrief: BiliLiveBrief?,
     refreshing: Boolean,
     onRefresh: () -> Unit,
     onMoreParam: (String) -> Unit,
     onItemClick: (BiliFavItem, List<BiliFavItem>) -> Unit,
     onItemLongClick: (BiliFavItem) -> Unit,
     onFolderClick: (BiliFavFolder) -> Unit,
-    onLiveClick: (Long) -> Unit,
 ) {
     ExpressiveRefreshBox(
         isRefreshing = refreshing,
@@ -1780,86 +1655,7 @@ private fun HomeTabContent(
                 }
             }
 
-            val liveRoomId = space?.live?.roomId ?: liveBrief?.roomId ?: 0L
-            val liveStatus = if (space?.live != null) space.live.liveStatus else (liveBrief?.liveStatus ?: 0)
-            val roomStatus = space?.live?.roomStatus ?: 1
-            if (liveRoomId > 0L) {
-                item(key = "liveEntry") {
-                    if (liveStatus == 1) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .clickable { onLiveClick(liveRoomId) }
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Box(
-                                Modifier
-                                    .width(112.dp)
-                                    .height(70.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                            ) {
-                                AsyncImage(
-                                    model = space?.live?.cover.orEmpty(),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    space?.live?.title?.ifBlank { stringResource(R.string.live_on_air) }.orEmpty(),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Box(
-                                    Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(BiliPink)
-                                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                                ) {
-                                    Text(stringResource(R.string.live_on_air), color = Color.White, fontSize = 10.sp)
-                                }
-                            }
-                        }
-                    } else if (roomStatus == 1) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .clickable { onLiveClick(liveRoomId) }
-                                .padding(vertical = 11.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Outlined.BarChart,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    stringResource(R.string.mem_not_live_go),
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (archives.isEmpty() && favs.isEmpty() && liveRoomId <= 0L) {
+            if (archives.isEmpty() && favs.isEmpty()) {
                 item {
                     if (space == null) {
                         CenterLoading()
@@ -2201,55 +1997,6 @@ private fun VideoListPane(
 }
 
 @Composable
-private fun DynamicTabContent(
-    nav: NavController,
-    dynamics: List<BiliDynamicItem>,
-    loading: Boolean,
-    loaded: Boolean,
-    error: String?,
-    hasMore: Boolean,
-    onRefresh: () -> Unit,
-    onLoadMore: () -> Unit,
-) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(listState, hasMore, loading, dynamics.size) {
-        if (!hasMore || loading || dynamics.isEmpty()) return@LaunchedEffect
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-            .distinctUntilChanged()
-            .collect { last ->
-                if (!loading && hasMore && last >= listState.layoutInfo.totalItemsCount - 3) {
-                    onLoadMore()
-                }
-            }
-    }
-    ExpressiveRefreshBox(
-        isRefreshing = loading && loaded,
-        onRefresh = onRefresh,
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 170.dp),
-        ) {
-            if (dynamics.isEmpty() && loading) {
-                item { CenterLoading() }
-            } else if (dynamics.isEmpty() && error != null) {
-                item { ErrorTip(error, onRetry = onRefresh) }
-            } else if (dynamics.isEmpty()) {
-                item { EmptyTip(stringResource(R.string.bili_up_no_dynamics)) }
-            }
-            items(dynamics, key = { it.id }) { item ->
-                BiliDynamicCard(item, nav)
-            }
-            if (loading && dynamics.isNotEmpty()) {
-                item { CenterLoading() }
-            }
-        }
-    }
-}
-
-@Composable
 private fun CollectionTabPane(
     items: List<BiliUpCollection>,
     loading: Boolean,
@@ -2333,120 +2080,6 @@ private fun FavFolderRow(folder: BiliFavFolder, onClick: () -> Unit) {
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.outline,
             )
-        }
-    }
-}
-
-@Composable
-private fun BangumiTabContent(
-    items: List<BiliSpaceBangumiItem>,
-    loading: Boolean,
-    loaded: Boolean,
-    error: String?,
-    hasMore: Boolean,
-    onRefresh: () -> Unit,
-    onLoadMore: () -> Unit,
-    onOpen: (BiliSpaceBangumiItem) -> Unit,
-) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(listState, hasMore, loading, items.size) {
-        if (!hasMore || loading || items.isEmpty()) return@LaunchedEffect
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-            .distinctUntilChanged()
-            .collect { last ->
-                if (!loading && hasMore && last >= listState.layoutInfo.totalItemsCount - 3) onLoadMore()
-            }
-    }
-
-    ExpressiveRefreshBox(
-        isRefreshing = loading && loaded,
-        onRefresh = onRefresh,
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 170.dp),
-        ) {
-            when {
-                items.isEmpty() && loading -> item { CenterLoading() }
-                items.isEmpty() && error != null -> item { ErrorTip(error, onRetry = onRefresh) }
-                items.isEmpty() -> item { EmptyTip("暂无公开追番") }
-            }
-            val rows = items.chunked(2)
-            items(rows.size, key = { it }) { r ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val pair = rows[r]
-                    pair.forEach { item ->
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(bottom = 10.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { onOpen(item) },
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(3f / 4f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                            ) {
-                                AsyncImage(
-                                    model = item.cover,
-                                    contentDescription = item.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                if (item.badge.isNotBlank()) {
-                                    TopRightBadge(
-                                        text = item.badge,
-                                        isError = false,
-                                        modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
-                                    )
-                                }
-                                if (item.score.isNotBlank()) {
-                                    Text(
-                                        text = item.score,
-                                        color = Color(0xFFFFB300),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .padding(6.dp)
-                                            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
-                                            .padding(horizontal = 5.dp, vertical = 1.dp),
-                                    )
-                                }
-                            }
-                            Text(
-                                text = item.title,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 6.dp),
-                            )
-                            val sub = item.progress.ifBlank { item.subtitle }
-                            if (sub.isNotBlank()) {
-                                Text(
-                                    text = sub,
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.outline,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 2.dp),
-                                )
-                            }
-                        }
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-            if (loading && items.isNotEmpty()) item { CenterLoading() }
         }
     }
 }

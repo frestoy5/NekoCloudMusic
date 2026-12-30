@@ -174,7 +174,7 @@ internal fun LocalFavoritesPane(
                 FilledTonalButton(onClick = {
                     pendingExportText = YfbdCodec.encode(favorites, playlists)
                     exportLauncher.launch(
-                        "YuefanBox-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".yfbd",
+                        "NekoMusicA-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".yfbd",
                     )
                 }) {
                     Text(stringResource(R.string.lib_local_export_all))
@@ -672,7 +672,7 @@ private fun LocalFavoritesPickerDialog(
 }
 
 private fun safeFileName(name: String): String =
-    name.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "YuefanBox" }
+    name.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "NekoMusicA" }
 
 private suspend fun readText(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
     runCatching {

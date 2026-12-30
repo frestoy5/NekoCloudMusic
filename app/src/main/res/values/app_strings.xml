@@ -7,7 +7,7 @@
     <!-- 底部/侧边导航 tab -->
     <string name="app_tab_home">首页</string>
     <string name="app_tab_search">搜索</string>
-    <string name="app_tab_library">历史</string>
+    <string name="app_tab_library">曲库</string>
     <string name="app_tab_settings">设置</string>
 
     <!-- 一起听深链邀请弹窗 -->
@@ -34,7 +34,7 @@
     <string name="app_durmath_cancel">取消播放</string>
     <string name="app_tab_dynamics">动态</string>
     <string name="app_open_drawer">打开导航菜单</string>
-    <string name="app_search_hint">搜索音乐、番剧</string>
+    <string name="app_search_hint">搜索音乐</string>
     <string name="history_star">标星</string>
     <string name="history_unstar">取消标星</string>
     <string name="history_share">分享歌曲信息</string>

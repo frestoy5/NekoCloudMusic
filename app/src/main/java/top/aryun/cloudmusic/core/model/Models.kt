@@ -41,6 +41,8 @@ data class Song(
     val publishedAtSec: Long = 0L,
     /** 投稿发布时间文本（接口原样给的兜底显示）；其它源为空。 */
     val publishedText: String = "",
+    /** 源平台自己的附加 ID（如 QQ 的数值 songid），用于兼容音源脚本。 */
+    val sourceSongId: String = "",
 ) {
     /** 跨源唯一的稳定键，用于队列去重、已取链集合与列表 key。 */
     val key: String get() = source.id + ":" + id

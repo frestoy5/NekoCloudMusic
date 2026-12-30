@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,15 +81,12 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
-import top.aryun.cloudmusic.core.anime.AnimeDownloadManager
-import top.aryun.cloudmusic.core.anime.AnimeDownloadRecord
 import top.aryun.cloudmusic.core.model.LocalPlaylist
 import top.aryun.cloudmusic.core.model.Playlist
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
-import top.aryun.cloudmusic.core.bangumi.BangumiCollectionEntry
 import top.aryun.cloudmusic.core.net.KuwoApi
 import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
@@ -151,17 +149,8 @@ fun LibraryScreen(nav: NavController) {
     var kuwoPlaylists by cache.state("kuwoPlaylists") { emptyList<Playlist>() }
     var kuwoRecommended by cache.state("kuwoRecommended") { emptyList<Playlist>() }
     var kuwoTip by cache.state<String?>("kuwoTip") { null }
-    var miguPlaylists by cache.state("miguPlaylists") { emptyList<Playlist>() }
-    var miguMyPlaylists by cache.state("miguMyPlaylists") { emptyList<Playlist>() }
-    var miguTip by cache.state<String?>("miguTip") { null }
     var youtubePlaylists by cache.state("youtubePlaylists") { emptyList<Playlist>() }
-    var bangumiCollections by cache.state("bangumiCollections") { emptyList<BangumiCollectionEntry>() }
-    var bangumiFilter by cache.state("bangumiFilter") { 0 }
-    var bangumiQuery by cache.state("bangumiQuery") { "" }
-    val bangumiRev by AppGraph.bangumiStore.revision.collectAsStateWithLifecycle()
     val localLibraryRev by store.localLibraryRevision.collectAsStateWithLifecycle()
-    val miguLoginRev by store.miguLoginRevision.collectAsStateWithLifecycle()
-    val downloadRecords by AnimeDownloadManager.records.collectAsStateWithLifecycle()
 
     LaunchedEffect(localLibraryRev) {
         if (tab == LibraryTab.FAVORITES) {
@@ -395,28 +384,6 @@ fun LibraryScreen(nav: NavController) {
                 }
             }
 
-            LibraryTab.MIGU -> {
-                val logged = store.isLoggedIn(Source.MIGU)
-                coroutineScope {
-                    // 我的歌单和推荐歌单并行拉取，切到咪咕标签时不用等两个请求串行。
-                    val my = async {
-                        if (logged) runCatching { MiguApi.userPlaylists() } else null
-                    }
-                    val recommended = async {
-                        runCatching { MiguApi.recommendedPlaylists(12) }
-                    }
-                    miguPlaylists = recommended.await().getOrDefault(emptyList())
-                    val result = my.await()
-                    if (result == null) {
-                        miguMyPlaylists = emptyList()
-                        miguTip = null
-                    } else {
-                        miguMyPlaylists = result.getOrDefault(emptyList())
-                        miguTip = result.exceptionOrNull()?.message
-                    }
-                }
-            }
-
             LibraryTab.YOUTUBE -> {
                 youtubePlaylists = if (YouTubeApi.isLoggedIn()) {
                     runCatching { YouTubeApi.userPlaylists() }.getOrDefault(emptyList())
@@ -429,11 +396,7 @@ fun LibraryScreen(nav: NavController) {
         }
     }
 
-    val refresh = rememberPageRefresh(
-        tab,
-        miguLoginRev,
-        if (tab == LibraryTab.BANGUMI) bangumiRev else null,
-    ) {
+    val refresh = rememberPageRefresh(tab) {
         when (tab) {
             LibraryTab.RECENT -> recent = store.readRecentSongs()
             LibraryTab.LOCAL -> refreshLocal()
@@ -441,8 +404,6 @@ fun LibraryScreen(nav: NavController) {
                 localFavorites = store.readLocalFavorites()
                 localPlaylists = store.readLocalPlaylists()
             }
-            LibraryTab.BANGUMI -> bangumiCollections = AppGraph.bangumiStore.collectionEntries()
-            LibraryTab.ANIME_DOWNLOAD -> Unit
             else -> loadSource()
         }
     }
@@ -473,7 +434,8 @@ fun LibraryScreen(nav: NavController) {
         },
     ) {
         RefreshPage(refresh, enabled = !selecting) {
-            when (tab) {
+            Crossfade(targetState = tab, label = "libraryTab") { currentTab ->
+            when (currentTab) {
                 LibraryTab.RECENT -> SongPane(
                     songs = recent,
                     emptyText = stringResource(R.string.lib_recent_empty),
@@ -583,17 +545,6 @@ fun LibraryScreen(nav: NavController) {
                         localPlaylists = store.readLocalPlaylists()
                     },
                 )
-
-                LibraryTab.BANGUMI -> BangumiCollectionPane(
-                    entries = bangumiCollections,
-                    filter = bangumiFilter,
-                    query = bangumiQuery,
-                    onFilter = { bangumiFilter = it },
-                    onQuery = { bangumiQuery = it },
-                    onClick = { nav.navigate(Routes.bangumi(it.subject.id)) },
-                )
-
-                LibraryTab.ANIME_DOWNLOAD -> AnimeDownloadsPane(downloadRecords)
 
                 LibraryTab.NETEASE -> SourcePane(
                     tip = neteaseTip,
@@ -748,36 +699,6 @@ fun LibraryScreen(nav: NavController) {
                     },
                 )
 
-                LibraryTab.MIGU -> SourcePane(
-                    tip = miguTip,
-                    loggedIn = store.isLoggedIn(Source.MIGU),
-                    loginRoute = Routes.loginSource(Source.MIGU),
-                    nav = nav,
-                    empty = miguMyPlaylists.isEmpty() && miguPlaylists.isEmpty(),
-                    loginText = stringResource(R.string.lib_migu_empty),
-                    emptyText = stringResource(R.string.lib_migu_empty_in),
-                    loginIcon = Icons.Filled.MusicNote,
-                    headerTitle = "",
-                    content = {
-                        if (miguMyPlaylists.isNotEmpty()) {
-                            item {
-                                SectionHeader(title = stringResource(R.string.lib_my_playlists))
-                            }
-                            items(miguMyPlaylists.chunked(2), key = { it.first().key }) { pair ->
-                                PlaylistGrid(pair, nav)
-                            }
-                        }
-                        if (miguPlaylists.isNotEmpty()) {
-                            item {
-                                SectionHeader(title = stringResource(R.string.lib_recommended))
-                            }
-                            items(miguPlaylists.chunked(2), key = { it.first().key }) { pair ->
-                                PlaylistGrid(pair, nav)
-                            }
-                        }
-                    },
-                )
-
                 LibraryTab.YOUTUBE -> SourcePane(
                     tip = null,
                     loggedIn = YouTubeApi.isLoggedIn(),
@@ -795,6 +716,7 @@ fun LibraryScreen(nav: NavController) {
                     },
                 )
             }
+            }
         }
     }
 }
@@ -807,167 +729,12 @@ private enum class LibraryTab(@StringRes val label: Int) {
     RECENT(R.string.lib_tab_recent),
     LOCAL(R.string.lib_tab_local),
     FAVORITES(R.string.lib_tab_local_favorites),
-    BANGUMI(R.string.lib_tab_bangumi),
-    ANIME_DOWNLOAD(R.string.lib_tab_anime_download),
     NETEASE(R.string.lib_tab_netease),
     KUGOU(R.string.lib_tab_kugou),
     BILIBILI(R.string.lib_tab_bili),
     QQ(R.string.lib_tab_qq),
     KUWO(R.string.lib_tab_kuwo),
-    MIGU(R.string.lib_tab_migu),
     YOUTUBE(R.string.lib_tab_youtube),
-}
-
-@Composable
-private fun AnimeDownloadsPane(records: List<AnimeDownloadRecord>) {
-    val context = LocalContext.current
-    val sorted = remember(records) { records.sortedByDescending { it.createdAt } }
-    val doneCount = sorted.count { it.status == AnimeDownloadManager.STATUS_DONE }
-
-    fun open(record: AnimeDownloadRecord) {
-        val path = record.filePath ?: return
-        val file = File(path)
-        if (!file.exists()) {
-            Toast.makeText(context, R.string.anime_dl_no_file, Toast.LENGTH_SHORT).show()
-            return
-        }
-        runCatching {
-            val uri = FileProvider.getUriForFile(
-                context,
-                context.packageName + ".fileprovider",
-                file,
-            )
-            val intent = Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, if (path.endsWith(".mp4", true)) "video/mp4" else "video/*")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(Intent.createChooser(intent, record.episodeName))
-        }.onFailure {
-            Toast.makeText(context, R.string.anime_dl_open_failed, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    Column(Modifier.fillMaxSize().padding(top = miuixTopPadding())) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.anime_dl_count, sorted.size),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (doneCount > 0) {
-                TextButton(onClick = { AnimeDownloadManager.clearCompleted() }) {
-                    Text(stringResource(R.string.anime_dl_clear))
-                }
-            }
-        }
-        if (sorted.isEmpty()) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(R.string.anime_dl_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 220.dp),
-            ) {
-                items(sorted, key = { it.id }) { record ->
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                record.subjectTitle.ifBlank { "—" },
-                                Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                when (record.status) {
-                                    AnimeDownloadManager.STATUS_QUEUED -> stringResource(R.string.anime_dl_queued)
-                                    AnimeDownloadManager.STATUS_DOWNLOADING -> stringResource(R.string.anime_dl_downloading)
-                                    AnimeDownloadManager.STATUS_DONE -> stringResource(R.string.anime_dl_done)
-                                    else -> stringResource(R.string.anime_dl_failed)
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (record.status == AnimeDownloadManager.STATUS_FAILED) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                },
-                            )
-                        }
-                        Text(
-                            record.episodeName,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (record.status == AnimeDownloadManager.STATUS_DOWNLOADING) {
-                            WaveProgress(
-                                progress = { record.progress },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Text(
-                                "${(record.progress * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (record.status == AnimeDownloadManager.STATUS_DONE && record.sizeBytes > 0) {
-                            Text(
-                                Formatter.formatShortFileSize(context, record.sizeBytes),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        record.error?.takeIf { it.isNotBlank() }?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (record.status == AnimeDownloadManager.STATUS_DONE) {
-                                TextButton(onClick = { open(record) }) {
-                                    Text(stringResource(R.string.anime_dl_open))
-                                }
-                            }
-                            if (record.status == AnimeDownloadManager.STATUS_FAILED) {
-                                TextButton(onClick = { AnimeDownloadManager.retry(record.id) }) {
-                                    Text(stringResource(R.string.anime_dl_retry))
-                                }
-                            }
-                            TextButton(onClick = { AnimeDownloadManager.delete(record.id) }) {
-                                Text(
-                                    stringResource(R.string.anime_dl_delete),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable

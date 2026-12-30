@@ -24,7 +24,7 @@ class LxRuntime(
 ) {
     suspend fun <T> use(script: LxScriptInfo, code: String, block: suspend Session.() -> T): T =
         withContext(Dispatchers.Default) {
-            withTimeout(15_000) {
+            withTimeout(25_000) {
                 val http = httpFactory()
                 val js = QuickJs.create(Dispatchers.IO)
                 val timers = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
@@ -60,7 +60,25 @@ class LxRuntime(
                         put("rawScript", code)
                     }
                     js.evaluate<Any?>("__meiHost.setup($info)")
-                    js.evaluate<Any?>(code, filename = "user-source.js")
+                    var evalError: Throwable? = null
+                    try {
+                        js.evaluate<Any?>(code, filename = "user-source.js")
+                    } catch (error: kotlinx.coroutines.CancellationException) {
+                        throw error
+                    } catch (error: Throwable) {
+                        // Community scripts often start an update check after sending
+                        // `inited`. QuickJS-kt waits for that background request and
+                        // turns its network failure into an evaluation error. If the
+                        // script already initialized, the handlers are registered and
+                        // the background failure must not invalidate the source.
+                        evalError = error
+                    }
+                    val initialized = runCatching {
+                        js.evaluate<Boolean>("__meiHost.isInited()")
+                    }.getOrDefault(false)
+                    if (!initialized) {
+                        throw evalError ?: IllegalStateException("脚本没有发送初始化完成事件")
+                    }
                     val raw = js.evaluate<String>("__meiHost.capabilities()")
                     val sources = customSourceJson.decodeFromString<Map<String, LxCapability>>(raw)
                         .filter { (id, capability) ->

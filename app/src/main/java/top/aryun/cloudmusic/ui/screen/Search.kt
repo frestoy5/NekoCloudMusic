@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.ExpandedDockedSearchBarWithGap
 import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
@@ -31,7 +30,6 @@ import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.rememberContainedSearchBarState
 import androidx.compose.ui.platform.LocalFocusManager
 import top.aryun.cloudmusic.core.cache.PageCacheHost
-import top.aryun.cloudmusic.ui.LocalOpenDrawer
 import top.aryun.cloudmusic.ui.LocalWideLayout
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -98,8 +96,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
-import top.aryun.cloudmusic.core.bangumi.BangumiApi
-import top.aryun.cloudmusic.core.bangumi.BangumiSubject
 import top.aryun.cloudmusic.core.model.Album
 import top.aryun.cloudmusic.core.model.Artist
 import top.aryun.cloudmusic.core.model.Playlist
@@ -165,7 +161,6 @@ internal fun MainSearchPage(
     val state = rememberContainedSearchBarState()
     val field = rememberTextFieldState()
     val scope = rememberCoroutineScope()
-    val openDrawer = LocalOpenDrawer.current
     val miuix = AppTheme.miuix
     var miExpanded by rememberSaveable { mutableStateOf(false) }
     val expanded = if (miuix) miExpanded else state.currentValue == SearchBarValue.Expanded
@@ -185,11 +180,7 @@ internal fun MainSearchPage(
     if (miuix) {
         MiuixPageScaffold(
             title = stringResource(title),
-            navigationIcon = {
-                IconButton(onClick = openDrawer) {
-                    Icon(Icons.Rounded.Menu, stringResource(R.string.app_open_drawer))
-                }
-            },
+            navigationIcon = {},
             actions = {
                 IconButton(onClick = { miExpanded = true }) {
                     Icon(Icons.Filled.Search, stringResource(R.string.app_search_hint))
@@ -211,11 +202,6 @@ internal fun MainSearchPage(
                         placeholder = {
                             Text(stringResource(R.string.app_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         },
-                        leadingIcon = {
-                            IconButton(onClick = openDrawer) {
-                                Icon(Icons.Rounded.Menu, stringResource(R.string.app_open_drawer))
-                            }
-                        },
                         trailingIcon = {
                             IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
                                 Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
@@ -230,13 +216,32 @@ internal fun MainSearchPage(
         }
     }
     if (expanded) {
-        PageCacheHost("search") { SearchOverlay(nav, state, field, hotWord) { miExpanded = false } }
+        PageCacheHost("search") {
+            SearchOverlay(nav, state, field, hotWord = hotWord, close = { miExpanded = false })
+        }
     }
+}
+
+/** 底栏「搜索」页：直接进入搜索状态，不再依赖首页搜索框。 */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SearchScreen(nav: NavController) {
+    val state = rememberContainedSearchBarState()
+    val field = rememberTextFieldState()
+    LaunchedEffect(Unit) { state.animateToExpanded() }
+    SearchOverlay(nav, state, field, hotWord = null, close = {}, standalone = true)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun SearchOverlay(nav: NavController, state: SearchBarState, field: TextFieldState, hotWord: String?, close: () -> Unit) {
+private fun SearchOverlay(
+    nav: NavController,
+    state: SearchBarState,
+    field: TextFieldState,
+    hotWord: String?,
+    close: () -> Unit,
+    standalone: Boolean = false,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val playState by PlayerController.state.collectAsStateWithLifecycle()
@@ -248,26 +253,23 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
     val query = field.text.toString()
     var submitted by rememberSaveable { mutableStateOf(hotWord.orEmpty()) }
     var allSources by rememberSaveable { mutableStateOf(true) }
-    var bangumiMode by rememberSaveable { mutableStateOf(false) }
     var source by rememberSaveable { mutableStateOf(Source.NETEASE) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
     // 搜索结果挂在页面缓存上，按搜索词 / 页签 / 数据源分开存：
-    // 刷新键（submitted / tab / source / allSources / bangumiMode）与 rememberPageRefresh 的键一一对应，
+    // 刷新键（submitted / tab / source / allSources）与 rememberPageRefresh 的键一一对应，
     // 命中缓存时直接展示上次结果，换了词或筛选条件则各用各的缓存，不会串数据。
     val cache = rememberPageCache()
-    var songsBySource by cache.state("songsBySource", submitted, bangumiMode) { emptyMap<Source, List<Song>>() }
-    var sourceErrors by cache.state("sourceErrors", submitted, bangumiMode) { emptyMap<Source, String>() }
-    var playlists by cache.state("playlists", submitted, tab, bangumiMode, source, allSources) { emptyList<Playlist>() }
-    var artists by cache.state("artists", submitted, tab, bangumiMode, source, allSources) { emptyList<Artist>() }
-    var albums by cache.state("albums", submitted, tab, bangumiMode, source, allSources) { emptyList<Album>() }
+    var songsBySource by cache.state("songsBySource", submitted) { emptyMap<Source, List<Song>>() }
+    var sourceErrors by cache.state("sourceErrors", submitted) { emptyMap<Source, String>() }
+    var playlists by cache.state("playlists", submitted, tab, source, allSources) { emptyList<Playlist>() }
+    var artists by cache.state("artists", submitted, tab, source, allSources) { emptyList<Artist>() }
+    var albums by cache.state("albums", submitted, tab, source, allSources) { emptyList<Album>() }
     var suggests by remember { mutableStateOf<List<String>>(emptyList()) }
     var hotWords by cache.state("hotWords") { emptyList<String>() }
-    var bangumiResults by cache.state("bangumiResults", submitted, bangumiMode) { emptyList<BangumiSubject>() }
-    var bangumiError by cache.state<String?>("bangumiError", submitted, bangumiMode) { null }
     // 搜索历史：进页面读一次，之后每次提交 / 删除都重读（存 SessionStore，跨启动保留）
     var history by remember { mutableStateOf(AppGraph.store.searchHistory()) }
-    var error by cache.state<String?>("catalogError", submitted, tab, bangumiMode, source, allSources) { null }
+    var error by cache.state<String?>("catalogError", submitted, tab, source, allSources) { null }
     var submitCount by remember { mutableIntStateOf(0) }
     val tabs = if (!allSources && source == Source.MIGU) catalogTabs.take(2) else catalogTabs
 
@@ -282,9 +284,9 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
         NeteaseApi.hotSearch().takeIf { it.isNotEmpty() }?.let { hotWords = it }
     }
 
-    LaunchedEffect(query, allSources, source, bangumiMode) {
+    LaunchedEffect(query, allSources, source) {
         suggests = emptyList()
-        if (bangumiMode || !(allSources || source == Source.NETEASE)) return@LaunchedEffect
+        if (!(allSources || source == Source.NETEASE)) return@LaunchedEffect
         if (query.isBlank() || query == submitted) return@LaunchedEffect
         kotlinx.coroutines.delay(250)
         if (query.isNotBlank() && query != submitted) {
@@ -301,12 +303,12 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
     //     协程会一直等它，而界面上网易云/酷狗/B 站明明早就搜完了。
     //  2. 到达即渲染。原本要等所有源全部回来才整体刷新，等于让快的等慢的；
     //     现在每个源一回来就并进 songsBySource，快的先显示。
-    val songRefresh = rememberPageRefresh("songs", submitted, bangumiMode) { manual ->
+    val songRefresh = rememberPageRefresh("songs", submitted) { manual ->
         if (!manual) {
             songsBySource = emptyMap()
             sourceErrors = emptyMap()
         }
-        if (bangumiMode || submitted.isBlank()) return@rememberPageRefresh
+        if (submitted.isBlank()) return@rememberPageRefresh
         val term = submitted
         coroutineScope {
             Source.online.forEach { s ->
@@ -347,26 +349,15 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
         }
     }
 
-    val animeRefresh = rememberPageRefresh("anime", submitted, bangumiMode) { manual ->
-        if (!manual) bangumiResults = emptyList()
-        if (!bangumiMode || submitted.isBlank()) return@rememberPageRefresh
-        runCatching { BangumiApi.search(keyword = submitted, limit = 40) }
-            .onSuccess {
-                bangumiResults = it
-                bangumiError = null
-            }
-            .onFailure { bangumiError = it.message ?: context.getString(R.string.srch_fail) }
-    }
-
     // 网易云的歌单/歌手/专辑分类结果：切到对应页签才拉
-    val catalogRefresh = rememberPageRefresh(submitted, tab, bangumiMode, source, allSources) { manual ->
+    val catalogRefresh = rememberPageRefresh(submitted, tab, source, allSources) { manual ->
         if (!manual) {
             playlists = emptyList()
             artists = emptyList()
             albums = emptyList()
         }
         error = null
-        if (bangumiMode || submitted.isBlank() || tab == 0 || allSources ||
+        if (submitted.isBlank() || tab == 0 || allSources ||
             (source != Source.NETEASE && source != Source.MIGU)
         ) return@rememberPageRefresh
         runCatching {
@@ -383,7 +374,6 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
     }
 
     val resultsRefresh = when {
-        bangumiMode -> animeRefresh
         tab > 0 -> catalogRefresh
         else -> songRefresh
     }
@@ -402,7 +392,6 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
 
     /** 进入单源视图：只看某个源的完整结果。 */
     fun focus(s: Source) {
-        bangumiMode = false
         allSources = false
         source = s
         tab = 0
@@ -417,14 +406,18 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
             colors = SearchBarDefaults.containedColors(state).inputFieldColors,
             placeholder = {
                 Text(
-                    stringResource(if (bangumiMode) R.string.bangumi_search_hint else R.string.srch_hint),
+                    stringResource(R.string.srch_hint),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             },
             leadingIcon = {
-                IconButton(onClick = { scope.launch { state.animateToCollapsed() } }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.srch_back))
+                if (standalone) {
+                    Icon(Icons.Filled.Search, contentDescription = null)
+                } else {
+                    IconButton(onClick = { scope.launch { state.animateToCollapsed() } }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.srch_back))
+                    }
                 }
             },
             trailingIcon = {
@@ -445,20 +438,16 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
         )
     }
     val listState = rememberSaveable(submitted, tab, source, allSources, saver = LazyListState.Saver) { LazyListState() }
-    val gridState = rememberSaveable(submitted, saver = LazyGridState.Saver) { LazyGridState() }
     val results = @Composable {
-        val anchor = remember(listState, gridState, bangumiMode) {
-            if (bangumiMode) gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
-            else listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        val anchor = remember(listState) {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
         }
-        LaunchedEffect(listState, gridState, bangumiMode) {
+        LaunchedEffect(listState) {
             val (index, offset) = anchor
             if (index == 0 && offset == 0) return@LaunchedEffect
             withFrameNanos { }
             withFrameNanos { }
-            if (bangumiMode) {
-                if (!gridState.isScrollInProgress) gridState.scrollToItem(index, offset)
-            } else if (!listState.isScrollInProgress) {
+            if (!listState.isScrollInProgress) {
                 listState.scrollToItem(index, offset)
             }
         }
@@ -475,38 +464,23 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
         }
         val sources = Source.online
         ChoiceStrip(
-            labels = listOf(
-                stringResource(R.string.srch_all_sources),
-                stringResource(R.string.bangumi_search_source),
-            ) + sources.map { it.labelText() },
+            labels = listOf(stringResource(R.string.srch_all_sources)) + sources.map { it.labelText() },
             selectedIndex = when {
-                bangumiMode -> 1
                 allSources -> 0
-                else -> sources.indexOf(source) + 2
+                else -> sources.indexOf(source) + 1
             },
             onSelect = { index ->
-                if (index < 2) {
-                    bangumiMode = index == 1
+                if (index == 0) {
                     allSources = index == 0
                     tab = 0
                 } else {
-                    focus(sources[index - 2])
+                    focus(sources[index - 1])
                 }
             },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
 
-        if (bangumiMode) {
-            RefreshPage(animeRefresh, enabled = submitted.isNotBlank() && submitted == query) {
-                BangumiSearchContent(
-                    nav = nav,
-                    gridState = gridState,
-                    submitted = submitted.takeIf { it == query }.orEmpty(),
-                    results = bangumiResults,
-                    error = bangumiError,
-                )
-            }
-        } else if (submitted.isEmpty() || query != submitted) {
+        if (submitted.isEmpty() || query != submitted) {
             RefreshList(
                 refresh = hotRefresh,
                 enabled = query.isBlank() && (allSources || source == Source.NETEASE),
@@ -773,44 +747,13 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
         ExpandedDockedSearchBarWithGap(state, inputField) { Column { results() } }
     } else {
         ExpandedFullScreenContainedSearchBar(state, inputField) {
-            Column(Modifier.fillMaxSize().imePadding()) { results() }
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .padding(bottom = if (standalone) 150.dp else 0.dp),
+            ) { results() }
         }
-    }
-}
-
-@Composable
-private fun BangumiSearchContent(
-    nav: NavController,
-    gridState: LazyGridState,
-    submitted: String,
-    results: List<BangumiSubject>,
-    error: String?,
-) {
-    val store = AppGraph.bangumiStore
-    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
-    val columns = remember(settingsRev) { store.gridColumns }
-    val showRating = remember(settingsRev) { store.showRating }
-    when {
-        submitted.isBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.bangumi_search_prompt), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        error != null && results.isEmpty() -> Column(
-            Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(stringResource(R.string.bangumi_error, error), color = MaterialTheme.colorScheme.error)
-        }
-        results.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.bangumi_search_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        else -> BangumiGrid(
-            items = results,
-            state = gridState,
-            columns = columns,
-            showRating = showRating,
-            onClick = { nav.navigate(Routes.bangumi(it.id)) },
-        )
     }
 }
 

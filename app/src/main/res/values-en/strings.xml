@@ -4,7 +4,7 @@
   falls back to Chinese rather than showing blank.
 -->
 <resources>
-    <string name="app_name">YuefanBox</string>
+    <string name="app_name">NekoMusicA</string>
     <string name="tagline">Hearing is understanding</string>
 
     <string name="nav_home">Home</string>
@@ -70,7 +70,7 @@
     <string name="app_icon_note">The new icon is used on the home screen and in recents. If the home screen icon disappears, drag it out of the app list again.</string>
     <string name="app_icon_apply_failed">Could not change the app icon; check whether the system restricts app components</string>
     <string name="app_icon_classic">Classic</string>
-    <string name="app_icon_classic_desc">The default YuefanBox icon</string>
+    <string name="app_icon_classic_desc">The default NekoMusicA icon</string>
     <string name="app_icon_sakura">Sakura</string>
     <string name="app_icon_sakura_desc">The mark on cherry pink</string>
     <string name="app_icon_minimal">Minimal</string>

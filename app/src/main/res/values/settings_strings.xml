@@ -73,7 +73,7 @@
 
     <!-- Hook：Xposed -->
     <string name="set_hook_xposed_title">Xposed</string>
-    <string name="set_hook_xposed_desc">装好后到 LSPosed 模块列表勾选「YuefanBox」并添加系统设置作用域，重新打开系统设置即可看到入口</string>
+    <string name="set_hook_xposed_desc">装好后到 LSPosed 模块列表勾选「NekoMusicA」并添加系统设置作用域，重新打开系统设置即可看到入口</string>
     <string name="set_hook_recommended_app">推荐应用：%1$s</string>
 
     <!-- 设置节：关于 -->
@@ -96,7 +96,6 @@
     <string name="set_player_cover_animation_desc">切歌时封面做纵向翻转交叉淡入</string>
     <string name="set_player_backdrop_blur">播放页背景模糊</string>
     <string name="set_player_backdrop_blur_desc">关闭后背景封面更清晰、文字对比更强</string>
-    <string name="set_ui_style">界面风格</string>
     <string name="set_appearance_title">外观模式</string>
     <string name="set_appearance_desc">白天 / 黑夜可随时切换，也可跟随手机的深色模式</string>
 
@@ -249,20 +248,24 @@
     <!-- 关于 -->
     <string name="set_about_app">应用</string>
     <string name="set_about_package">包名</string>
-    <string name="set_about_sources_label">数据源</string>
-    <string name="set_about_sources">网易云音乐 · 酷狗音乐 · 哔哩哔哩 · QQ 音乐 · 酷我音乐 · YouTube</string>
     <string name="set_about_stack">技术栈</string>
-    <string name="set_about_license">开源许可</string>
-    <string name="set_about_license_value">参考项目 NeriPlayer（GPLv3），保留原版权声明</string>
 
     <!-- 关于：官网外链与版本更新说明（每次进「关于」都弹一次） -->
-    <string name="set_about_site">YuefanBox 网站</string>
+    <string name="set_about_site">NekoMusicA 网站</string>
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 播放页新增旧版 / 新版界面切换：旧版点按切歌，新版点按快进或后退 30 秒、长按切歌；默认保留旧版回退
-2. 同步主分支的播放器底部 Dock、可拖拽播放面板与新的传输控制界面
-3. 3.5.6 的自定义音源、软件使用协议、番剧播放页与解析、规则管理和设置子页动画均保留</string>
+    <string name="set_changelog_body">1. 软件更名为 NekoMusicA，版本改为 A3.6.0；今后更新标签与安装包统一使用 A 开头
+2. 底栏重排为 首页 / 搜索 / 曲库 / 设置，历史改为曲库；首页左上角抽屉移除，右上角改为刷新
+3. 彻底移除番剧、番剧时间表、动态、直播、追番、番剧下载入口及相关设置
+4. 移除曲库里的咪咕音乐与设置→账号里的咪咕登录
+5. 设置新增搜索，可快速查找音质、主题、图标、自定义音源等设置内容
+6. 关于页移除数据源、平台列表与开源许可卡片；保留完整开源许可文件，并在协议下方增加浏览器入口
+7. 欢迎界面与软件使用协议页自动隐藏播放卡片；协议改为“欢迎使用 NekoMusicA”+ 编号条款
+8. 设置→主题移除 Miuix 风格，以及樱、黑金、黑胶、磁带图标
+9. 首页推荐歌曲与歌单数量增加，可继续滑动浏览
+10. 自定义音源兼容性修复：后台更新检查失败不再导致初始化失败；补齐 LX 的 songId、strMediaMid、albumMid、types、_types 等字段
+11. 曲库标签、设置子页、关于卡片与页面切换加入/优化动画</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>
@@ -350,7 +353,7 @@
     <string name="ext_float_mode_island">侧边岛</string>
     <string name="ext_float_island_guide">侧边岛模式：贴在屏幕边缘的竖排歌词。长按拖动可上下移动，拖到另一侧可换边。</string>
     <string name="ext_float_hide_in_app">在应用内隐藏</string>
-    <string name="ext_float_hide_in_app_desc">打开 YuefanBox 时隐藏外部悬浮歌词</string>
+    <string name="ext_float_hide_in_app_desc">打开 NekoMusicA 时隐藏外部悬浮歌词</string>
     <string name="ext_float_long_press_drag">长按拖动</string>
     <string name="ext_float_long_press_drag_desc">长按悬浮窗后拖动位置；关闭后悬浮窗不接收触摸</string>
     <string name="ext_float_click_through">点击穿透</string>
@@ -462,4 +465,11 @@
     <string name="custom_sources_config_title">配置音源</string>
     <string name="custom_sources_config_desc">这些值只会交给该音源脚本，用于登录或自定义服务器等插件参数。</string>
     <string name="custom_sources_config_saved">已保存</string>
+
+    <string name="set_search_hint">搜索设置项</string>
+    <string name="set_search_empty">没有找到相关设置</string>
+    <string name="set_about_group_info">应用信息</string>
+    <string name="set_about_group_update">更新</string>
+    <string name="set_about_browser_desc">在应用内打开网页浏览器</string>
+    <string name="set_about_group_help">帮助与协议</string>
 </resources>

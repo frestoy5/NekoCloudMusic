@@ -1,8 +1,6 @@
 package top.aryun.cloudmusic.ui.screen
 
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Refresh
 import top.aryun.cloudmusic.ui.widgets.Card
 import androidx.compose.material3.CardDefaults
 import top.aryun.cloudmusic.ui.widgets.FilledIconButton
@@ -68,18 +66,14 @@ import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.model.Playlist
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.Source
-import top.aryun.cloudmusic.core.net.BiliApi
-import top.aryun.cloudmusic.core.net.BiliLiveRoom
 import top.aryun.cloudmusic.core.net.KuwoApi
 import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NetworkStatus
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
-import top.aryun.cloudmusic.core.update.UpdateChecker
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.artworkLink
-import top.aryun.cloudmusic.ui.components.LiveRoomEntryDialog
 import top.aryun.cloudmusic.ui.components.PlayAllButton
 import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.SectionHeader
@@ -162,7 +156,6 @@ private const val HOT_RANK_ID = "3778678"
 @Composable
 fun HomeScreen(nav: NavController) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val latestUpdate by UpdateChecker.available.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     // 首页数据挂在页面缓存上：切到别的 tab 再回来直接展示旧内容，不再每次重新拉一轮
@@ -174,36 +167,29 @@ fun HomeScreen(nav: NavController) {
     var qqPlaylists by cache.state("qqPlaylists") { emptyList<Playlist>() }
     var kuwoPlaylists by cache.state("kuwoPlaylists") { emptyList<Playlist>() }
     var miguPlaylists by cache.state("miguPlaylists") { emptyList<Playlist>() }
-    var lives by cache.state("lives") { emptyList<BiliLiveRoom>() }
     var dailySongs by cache.state("dailySongs") { emptyList<Song>() }
-    // 点了哪张直播卡片还没决定从哪进（软件内 / B 站 App）
-    var livePicker by remember { mutableStateOf<Long?>(null) }
     // 首次进入、下拉和「换一批」共用一轮请求，单个来源失败时保留已有结果。
     val refresh = rememberPageRefresh {
         NetworkStatus.refresh()
         kotlinx.coroutines.coroutineScope {
             val h = async { runCatching { NeteaseApi.hotSearch() }.getOrDefault(emptyList()) }
             val hs = async {
-                runCatching { NeteaseApi.playlistTracks(HOT_RANK_ID, page = 1, pageSize = 10).items }
+                runCatching { NeteaseApi.playlistTracks(HOT_RANK_ID, page = 1, pageSize = 30).items }
                     .getOrDefault(emptyList())
             }
-            val n = async { runCatching { NeteaseApi.newSongs(12) }.getOrDefault(emptyList()) }
+            val n = async { runCatching { NeteaseApi.newSongs(30) }.getOrDefault(emptyList()) }
             val p = async {
-                runCatching { NeteaseApi.recommendedPlaylists(limit = 10) }.getOrDefault(emptyList())
+                runCatching { NeteaseApi.recommendedPlaylists(limit = 24) }.getOrDefault(emptyList())
             }
             // 首页只展示 QQ 音乐推荐歌单；账号自己的歌单留在「历史 → QQ 音乐」
             val q = async {
-                runCatching { QQApi.recommendedPlaylists(limit = 10) }.getOrDefault(emptyList())
+                runCatching { QQApi.recommendedPlaylists(limit = 24) }.getOrDefault(emptyList())
             }
             val kw = async {
-                runCatching { KuwoApi.recommendedPlaylists(limit = 10) }.getOrDefault(emptyList())
+                runCatching { KuwoApi.recommendedPlaylists(limit = 24) }.getOrDefault(emptyList())
             }
             val mg = async {
-                runCatching { MiguApi.recommendedPlaylists(limit = 10) }.getOrDefault(emptyList())
-            }
-            // 直播是可失败的一块：拿不到就整块不显示，不拖累其它几块
-            val l = async {
-                runCatching { BiliApi.liveRooms(page = 1, pageSize = 12) }.getOrDefault(emptyList())
+                runCatching { MiguApi.recommendedPlaylists(limit = 24) }.getOrDefault(emptyList())
             }
             val d = async {
                 if (AppGraph.store.isNeteaseLoggedIn) {
@@ -219,7 +205,6 @@ fun HomeScreen(nav: NavController) {
             q.await().takeIf { it.isNotEmpty() }?.let { qqPlaylists = it }
             kw.await().takeIf { it.isNotEmpty() }?.let { kuwoPlaylists = it }
             mg.await().takeIf { it.isNotEmpty() }?.let { miguPlaylists = it }
-            l.await().takeIf { it.isNotEmpty() }?.let { lives = it }
             d.await().takeIf { it.isNotEmpty() }?.let { dailySongs = it }
         }
     }
@@ -260,21 +245,6 @@ fun HomeScreen(nav: NavController) {
                             },
                             modifier = Modifier.padding(end = 8.dp),
                         )
-                    }
-                }
-            }
-        }
-
-        // 「正在直播中」：B 站直播入口，点了先问从哪进
-        if (lives.isNotEmpty()) {
-            homeSection {
-                SectionHeader(title = stringResource(R.string.live_home_section))
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(lives, key = { it.roomId }) { room ->
-                        LiveRoomCard(room = room, onClick = { livePicker = room.roomId })
                     }
                 }
             }
@@ -347,19 +317,14 @@ fun HomeScreen(nav: NavController) {
         hotWord = hotWord,
         onWordConsumed = { hotWord = null },
         actions = {
-            val openSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } }
-            val settingsIcon: @Composable () -> Unit = {
-                BadgedBox(badge = { if (latestUpdate != null) Badge() }) {
-                    Icon(
-                        Icons.Rounded.Settings,
-                        contentDescription = stringResource(
-                            if (latestUpdate != null) R.string.home_update_available else R.string.app_tab_settings,
-                        ),
-                    )
-                }
+            val refreshIcon: @Composable () -> Unit = {
+                Icon(
+                    Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.home_refresh_desc),
+                )
             }
-            if (miuix) IconButton(onClick = openSettings, content = settingsIcon)
-            else FilledTonalIconButton(onClick = openSettings, content = settingsIcon)
+            if (miuix) IconButton(onClick = refresh::refresh, content = refreshIcon)
+            else FilledTonalIconButton(onClick = refresh::refresh, content = refreshIcon)
         },
     ) {
         RefreshList(
@@ -371,8 +336,6 @@ fun HomeScreen(nav: NavController) {
         )
     }
 
-    // 进直播间前先问从哪进：1. 本软件内观看  2. 在 B 站 APP 打开（与 UP 主页共用一个弹窗）
-    LiveRoomEntryDialog(roomId = livePicker, nav = nav, onDismiss = { livePicker = null })
 }
 
 /** NeriPlayer 风格「每日推荐」卡片：点卡片看完整列表，点播放键直接播。 */
@@ -438,94 +401,6 @@ private fun DailyHomeCard(
                     contentDescription = stringResource(R.string.home_play_all),
                 )
             }
-        }
-    }
-}
-
-/** 首页「正在直播中」的一张卡片：封面 + LIVE 角标 + 标题 + 主播/分区。 */
-@Composable
-private fun LiveRoomCard(room: BiliLiveRoom, onClick: () -> Unit) {
-    Column(
-        Modifier
-            .width(152.dp)
-            .clickable(onClick = onClick),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-        ) {
-            AsyncImage(
-                model = room.cover,
-                contentDescription = room.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .background(Color(0xFFFF3B30), RoundedCornerShape(4.dp))
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
-            ) {
-                Text(
-                    "LIVE",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Box(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(6.dp)
-                    .background(Color(0xA6000000), RoundedCornerShape(4.dp))
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
-            ) {
-                val watched = room.watchedText.ifBlank { room.online.toString() }
-                Text(
-                    // 接口有时直接给 text_large「1.6万人看过」，本身就带「人」，别再拼一遍
-                    if ('人' in watched) {
-                        watched
-                    } else {
-                        stringResource(R.string.live_watchers, watched)
-                    },
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            room.title,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 2,
-            minLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = room.anchorFace,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-            )
-            Spacer(Modifier.width(5.dp))
-            Text(
-                listOf(room.anchorName, room.areaName)
-                    .filter { it.isNotBlank() }
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }

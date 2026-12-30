@@ -1,3 +1,7 @@
+# NekoMusicA
+
+> 原 YuefanBox，从 A3.6.0 起更名为 NekoMusicA。
+
 音之理音，听见，就是道理！
 欢迎所有喜欢开源盛世的人
 

@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tv
 import top.aryun.cloudmusic.ui.widgets.AlertDialog
@@ -120,6 +121,8 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.appicon.AppIconPreset
+import top.aryun.cloudmusic.core.appicon.LauncherIconEntries
 import top.aryun.cloudmusic.core.cache.PageCacheHost
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.NetworkSettings
@@ -141,23 +144,17 @@ import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.screen.AccountCenterScreen
 import top.aryun.cloudmusic.ui.screen.AgreementViewerScreen
 import top.aryun.cloudmusic.ui.screen.AlbumScreen
-import top.aryun.cloudmusic.ui.screen.AnimeHomeScreen
-import top.aryun.cloudmusic.ui.screen.AnimePlayerScreen
-import top.aryun.cloudmusic.ui.screen.AnimeScheduleScreen
 import top.aryun.cloudmusic.ui.screen.AudioEffectsScreen
 import top.aryun.cloudmusic.ui.screen.ArtistScreen
 import top.aryun.cloudmusic.ui.screen.BiliCommentScreen
-import top.aryun.cloudmusic.ui.screen.BangumiDetailScreen
 import top.aryun.cloudmusic.ui.screen.BiliRelationScreen
 import top.aryun.cloudmusic.ui.screen.BiliUpScreen
 import top.aryun.cloudmusic.ui.screen.BiliVideoScreen
 import top.aryun.cloudmusic.ui.screen.CommentScreen
 import top.aryun.cloudmusic.ui.screen.DailyScreen
-import top.aryun.cloudmusic.ui.screen.DynamicsScreen
 import top.aryun.cloudmusic.ui.screen.HomeScreen
 import top.aryun.cloudmusic.ui.screen.ListenTogetherDebugScreen
 import top.aryun.cloudmusic.ui.screen.ListenTogetherScreen
-import top.aryun.cloudmusic.ui.screen.LiveRoomScreen
 import top.aryun.cloudmusic.ui.screen.LoginScreen
 import top.aryun.cloudmusic.ui.screen.PlaylistDetailScreen
 import top.aryun.cloudmusic.ui.screen.LocalPlaylistScreen
@@ -167,7 +164,7 @@ import top.aryun.cloudmusic.ui.screen.MvCollectionScreen
 import top.aryun.cloudmusic.ui.screen.PlayerScreen
 import top.aryun.cloudmusic.ui.screen.UserAgreementScreen
 import top.aryun.cloudmusic.ui.screen.SettingsScreen
-import top.aryun.cloudmusic.ui.screen.openInBrowser
+import top.aryun.cloudmusic.ui.screen.SearchScreen
 import top.aryun.cloudmusic.ui.screen.SourceLoginScreen
 import top.aryun.cloudmusic.ui.screen.joinListenTogetherFromInvite
 import top.aryun.cloudmusic.ui.theme.AppTheme
@@ -175,14 +172,8 @@ import kotlin.math.roundToInt
 
 object Routes {
     const val HOME = "home"
-    const val ANIME = "anime"
-    const val SCHEDULE = "schedule"
-    const val BANGUMI = "bangumi/{id}"
-    fun bangumi(id: Int) = "bangumi/$id"
-    const val ANIME_PLAY = "animePlay/{id}"
-    fun animePlay(id: Int) = "animePlay/$id"
+    const val SEARCH = "search"
     const val LIBRARY = "library"
-    const val DYNAMICS = "dynamics"
     const val PLAYER = "player"
     const val BROWSER = "browser"
     const val SETTINGS = "settings"
@@ -221,10 +212,6 @@ object Routes {
     const val BILI_RELATION = "biliRelation/{mid}/{type}"
     fun biliRelation(mid: Long, followers: Boolean) =
         "biliRelation/$mid/${if (followers) "followers" else "following"}"
-
-    /** B 站直播间（应用内）：liveRoom/{roomId}。 */
-    const val LIVE_ROOM = "liveRoom/{roomId}"
-    fun liveRoom(roomId: Long) = "liveRoom/$roomId"
 
     /** B 站评论区：biliComments/{bvid}/{name}，name 走 URL 编码。 */
     const val BILI_COMMENTS = "biliComments/{bvid}/{name}"
@@ -287,9 +274,9 @@ private fun NavGraphBuilder.page(
     }
 }
 
-private val topLevel = setOf(Routes.HOME, Routes.ANIME, Routes.DYNAMICS, Routes.LIBRARY)
+private val topLevel = setOf(Routes.HOME, Routes.SEARCH, Routes.LIBRARY, Routes.SETTINGS)
 
-private val topLevelOrder = listOf(Routes.HOME, Routes.ANIME, Routes.DYNAMICS, Routes.LIBRARY)
+private val topLevelOrder = listOf(Routes.HOME, Routes.SEARCH, Routes.LIBRARY, Routes.SETTINGS)
 
 private fun tabShift(from: String?, to: String?): Int {
     val a = topLevelOrder.indexOf(from)
@@ -312,9 +299,9 @@ private data class TopTab(
 /** 顶层 tab：贴底 NavigationBar 与宽屏侧边 NavigationRail 共用同一批。 */
 private val topLevelTabs = listOf(
     TopTab(Routes.HOME, R.string.app_tab_home, Icons.Rounded.Home),
-    TopTab(Routes.ANIME, R.string.app_tab_anime, Icons.Rounded.Tv),
-    TopTab(Routes.DYNAMICS, R.string.app_tab_dynamics, Icons.Rounded.DynamicFeed),
-    TopTab(Routes.LIBRARY, R.string.app_tab_library, Icons.Rounded.History),
+    TopTab(Routes.SEARCH, R.string.app_tab_search, Icons.Rounded.Search),
+    TopTab(Routes.LIBRARY, R.string.app_tab_library, Icons.Rounded.LibraryMusic),
+    TopTab(Routes.SETTINGS, R.string.app_tab_settings, Icons.Rounded.Settings),
 )
 
 /** 宽屏阈值（Material medium 窗口下限）：达到即换侧边导航并给内容限宽。 */
@@ -369,6 +356,16 @@ fun App() {
 
     // 冷启动恢复上次播放的队列与进度（暂停态，点播放才继续）
     LaunchedEffect(Unit) { PlayerController.restoreLastSession(context) }
+    // 旧版内置图标中移除的样式统一回退到经典图标，避免桌面入口失效。
+    LaunchedEffect(Unit) {
+        val removed = setOf("sakura", "gold", "vinyl", "cassette")
+        if (AppGraph.store.appIcon in removed) {
+            AppGraph.store.appIcon = AppIconPreset.CLASSIC.id
+            if (!AppGraph.store.appIconUseCustom) {
+                LauncherIconEntries.apply(context, AppIconPreset.CLASSIC)
+            }
+        }
+    }
 
     var showLaunch by rememberSaveable { mutableStateOf(AppGraph.store.launchAnimationEnabled) }
 
@@ -538,21 +535,12 @@ fun App() {
         }
     }
 
-    // 底栏净化：隐藏首页 / 番剧 / 动态；设置变化时底部导航立即重排。
+    // 底栏固定为首页 / 搜索 / 曲库 / 设置。
     val navRevision by AppGraph.store.navSettingsRevision.collectAsStateWithLifecycle()
     // 液态玻璃底栏开关（设置 → 主题 → 底栏样式）：改设置会自增 navRevision，这里跟着重排
     val glassNavBar = remember(navRevision) { AppGraph.store.liquidGlassBottomBar }
-    fun isTopTabHidden(tabRoute: String): Boolean = when (tabRoute) {
-        Routes.HOME -> AppGraph.store.hideNavHome
-        Routes.ANIME -> AppGraph.store.hideNavAnime
-        Routes.DYNAMICS -> AppGraph.store.hideNavDynamic
-        Routes.LIBRARY -> AppGraph.store.hideNavLibrary
-        else -> false
-    }
-    val visibleTopTabs = remember(navRevision) { topLevelTabs.filterNot { isTopTabHidden(it.route) } }
-    val startDestination = remember {
-        topLevelTabs.firstOrNull { !isTopTabHidden(it.route) }?.route ?: Routes.HOME
-    }
+    val visibleTopTabs = topLevelTabs
+    val startDestination = Routes.HOME
 
     val backStackEntry by nav.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
@@ -634,8 +622,8 @@ fun App() {
     } else null
     // 宽屏内容列的可用宽度（扣掉侧边导航栏），据此算左右留白；
     // 手机上 maxWidth < 640 → 留白恒为 0，布局与原先完全一致。
-    // 全屏页（B 站投稿播放 / 直播间）不吃这套限宽，否则平板上画面两侧会露出底色。
-    val fullScreen = route == Routes.BILI_VIDEO || route == Routes.LIVE_ROOM || route == Routes.ANIME_PLAY
+    // 全屏页（B 站投稿播放）不吃这套限宽，否则平板上画面两侧会露出底色。
+    val fullScreen = route == Routes.BILI_VIDEO
     val contentWidthDp = screenWidthDp - if (railVisible) RAIL_WIDTH_DP else 0
     val sidePadDp = if (fullScreen) {
         0
@@ -645,11 +633,10 @@ fun App() {
     // 侧栏是盖在 NavHost 上面的，起点要额外让开它，内容才在可视区里真正居中
     val startPadDp = sidePadDp + if (railVisible) RAIL_WIDTH_DP else 0
 
-    // 播放页在宽屏上要排成「左封面 + 进度 / 右歌词」两栏，B 站投稿的页内播放页与
-    // 直播间要铺满画面；640dp 的内容限宽会把它们挤得过窄、四周留黑边，因此这几屏
-    // 不吃限宽，用满整屏宽度（其它页面保持两侧留白居中）
+    // 播放页在宽屏上要排成「左封面 + 进度 / 右歌词」两栏，B 站投稿的页内播放页
+    // 要铺满画面；640dp 的内容限宽会把它们挤得过窄、四周留黑边。
     val playerFullBleed = isWide &&
-        (route == Routes.PLAYER || route == Routes.BILI_VIDEO || route == Routes.LIVE_ROOM)
+        (route == Routes.PLAYER || route == Routes.BILI_VIDEO)
     val navStartPadDp = if (playerFullBleed) 0f else startPadDp.toFloat()
     val navEndPadDp = if (playerFullBleed) 0f else sidePadDp.toFloat()
 
@@ -661,7 +648,9 @@ fun App() {
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
-        MainDrawer(nav, route, visibleTopTabs, isWide, playerSheet.visible) {
+        CompositionLocalProvider(LocalWideLayout provides isWide) {
+            ArtworkHost(nav) {
+            Box(Modifier.fillMaxSize()) {
             // 内容层：液态玻璃底栏开启时录进 glassBackdrop 供 drawBackdrop 采样；
             // 关闭时不挂 layerBackdrop，免得白白多一层离屏录制
             Box(
@@ -686,7 +675,8 @@ fun App() {
                             if (from in topLevel && to in topLevel) miuixTabEnter(tabShift(from, to) * tabDirection)
                             else push.targetContentEnter
                         } else if (from in topLevel && to in topLevel) {
-                            fadeIn(tween(180))
+                            val direction = tabShift(from, to) * tabDirection
+                            slideInHorizontally(tween(220)) { direction * it / 8 } + fadeIn(tween(180))
                         } else {
                             fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 12 }
                         }
@@ -698,7 +688,8 @@ fun App() {
                             if (from in topLevel && to in topLevel) miuixTabExit(tabShift(from, to) * tabDirection)
                             else push.initialContentExit
                         } else if (from in topLevel && to in topLevel) {
-                            fadeOut(tween(160))
+                            val direction = tabShift(from, to) * tabDirection
+                            slideOutHorizontally(tween(180)) { -direction * it / 8 } + fadeOut(tween(120))
                         } else {
                             fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { -it / 16 }
                         }
@@ -725,9 +716,7 @@ fun App() {
                     },
                 ) {
                     page(Routes.HOME) { PageCacheHost("home") { HomeScreen(nav) } }
-                    page(Routes.ANIME) { PageCacheHost("anime") { AnimeHomeScreen(nav) } }
-                    page(Routes.SCHEDULE) { PageCacheHost("schedule") { AnimeScheduleScreen(nav) } }
-                    page(Routes.DYNAMICS) { PageCacheHost("dynamics") { DynamicsScreen(nav) } }
+                    page(Routes.SEARCH) { PageCacheHost("searchTab") { SearchScreen(nav) } }
                     page(Routes.LIBRARY) { PageCacheHost("library") { LibraryScreen(nav) } }
                     page(Routes.KUGOU_CLOUD) { PageCacheHost("kugouCloud") { KugouCloudScreen(nav) } }
                     page(Routes.MV_COLLECTION) { PageCacheHost("mvCollection") { MvCollectionScreen(nav) } }
@@ -764,15 +753,6 @@ fun App() {
                         }
                     }
                     page(Routes.PLAYER) { PlayerScreen(nav) }
-                    page(
-                        route = Routes.LIVE_ROOM,
-                        arguments = listOf(navArgument("roomId") { type = NavType.LongType }),
-                    ) { entry ->
-                        LiveRoomScreen(
-                            roomId = entry.arguments?.getLong("roomId") ?: 0L,
-                            onBack = { nav.popBackStack() },
-                        )
-                    }
                     page(
                         route = Routes.BILI_VIDEO,
                         arguments = listOf(
@@ -851,22 +831,6 @@ fun App() {
                             source = Source.fromId(entry.arguments?.getString("source").orEmpty()),
                         )
                     }
-                    page(
-                        route = Routes.BANGUMI,
-                        arguments = listOf(navArgument("id") { type = NavType.IntType }),
-                    ) { entry ->
-                        val id = entry.arguments?.getInt("id") ?: 0
-                        PageCacheHost("bangumi/$id") { BangumiDetailScreen(nav = nav, id = id) }
-                    }
-                    page(
-                        route = Routes.ANIME_PLAY,
-                        arguments = listOf(navArgument("id") { type = NavType.IntType }),
-                    ) { entry ->
-                        AnimePlayerScreen(
-                            nav = nav,
-                            subjectId = entry.arguments?.getInt("id") ?: 0,
-                        )
-                    }
                     page(Routes.SETTINGS) { SettingsScreen(nav) }
                     page(Routes.SETTINGS_SECTION) { entry ->
                         SettingsScreen(nav, initialSection = entry.arguments?.getString("section"))
@@ -915,10 +879,10 @@ fun App() {
                 route != Routes.PLAYER &&
                 route != Routes.LOGIN &&
                 route != Routes.BILI_VIDEO &&
-                route != Routes.ANIME_PLAY &&
-                route != Routes.LIVE_ROOM &&
                 route != Routes.LISTEN_TOGETHER &&
                 route != Routes.LISTEN_TOGETHER_DEBUG &&
+                route != Routes.AGREEMENT &&
+                route != Routes.WELCOME_PREVIEW &&
                 !route.startsWith("comments") &&
                 !route.startsWith("biliComments")
             if (showBar || showMini) {
@@ -1008,107 +972,10 @@ fun App() {
             if (showLaunch) {
                 LaunchSplashScreen(onFinished = { showLaunch = false })
             }
+            }
+            }
         }
     }
 }
 
-internal val LocalOpenDrawer = staticCompositionLocalOf<() -> Unit> { error("Missing main drawer") }
 internal val LocalWideLayout = staticCompositionLocalOf { false }
-
-private val shortcuts = listOf(
-    TopTab(Routes.ACCOUNT_CENTER, R.string.set_sec_accounts_title, Icons.Rounded.AccountCircle),
-    TopTab(Routes.SCHEDULE, R.string.bangumi_schedule_title, Icons.Rounded.CalendarMonth),
-    TopTab(Routes.MV_COLLECTION, R.string.my_mv_title, Icons.Rounded.VideoLibrary),
-    TopTab(Routes.LISTEN_TOGETHER, R.string.pl_listen_together, Icons.Rounded.Groups),
-    TopTab(Routes.AUDIO_EFFECTS, R.string.set_audio_effects_title, Icons.Rounded.Equalizer),
-    TopTab(Routes.BROWSER, R.string.browser_title, Icons.Rounded.Language),
-    TopTab(Routes.SETTINGS, R.string.app_tab_settings, Icons.Rounded.Settings),
-)
-
-@Composable
-private fun MainDrawer(
-    nav: NavHostController,
-    route: String?,
-    tabs: List<TopTab>,
-    wide: Boolean,
-    playerVisible: Boolean,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val context = LocalContext.current
-    val drawer = rememberDrawerState(DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
-    val open: () -> Unit = remember(drawer, scope) { { scope.launch { drawer.open() } } }
-    ModalNavigationDrawer(
-        drawerState = drawer,
-        gesturesEnabled = !playerVisible && (route in topLevel || drawer.isOpen),
-        drawerContent = {
-            val m = MiuixTheme.colorScheme
-            ModalDrawerSheet(
-                drawerState = drawer,
-                drawerShape = if (AppTheme.miuix) RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp) else DrawerDefaults.shape,
-                drawerContainerColor = if (AppTheme.miuix) m.surfaceContainer else DrawerDefaults.containerColor,
-                drawerContentColor = if (AppTheme.miuix) m.onSurface else contentColorFor(DrawerDefaults.containerColor),
-            ) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 12.dp)) {
-                    Text(
-                        stringResource(R.string.app_name),
-                        Modifier.padding(horizontal = 28.dp, vertical = 20.dp),
-                        style = if (AppTheme.miuix) MiuixTheme.textStyles.title1 else MaterialTheme.typography.headlineSmall,
-                        color = if (AppTheme.miuix) m.onBackground else MaterialTheme.colorScheme.primary,
-                    )
-                    (tabs + shortcuts).forEach { item ->
-                        if (item == shortcuts.first() || item.route == Routes.SETTINGS) {
-                            HorizontalDivider(
-                                Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                                color = if (AppTheme.miuix) m.dividerLine else MaterialTheme.colorScheme.outlineVariant,
-                            )
-                        }
-                        val selected = route == item.route ||
-                            (item.route == Routes.SETTINGS && route == Routes.SETTINGS_SECTION)
-                        val navigate: () -> Unit = {
-                            scope.launch {
-                                drawer.close()
-                                if (item.route == Routes.BROWSER) {
-                                    openInBrowser(context)
-                                } else if (route != item.route) {
-                                    nav.navigate(item.route) {
-                                        if (item in tabs) popUpTo(nav.graph.startDestinationId)
-                                        launchSingleTop = true
-                                    }
-                                }
-                            }
-                        }
-                        if (AppTheme.miuix) {
-                            BasicComponent(
-                                modifier = Modifier.padding(horizontal = 12.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (selected) m.secondaryContainer else Color.Transparent),
-                                title = stringResource(item.label),
-                                titleColor = BasicComponentColors(
-                                    color = if (selected) m.primary else m.onSurface,
-                                    disabledColor = m.disabledOnSurface,
-                                ),
-                                startAction = {
-                                    Icon(item.icon, null, tint = if (selected) m.primary else m.onSurface)
-                                },
-                                onClick = navigate,
-                            )
-                        } else NavigationDrawerItem(
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                            icon = { Icon(item.icon, contentDescription = null) },
-                            label = { Text(stringResource(item.label)) },
-                            selected = selected,
-                            onClick = navigate,
-                        )
-                    }
-                }
-            }
-        },
-    ) {
-        CompositionLocalProvider(LocalOpenDrawer provides open, LocalWideLayout provides wide) {
-            ArtworkHost(nav) {
-                Box(Modifier.fillMaxSize(), content = content)
-            }
-        }
-    }
-}

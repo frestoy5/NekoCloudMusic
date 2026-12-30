@@ -3,7 +3,7 @@
     <string name="welcome_skip">スキップ</string>
     <string name="welcome_next">次へ</string>
     <string name="welcome_start">はじめる</string>
-    <string name="welcome_page1_title">YueFanBox へようこそ</string>
+    <string name="welcome_page1_title">NekoMusicA へようこそ</string>
     <string name="welcome_page1_desc">聴けば、わかる。\n好きな音楽を、ひとつのアプリで。</string>
     <string name="welcome_page2_title">いろんな音楽を、ここに</string>
     <string name="welcome_page2_desc">アカウントにログインして、検索・再生・お気に入りを横断。一緒に聴くこともできます。</string>
@@ -20,7 +20,7 @@
     <string name="welcome_step_icon_title">アプリアイコンを変更</string>
     <string name="welcome_step_icon_desc">内蔵アイコンを選ぶか、写真から作った独立したホーム画面ショートカットを使用します。</string>
     <string name="welcome_step_start_title">準備完了</string>
-    <string name="welcome_step_start_desc">設定が完了しました。「はじめる」を押して YueFanBox を開きます。</string>
+    <string name="welcome_step_start_desc">設定が完了しました。「はじめる」を押して NekoMusicA を開きます。</string>
     <string name="welcome_preview_badge">ウェルカムフローのプレビュー</string>
     <string name="welcome_close">閉じる</string>
     <string name="welcome_preview_agreement_note">プレビュー：同意ボタンは表示のみで、実際の初回起動時に同意状態が保存されます。</string>

@@ -79,9 +79,11 @@ import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CardGiftcard
@@ -324,7 +326,6 @@ private enum class SettingSection(
         R.string.set_sec_custom_sources_desc,
         Icons.Outlined.Code,
     ),
-    BANGUMI(R.string.set_sec_bangumi_title, R.string.set_sec_bangumi_desc, Icons.Filled.Tv),
     CLEANUP(R.string.set_sec_cleanup_title, R.string.set_sec_cleanup_desc, Icons.Filled.FilterAlt),
     CACHE(R.string.set_sec_cache_title, R.string.set_sec_cache_desc, Icons.Outlined.Storage),
     LISTEN_TOGETHER(
@@ -346,16 +347,36 @@ private val settingsGroups = listOf(
         SettingSection.MEMBERSHIP,
         SettingSection.CUSTOM_SOURCES,
     ),
-    listOf(SettingSection.BANGUMI, SettingSection.CLEANUP),
-    listOf(SettingSection.CACHE, SettingSection.LISTEN_TOGETHER, SettingSection.HOOK, SettingSection.ABOUT),
+    listOf(
+        SettingSection.CLEANUP,
+        SettingSection.CACHE,
+        SettingSection.LISTEN_TOGETHER,
+        SettingSection.HOOK,
+        SettingSection.ABOUT,
+    ),
 )
 
 /** 与 [settingsGroups] 一一对应的分组标题。 */
 private val settingsGroupTitles = listOf(
     R.string.set_group_accounts,
     R.string.set_group_playback,
-    R.string.set_group_bangumi,
     R.string.set_group_other,
+)
+
+/** 设置搜索关键词：让用户搜「歌词」「图标」「自定义音源」等子项也能定位到对应分区。 */
+private val settingSearchKeywords = mapOf(
+    SettingSection.ACCOUNTS to "账号 登录 网易云 酷狗 哔哩哔哩 QQ 酷我 账号管理 退出",
+    SettingSection.THEME to "主题 外观 深色 浅色 跟随系统 语言 字体 图标 屏幕方向 播放页 播放界面 旧版 新版 底栏 导航",
+    SettingSection.QUALITY to "音质 音源 标准 高品 无损 自动",
+    SettingSection.PLAYBACK to "播放 音频 缓存 后台 定时 声音",
+    SettingSection.LYRICS to "歌词 翻译 双语 悬浮 桌面 颜色 对齐",
+    SettingSection.MEMBERSHIP to "会员 领取 权益",
+    SettingSection.CUSTOM_SOURCES to "自定义音源 LX MusicFree 脚本 插件 变量 音源",
+    SettingSection.CLEANUP to "净化 广告 代理 VPN 网络 提示",
+    SettingSection.CACHE to "缓存 清理 存储 下载",
+    SettingSection.LISTEN_TOGETHER to "一起听 房间 邀请",
+    SettingSection.HOOK to "Hook Xposed 模块 系统 设置",
+    SettingSection.ABOUT to "关于 更新 版本 协议 欢迎 浏览器 软件许可",
 )
 
 /**
@@ -369,6 +390,7 @@ fun SettingsScreen(nav: NavController, initialSection: String? = null) {
 
     // 存 name 而不是枚举本身，rememberSaveable 对枚举的可保存性没有保证
     var sectionName by rememberSaveable { mutableStateOf<String?>(initialSection) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     val section = sectionName?.let { name -> SettingSection.values().firstOrNull { it.name == name } }
 
     // 子页不是独立 nav 目的地；系统返回先回到设置总览，而不是直接退回首页。
@@ -391,13 +413,45 @@ fun SettingsScreen(nav: NavController, initialSection: String? = null) {
             if (targetSection == null) {
                 ExpressiveSettingsScaffold(
                     title = stringResource(R.string.app_tab_settings),
-                    onBack = {
-                        if (!nav.popBackStack()) {
-                            nav.navigate(Routes.HOME) { popUpTo(0) }
-                        }
-                    },
+                    onBack = null,
                 ) {
-                    settingsGroups.forEachIndexed { index, group ->
+                    val query = searchQuery.trim()
+                    val searchIndex = mutableMapOf<SettingSection, String>()
+                    for (s in settingsGroups.flatten()) {
+                        searchIndex[s] = stringResource(s.title) + " " +
+                            stringResource(s.desc) + " " + settingSearchKeywords[s].orEmpty()
+                    }
+                    val visibleGroups = settingsGroups.mapIndexedNotNull { index, group ->
+                        val filtered = if (query.isEmpty()) group else group.filter { s ->
+                            searchIndex[s].orEmpty().contains(query, ignoreCase = true)
+                        }
+                        if (filtered.isEmpty()) null else index to filtered
+                    }
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = stringResource(R.string.set_search_hint),
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        trailingIcon = if (searchQuery.isNotEmpty()) {
+                            {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.srch_clear))
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    if (visibleGroups.isEmpty()) {
+                        Text(
+                            stringResource(R.string.set_search_empty),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 32.dp),
+                        )
+                    }
+                    visibleGroups.forEach { (index, group) ->
                         SegmentedGroup(title = stringResource(settingsGroupTitles[index])) {
                             group.forEach { s ->
                                 item(key = s.name) {
@@ -436,23 +490,9 @@ private fun SettingsDetail(
     onBack: () -> Unit,
     nav: NavController,
 ) {
-    // Bangumi 节内部还有一层子页，把页码抬到这里让顶栏标题与返回键直接接管
-    var bangumiPageName by rememberSaveable(section.name) { mutableStateOf<String?>(null) }
-    val bangumiPage = if (section == SettingSection.BANGUMI) {
-        BangumiPage.fromName(bangumiPageName)
-    } else {
-        null
-    }
-
     ExpressiveSettingsScaffold(
-        title = stringResource(bangumiPage?.title ?: section.title),
-        onBack = {
-            if (bangumiPage != null) {
-                bangumiPageName = null
-            } else {
-                onBack()
-            }
-        },
+        title = stringResource(section.title),
+        onBack = onBack,
     ) {
         when (section) {
             SettingSection.ACCOUNTS -> Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -465,11 +505,6 @@ private fun SettingsDetail(
             SettingSection.LYRICS -> LyricsSection()
             SettingSection.MEMBERSHIP -> MembershipClaimCards()
             SettingSection.CUSTOM_SOURCES -> CustomSourcesSection()
-            SettingSection.BANGUMI -> BangumiSettingsSection(
-                pageName = bangumiPageName,
-                onPageNameChange = { bangumiPageName = it },
-            )
-
             SettingSection.CLEANUP -> CleanupSection()
             SettingSection.CACHE -> CacheSection()
             SettingSection.LISTEN_TOGETHER -> ListenTogetherSection(nav)
@@ -567,15 +602,6 @@ private fun ThemeSection() {
     }
 
     SegmentedGroup(title = stringResource(R.string.set_appearance_title)) {
-        item(key = "uiStyle") {
-            SettingBlockItem(title = stringResource(R.string.set_ui_style)) {
-                ChoiceStrip(
-                    labels = listOf("Material", "Miuix"),
-                    selectedIndex = if (AppTheme.miuix) 1 else 0,
-                    onSelect = { AppTheme.applyMiuix(it == 1) },
-                )
-            }
-        }
         item(key = "appearance") {
             SettingBlockItem(
                 description = stringResource(R.string.set_appearance_desc),
@@ -941,62 +967,8 @@ private fun ThemeSection() {
 private fun CleanupSection() {
     val store = AppGraph.store
     val textColor = MaterialTheme.colorScheme.onSurface
-    var hideHome by remember { mutableStateOf(store.hideNavHome) }
-    var hideAnime by remember { mutableStateOf(store.hideNavAnime) }
-    var hideDynamic by remember { mutableStateOf(store.hideNavDynamic) }
-    var hideLibrary by remember { mutableStateOf(store.hideNavLibrary) }
     var proxyPrompt by remember { mutableStateOf(store.proxyPromptEnabled) }
 
-    SegmentedGroup(title = stringResource(R.string.set_nav_clean_title)) {
-        item(key = "hideHome") {
-            SwitchRow(
-                title = R.string.set_nav_hide_home,
-                desc = R.string.set_nav_hide_home_desc,
-                checked = hideHome,
-                textColor = textColor,
-                icon = Icons.Rounded.Home,
-            ) {
-                hideHome = it
-                store.hideNavHome = it
-            }
-        }
-        item(key = "hideAnime") {
-            SwitchRow(
-                title = R.string.set_nav_hide_anime,
-                desc = R.string.set_nav_hide_anime_desc,
-                checked = hideAnime,
-                textColor = textColor,
-                icon = Icons.Filled.Tv,
-            ) {
-                hideAnime = it
-                store.hideNavAnime = it
-            }
-        }
-        item(key = "hideDynamic") {
-            SwitchRow(
-                title = R.string.set_nav_hide_dynamic,
-                desc = R.string.set_nav_hide_dynamic_desc,
-                checked = hideDynamic,
-                textColor = textColor,
-                icon = Icons.Rounded.DynamicFeed,
-            ) {
-                hideDynamic = it
-                store.hideNavDynamic = it
-            }
-        }
-        item(key = "hideLibrary") {
-            SwitchRow(
-                title = R.string.set_nav_hide_library,
-                desc = R.string.set_nav_hide_library_desc,
-                checked = hideLibrary,
-                textColor = textColor,
-                icon = Icons.Rounded.LibraryMusic,
-            ) {
-                hideLibrary = it
-                store.hideNavLibrary = it
-            }
-        }
-    }
     SegmentedGroup(title = stringResource(R.string.set_proxy_hint_group)) {
         item(key = "proxyPrompt") {
             SwitchRow(
@@ -2225,13 +2197,8 @@ private fun AboutSection(nav: NavController) {
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            "v${BuildConfig.VERSION_NAME}",
+                            BuildConfig.VERSION_NAME,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            stringResource(R.string.set_about_sources),
-                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -2245,7 +2212,7 @@ private fun AboutSection(nav: NavController) {
             item(key = "updateAvailable") {
                 SettingNavWidget(
                     title = stringResource(R.string.home_update_available),
-                    description = "v${latestUpdate?.version.orEmpty()}",
+                    description = latestUpdate?.version.orEmpty(),
                     icon = Icons.Filled.NewReleases,
                     onClick = { manualRelease = latestUpdate },
                 )
@@ -2256,7 +2223,7 @@ private fun AboutSection(nav: NavController) {
     // 版本号末尾的 beta 之类标记单独排成斜体，正文部分保持常规字重
     val (versionBase, versionTag) = splitVersionTag(BuildConfig.VERSION_NAME)
 
-    SegmentedGroup {
+    SegmentedGroup(title = stringResource(R.string.set_about_group_info)) {
         item(key = "info") {
             SettingBlockItem {
                 InfoRow(
@@ -2266,17 +2233,7 @@ private fun AboutSection(nav: NavController) {
                     italicTail = versionTag,
                 )
                 InfoRow(R.string.set_about_package, BuildConfig.APPLICATION_ID, textColor)
-                InfoRow(
-                    R.string.set_about_sources_label,
-                    stringResource(R.string.set_about_sources),
-                    textColor,
-                )
                 InfoRow(R.string.set_about_stack, "Jetpack Compose · Material 3 · Media3", textColor)
-                InfoRow(
-                    R.string.set_about_license,
-                    stringResource(R.string.set_about_license_value),
-                    textColor,
-                )
             }
         }
         item(key = "changelog") {
@@ -2286,6 +2243,9 @@ private fun AboutSection(nav: NavController) {
                 onClick = { showChangelog = true },
             )
         }
+    }
+
+    SegmentedGroup(title = stringResource(R.string.set_about_group_help)) {
         item(key = "browseWelcome") {
             SettingNavWidget(
                 title = stringResource(R.string.set_about_view_welcome),
@@ -2304,9 +2264,18 @@ private fun AboutSection(nav: NavController) {
                 onClick = { nav.navigate(Routes.AGREEMENT) },
             )
         }
+        item(key = "browser") {
+            SettingNavWidget(
+                title = stringResource(R.string.browser_title),
+                description = stringResource(R.string.set_about_browser_desc),
+                icon = Icons.Outlined.Language,
+                iconPlaceholder = true,
+                onClick = { openInBrowser(context) },
+            )
+        }
     }
 
-    SegmentedGroup {
+    SegmentedGroup(title = stringResource(R.string.set_about_group_update)) {
         item(key = "reminder") {
             SwitchRow(
                 title = R.string.set_update_reminder,
@@ -2571,7 +2540,7 @@ private fun AppIconPickerDialog(
     val context = LocalContext.current
     val bitmaps by produceState<Map<AppIconPreset, ImageBitmap>>(initialValue = emptyMap()) {
         value = withContext(Dispatchers.IO) {
-            AppIconPreset.entries.mapNotNull { preset ->
+            AppIconPreset.entries.filterNot { it.hiddenFromPicker }.mapNotNull { preset ->
                 val res = if (preset.launcherIconRes != 0) preset.launcherIconRes else R.mipmap.ic_launcher
                 runCatching {
                     context.getDrawable(res)?.let { preset to drawableToBitmap(it, APP_ICON_SIZE).asImageBitmap() }
@@ -2638,7 +2607,7 @@ private fun AppIconPickerDialog(
                         Text("✓", color = MaterialTheme.colorScheme.primary)
                     }
                 }
-                AppIconPreset.entries.forEach { preset ->
+                AppIconPreset.entries.filterNot { it.hiddenFromPicker }.forEach { preset ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

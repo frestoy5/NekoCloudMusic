@@ -207,7 +207,7 @@ object NetworkSettings {
             .readTimeout(15, TimeUnit.SECONDS)
             .build()
         runCatching {
-            client.newCall(Request.Builder().url(url).header("User-Agent", "YuefanBox").build()).execute().use {
+            client.newCall(Request.Builder().url(url).header("User-Agent", "NekoMusicA").build()).execute().use {
                 if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
             }
         }
