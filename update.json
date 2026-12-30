@@ -1,17 +1,17 @@
 {
-  "tag_name": "v3.5.6",
-  "name": "YuefanBox v3.5.6",
-  "body": "本版更新：\n1. 自定义 LX / MusicFree 音源：文件/链接/粘贴导入，独立沙箱运行，支持启停、删除、变量配置与播放取链\n2. 支持 LX musicUrl、MusicFree search/getMediaSource 及常用模块；自定义源取链请求头可透传\n3. 软件使用协议优化：补充自定义音源、番剧规则、代理/VPN、开源组件说明和要点卡片\n4. 番剧播放页参考 Kazumi 重做：画面内控制、选集/评论标签、线路下拉、剧集卡片\n5. 修复番剧解析：POST m3u8 本地缓存、iframe 参数媒体地址、XHR/fetch 方法识别\n6. 规则管理重做：我的规则、搜索筛选、添加/仓库、JSON/链接/kazumi:// 导入、拖动排序、离线可用\n7. 修复设置 → 番剧设置子页动画\n8. 同步主分支播放器 Dock / 可拖拽播放面板 / 传输控制界面\n9. 播放页新增旧版 / 新版界面切换：旧版点按切歌，新版点按快进/后退 30 秒、长按切歌；默认保留旧版回退\n说明：自定义音源用于播放取链，不加入搜索页结果；依赖登录 Cookie 或未内置 Node 模块的 MusicFree 插件可能不可用。",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.6",
-  "published_at": "2026-12-30T17:48:18+08:00",
+  "tag_name": "v3.5.7",
+  "name": "YuefanBox v3.5.7",
+  "body": "本版更新：\n1. 播放页新增旧版 / 新版界面切换：旧版点按切歌，新版点按快进/后退 30 秒、长按切歌；默认保留旧版回退\n2. 同步主分支播放器 Dock / 可拖拽播放面板 / 传输控制界面\n3. 3.5.6 的自定义音源、软件使用协议、番剧播放页与解析、规则管理、设置子页动画均保留\n说明：自定义音源用于播放取链，不加入搜索页结果；依赖登录 Cookie 或未内置 Node 模块的 MusicFree 插件可能不可用。",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.7",
+  "published_at": "2026-12-30T19:30:00+08:00",
   "assets": [
     {
-      "name": "YuefanBox-v3.5.6-release.apk",
-      "size": 29866192,
+      "name": "YuefanBox-v3.5.7-release.apk",
+      "size": 29861592,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.6/YuefanBox-v3.5.6-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.6/YuefanBox-v3.5.6-release.apk",
-      "digest": "sha256:ccb766daa354a985b4d66071bc70aa5ab3025fca8d40ad3fcc2dca3aa50380b5"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.7/YuefanBox-v3.5.7-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.7/YuefanBox-v3.5.7-release.apk",
+      "digest": "sha256:c7579f60ed8e181a575f08922c74b5a9e55f6ed861aacdf57db3bcad992ff78f"
     }
   ]
 }
