@@ -3,7 +3,7 @@
   "name": "YuefanBox v3.5.7",
   "body": "本版更新：\n1. 播放页新增旧版 / 新版界面切换：旧版点按切歌，新版点按快进/后退 30 秒、长按切歌；默认保留旧版回退\n2. 同步主分支播放器 Dock / 可拖拽播放面板 / 传输控制界面\n3. 3.5.6 的自定义音源、软件使用协议、番剧播放页与解析、规则管理、设置子页动画均保留\n说明：自定义音源用于播放取链，不加入搜索页结果；依赖登录 Cookie 或未内置 Node 模块的 MusicFree 插件可能不可用。",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.7",
-  "published_at": "2026-12-30T19:30:00+08:00",
+  "published_at": "2026-12-30T19:29:46+08:00",
   "assets": [
     {
       "name": "YuefanBox-v3.5.7-release.apk",
