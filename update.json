@@ -1,17 +1,17 @@
 {
-  "tag_name": "v3.5.4",
-  "name": "YuefanBox v3.5.4",
-  "body": "本版修复：\n1. 软件使用协议页被系统状态栏 / 导航栏遮挡的问题\n2. 协议页按返回键改为弹出「不同意」确认\n保留 3.5.3：咪咕登录后自动获取我的歌单、软件使用协议",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.4",
-  "published_at": "2026-12-30T04:13:53+08:00",
+  "tag_name": "v3.5.5",
+  "name": "YuefanBox v3.5.5",
+  "body": "本版更新：\n1. 修复咪咕登录后无法获取我的歌单\n2. 关于页可浏览软件使用协议和六步欢迎界面\n3. 协议同意按钮 10 秒倒计时\n4. 六步欢迎流程：欢迎使用 → 设置语言 → 调整手机/平板屏幕 → 更换图标 → 使用协议 → 开始使用\n5. 欢迎流程与咪咕歌单加载更流畅\n6. 内置浏览器可外跳系统浏览器和其他应用\n7. 移除汽水音乐会员入口\n8. 网络代理 / VPN 提示，可在设置 → 净化开关",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/v3.5.5",
+  "published_at": "2026-12-30T12:50:00+08:00",
   "assets": [
     {
-      "name": "YuefanBox-v3.5.4-release.apk",
-      "size": 26452766,
+      "name": "YuefanBox-v3.5.5-release.apk",
+      "size": 26483574,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.4/YuefanBox-v3.5.4-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.4/YuefanBox-v3.5.4-release.apk",
-      "digest": "sha256:565de50ea28ae323b4b3615167bff51c34bda2ffa71c053c2557d98c397ada34"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.5/YuefanBox-v3.5.5-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/v3.5.5/YuefanBox-v3.5.5-release.apk",
+      "digest": "sha256:879c34ae0822276a6d73a58d3dcbcdb5477f7e3e76ec7831cce138b49fab4321"
     }
   ]
 }
