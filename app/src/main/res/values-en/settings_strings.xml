@@ -265,6 +265,7 @@
 6. Redesigned rule management: My rules card, search/filter, Add rule / Rule repository, import JSON/URL/kazumi:// links, enable/disable, drag reorder, delete local rules; local rules remain available offline
 7. Fixed missing transition animation when entering/leaving settings → Bangumi settings pages
 8. Synced the Play All / player dock, draggable player sheet and new transport controls from main
+9. Added an old/new player interface switch: the old player taps to change tracks; the new player taps to seek ±30 seconds and long-presses to change tracks; the old player remains the default fallback
 Note: custom sources resolve playback URLs and do not add search-page results. MusicFree uses a compatibility layer for common modules; plugins that need login cookies or unbuilt Node modules may not work.
 </string>
 

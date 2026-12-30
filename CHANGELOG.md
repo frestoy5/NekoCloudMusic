@@ -68,6 +68,7 @@
 ## 其他合并
 
 - 同步了主分支上的播放器底部 Dock、可拖拽 PlayerSheet 和新的播放传输界面（Seek、播放控制、音量、队列）。
+- 播放页新增「旧版 / 新版」界面切换：旧版点按切歌，新版点按快进/后退 30 秒、长按切歌；默认保留旧版回退。
 
 ## 说明
 
@@ -79,8 +80,8 @@
 ## 安装包
 
 - 文件：`YuefanBox-v3.5.6-release.apk`
-- 大小：29,863,448 字节
-- SHA-256：`21e549ea3d9cbdfe178cde8613d55129f0e44c05a3dcb1a7ecf374d7f0911ed7`
+- 大小：29,866,192 字节
+- SHA-256：`ccb766daa354a985b4d66071bc70aa5ab3025fca8d40ad3fcc2dca3aa50380b5`
 - 已通过 `assembleRelease`、`lintVitalRelease`、单元测试和 v2 签名校验。
 - 本地副本：`/sdcard/Download/DSH-Go/YuefanBox-v3.5.6-release.apk`
 
