@@ -35,6 +35,14 @@
     <string name="pl_comment">コメント</string>
     <string name="pl_comment_unavailable">この曲のコメントはまだ見つかりません</string>
     <string name="pl_more">その他の操作</string>
+    <string name="pl_rewind_30">30 秒戻る</string>
+    <string name="pl_forward_30">30 秒進む</string>
+    <string name="pl_mute">ミュート</string>
+    <string name="pl_unmute">ミュート解除</string>
+    <string name="pl_volume_down">音量を下げる</string>
+    <string name="pl_volume_up">音量を上げる</string>
+    <string name="pl_queue">再生キュー</string>
+    <string name="pl_progress">再生位置</string>
     <string name="pl_searching">検索中…</string>
     <string name="pl_output_default">システム既定</string>
     <string name="pl_output_devices">利用可能な出力デバイス</string>

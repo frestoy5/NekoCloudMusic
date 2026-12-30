@@ -39,6 +39,14 @@
     <string name="pl_comment">评论</string>
     <string name="pl_comment_unavailable">暂未找到这首歌的评论</string>
     <string name="pl_more">更多</string>
+    <string name="pl_rewind_30">后退 30 秒</string>
+    <string name="pl_forward_30">前进 30 秒</string>
+    <string name="pl_mute">静音</string>
+    <string name="pl_unmute">取消静音</string>
+    <string name="pl_volume_down">减小音量</string>
+    <string name="pl_volume_up">增大音量</string>
+    <string name="pl_queue">播放队列</string>
+    <string name="pl_progress">播放进度</string>
     <string name="pl_searching">正在搜索…</string>
     <string name="pl_output_default">系统默认</string>
     <string name="pl_output_devices">可用输出设备</string>

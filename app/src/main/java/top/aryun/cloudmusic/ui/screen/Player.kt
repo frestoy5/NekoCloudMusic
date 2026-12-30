@@ -8,7 +8,6 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -71,10 +70,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
@@ -125,7 +121,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -137,7 +132,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.Player
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.async
@@ -167,7 +161,6 @@ import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.PageLoader
-import top.aryun.cloudmusic.ui.components.WaveProgress
 import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.rememberWindowWidthDp
 import top.aryun.cloudmusic.util.NPLogger
@@ -202,7 +195,6 @@ fun PlayerScreen(
     }
     var lyrics by remember { mutableStateOf<List<LyricLine>>(emptyList()) }
     var lyricTip by remember { mutableStateOf<String?>(null) }
-    var seeking by remember { mutableStateOf<Float?>(null) }
     // 编辑歌词后自增，让下面的取词效果重跑一遍
     var lyricsRevision by remember { mutableStateOf(0) }
 
@@ -439,10 +431,6 @@ fun PlayerScreen(
         return
     }
 
-    val progress =
-        if (state.durationMs > 0) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f)
-        else 0f
-
     // B 站歌曲点 UP 主名：在应用内看投稿，还是跳去 B 站 App 看主页
     biliUpMid?.let { mid ->
         val upName = song.artist.ifBlank { stringResource(R.string.pl_this_up) }
@@ -526,6 +514,23 @@ fun PlayerScreen(
         )
     }
 
+    var showCastOutput by remember { mutableStateOf(false) }
+    var showDlna by remember { mutableStateOf(false) }
+    if (showCastOutput) {
+        CastOutputDialog(
+            context = context,
+            onDismiss = { showCastOutput = false },
+            onOpenDlna = {
+                showCastOutput = false
+                showDlna = true
+            },
+        )
+    }
+
+    if (showDlna) {
+        DlnaCastDialog(onDismiss = { showDlna = false })
+    }
+
     var showMore by remember(song.key) { mutableStateOf(false) }
     val moreButton = @Composable {
         if (state.resolving) InlineLoader(Modifier.size(20.dp))
@@ -537,6 +542,7 @@ fun PlayerScreen(
         PlayerMoreMenu(
             expanded = showMore,
             onDismiss = { showMore = false },
+            onCast = { showCastOutput = true },
             nav = nav,
             song = song,
             seedLyrics = lyrics,
@@ -575,14 +581,14 @@ fun PlayerScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onCollapse) {
-                    Icon(
+                    androidx.compose.material3.Icon(
                         if (wide) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.KeyboardArrowDown,
                         contentDescription = stringResource(R.string.pl_collapse),
                     )
                 }
                 Column(
                     Modifier.weight(1f),
-                    horizontalAlignment = if (wide || playerStyle == "apple") Alignment.CenterHorizontally else Alignment.Start,
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (!wide && playerStyle == "classic") {
                         Row(
@@ -651,7 +657,7 @@ fun PlayerScreen(
                         title = song.name,
                     )
                 }
-                if (wide || pagerState.currentPage != 0) moreButton()
+                moreButton()
             }
 
             // 一起听房间状态条（在房间中才显示，点击进入房间页）
@@ -682,33 +688,13 @@ fun PlayerScreen(
             if (wide) {
                 // 平板 / 横屏：左边封面 + 进度条 + 播放控制，右边整列歌词，两栏并排
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .padding(horizontal = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        PlayerCover(
-                            song = song,
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            artworkModifier = coverModifier,
-                        )
-                        PlayerTransport(
-                            song = song,
-                            state = state,
-                            progress = progress,
-                            seeking = seeking,
-                            onSeekingChange = { seeking = it },
-                            onSeekingDone = { target ->
-                                if (target != null && state.durationMs > 0) {
-                                    PlayerController.seekTo((target * state.durationMs).toLong())
-                                }
-                                seeking = null
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    PlayerCoverPane(
+                        song = song,
+                        state = state,
+                        onCast = { showCastOutput = true },
+                        coverModifier = coverModifier,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
 
                     VerticalDivider(Modifier.fillMaxHeight().padding(vertical = 8.dp))
 
@@ -755,36 +741,13 @@ fun PlayerScreen(
                         .fillMaxWidth(),
                 ) { page ->
                     if (page == 0) {
-                        Column(Modifier.fillMaxSize()) {
-                            Box(
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                PlayerCover(
-                                    song = song,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    artworkModifier = coverModifier,
-                                )
-                            }
-                            PlayerTransport(
-                                moreButton = moreButton,
-                                song = song,
-                                state = state,
-                                progress = progress,
-                                seeking = seeking,
-                                onSeekingChange = { seeking = it },
-                                onSeekingDone = { target ->
-                                    if (target != null && state.durationMs > 0) {
-                                        PlayerController.seekTo((target * state.durationMs).toLong())
-                                    }
-                                    seeking = null
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
+                        PlayerCoverPane(
+                            song = song,
+                            state = state,
+                            onCast = { showCastOutput = true },
+                            coverModifier = coverModifier,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     } else if (page == 2) {
                         BiliVideoContent(
                             bvid = song.playId.ifEmpty { song.id },
@@ -902,13 +865,13 @@ private fun PlayerBackdrop(song: Song) {
                     Brush.verticalGradient(
                         if (dark) {
                             listOf(
-                                Color.Black.copy(alpha = 0.58f),
-                                Color.Black.copy(alpha = 0.78f),
+                                Color(0xFF1C1823).copy(alpha = 0.75f),
+                                Color(0xFF1C1823),
                             )
                         } else {
                             listOf(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.93f),
+                                Color(0xFFF3EDF7).copy(alpha = 0.88f),
+                                Color(0xFFF3EDF7),
                             )
                         },
                     ),
@@ -1218,139 +1181,27 @@ private fun LyricsPane(
     }
 }
 
-/** 进度条 + 播放控制 + 错误提示 + 音源标识。 */
 @Composable
-private fun PlayerTransport(
+private fun PlayerCoverPane(
     song: Song,
     state: PlayState,
-    progress: Float,
-    seeking: Float?,
-    onSeekingChange: (Float) -> Unit,
-    onSeekingDone: (Float?) -> Unit,
-    moreButton: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier,
+    onCast: () -> Unit,
+    coverModifier: Modifier,
+    modifier: Modifier,
 ) {
-    val context = LocalContext.current
-    Column(modifier.padding(horizontal = 20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val shownMs = ((seeking ?: progress) * state.durationMs).toLong()
-            Text(
-                formatDuration(shownMs),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Slider(
-                value = seeking ?: progress,
-                onValueChange = onSeekingChange,
-                onValueChangeFinished = { onSeekingDone(seeking) },
-                track = { slider ->
-                    WaveProgress(
-                        progress = { slider.value },
-                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
-                        moving = state.playing && seeking == null,
-                    )
-                },
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-            )
-            Text(
-                formatDuration(state.durationMs),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val compact = maxHeight < 560.dp
+        val width = (maxWidth * if (compact) 0.9f else 0.82f).coerceAtMost(440.dp)
+        Column(
+            Modifier.width(width).fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            IconButton(onClick = { PlayerController.toggleShuffle() }) {
-                Icon(
-                    Icons.Filled.Shuffle,
-                    contentDescription = stringResource(R.string.pl_shuffle),
-                    tint = if (state.shuffle) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-            IconButton(onClick = { PlayerController.prev() }) {
-                Icon(
-                    Icons.Filled.SkipPrevious,
-                    contentDescription = stringResource(R.string.pl_prev),
-                    modifier = Modifier.size(34.dp),
-                )
-            }
-            val playCorner by animateDpAsState(
-                targetValue = if (state.playing) 20.dp else 32.dp,
-                label = "playCorner",
+            PlayerCover(
+                song = song,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                artworkModifier = coverModifier,
             )
-            Surface(
-                onClick = { PlayerController.togglePlay() },
-                shape = RoundedCornerShape(playCorner),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(width = 76.dp, height = 64.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (state.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = if (state.playing) {
-                            stringResource(R.string.pl_pause)
-                        } else {
-                            stringResource(R.string.pl_play)
-                        },
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(34.dp),
-                    )
-                }
-            }
-            IconButton(onClick = { PlayerController.next() }) {
-                Icon(
-                    Icons.Filled.SkipNext,
-                    contentDescription = stringResource(R.string.pl_next),
-                    modifier = Modifier.size(34.dp),
-                )
-            }
-            IconButton(onClick = { PlayerController.cycleRepeatMode() }) {
-                val repeatOne = state.repeatMode == Player.REPEAT_MODE_ONE
-                Icon(
-                    if (repeatOne) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                    contentDescription = when (state.repeatMode) {
-                        Player.REPEAT_MODE_ONE -> stringResource(R.string.pl_repeat_one)
-                        Player.REPEAT_MODE_ALL -> stringResource(R.string.pl_repeat_all)
-                        else -> stringResource(R.string.pl_repeat_off)
-                    },
-                    tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-        }
-
-        state.error?.let { msg ->
-            Text(
-                msg,
-                Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
-            )
-        }
-
-        // 右下角：当前这首歌实际由哪个客户端提供播放链接（跨源找音源后可能已换源）
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                SourceBadge(
-                    songSource = song.source,
-                    resolvedSource = state.currentSource,
-                    fromCache = state.fromCache,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                )
-            }
-            moreButton?.invoke()
+            PlayerTransport(state, compact, onCast)
         }
     }
 }
@@ -1517,6 +1368,7 @@ private fun PlayerChoiceSheet(
 private fun PlayerMoreMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
+    onCast: () -> Unit,
     nav: NavController,
     song: Song,
     seedLyrics: List<LyricLine>,
@@ -1539,8 +1391,6 @@ private fun PlayerMoreMenu(
     var showMv by remember { mutableStateOf(false) }
     var showBiliCcSubtitle by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
-    var showCastOutput by remember { mutableStateOf(false) }
-    var showDlna by remember { mutableStateOf(false) }
     var mvResults by remember { mutableStateOf<List<Song>?>(null) }
     var localFavorite by remember(song.key) { mutableStateOf(AppGraph.store.isLocalFavorite(song.key)) }
     val context = LocalContext.current
@@ -1602,7 +1452,7 @@ private fun PlayerMoreMenu(
                     },
                     PlayerAction(R.string.pl_sleep_timer, Icons.Filled.Timer) { showSleepTimer = true },
                     PlayerAction(R.string.pl_listen_together, Icons.Filled.Groups) { nav.navigate(Routes.LISTEN_TOGETHER) },
-                    PlayerAction(R.string.pl_cast_output, Icons.Filled.Cast) { showCastOutput = true },
+                    PlayerAction(R.string.pl_cast_output, Icons.Filled.Cast, run = onCast),
                     PlayerAction(R.string.pl_floating_lyric, Icons.Filled.Subtitles, active = floatingLyricEnabled, run = onToggleFloatingLyric),
                     PlayerAction(R.string.pl_immersive_lyrics, Icons.Filled.AutoAwesome, active = immersiveLyrics, run = onToggleImmersive),
                     PlayerAction(R.string.pl_lyric_style, Icons.Filled.FormatSize, styleSummary(style), run = onOpenLyricStyle),
@@ -1715,21 +1565,6 @@ private fun PlayerMoreMenu(
             onDismiss = { showBiliCcSubtitle = false },
             onChanged = onLyricsChanged,
         )
-    }
-
-    if (showCastOutput) {
-        CastOutputDialog(
-            context = context,
-            onDismiss = { showCastOutput = false },
-            onOpenDlna = {
-                showCastOutput = false
-                showDlna = true
-            },
-        )
-    }
-
-    if (showDlna) {
-        DlnaCastDialog(onDismiss = { showDlna = false })
     }
 }
 
@@ -1884,16 +1719,8 @@ private fun applyQuality(source: Source, option: QualityOption) {
     }
 }
 
-// ================= 右下角客户端标识 =================
-
-/**
- * 右下角小字：这首歌的播放链接实际来自哪个客户端。
- *
- * 跨源找音源后可能与曲目自身的源不同，此时额外标注「已切换」；
- * 命中本机缓存时标注「本地缓存」。
- */
 @Composable
-private fun SourceBadge(
+internal fun SourceBadge(
     songSource: Source,
     resolvedSource: Source?,
     fromCache: Boolean,

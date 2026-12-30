@@ -35,6 +35,14 @@
     <string name="pl_comment">Comment</string>
     <string name="pl_comment_unavailable">No comments found for this song yet</string>
     <string name="pl_more">More</string>
+    <string name="pl_rewind_30">Back 30 seconds</string>
+    <string name="pl_forward_30">Forward 30 seconds</string>
+    <string name="pl_mute">Mute</string>
+    <string name="pl_unmute">Unmute</string>
+    <string name="pl_volume_down">Volume down</string>
+    <string name="pl_volume_up">Volume up</string>
+    <string name="pl_queue">Queue</string>
+    <string name="pl_progress">Playback position</string>
     <string name="pl_searching">Searching…</string>
     <string name="pl_output_default">System default</string>
     <string name="pl_output_devices">Available output devices</string>

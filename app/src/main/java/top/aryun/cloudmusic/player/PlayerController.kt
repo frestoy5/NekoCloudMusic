@@ -51,6 +51,7 @@ data class PlayState(
     val currentSource: top.aryun.cloudmusic.core.model.Source? = null,
     /** 当前播放链接是否来自本机缓存文件。 */
     val fromCache: Boolean = false,
+    val volume: Float = 1f,
 )
 
 /**
@@ -73,6 +74,7 @@ object PlayerController {
     val playbackCommandFlow: SharedFlow<PlaybackCommand> = _playbackCommands.asSharedFlow()
 
     private var controller: MediaController? = null
+    private var volumeBeforeMute = 1f
     private lateinit var appContext: Context
     private val pendingQueue = ArrayList<Song>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -413,6 +415,7 @@ object PlayerController {
             durationMs = c.duration.takeIf { it > 0 } ?: (song?.durationMs ?: 0L),
             repeatMode = c.repeatMode,
             shuffle = c.shuffleModeEnabled,
+            volume = c.volume,
             playWhenReady = c.playWhenReady,
             playbackState = c.playbackState,
             error = null,
@@ -976,6 +979,30 @@ object PlayerController {
 
     fun prev() {
         controller?.let { if (it.hasPreviousMediaItem()) it.seekToPreviousMediaItem() }
+    }
+
+    fun selectQueueItem(index: Int) {
+        val c = controller ?: return
+        if (index in pendingQueue.indices && index < c.mediaItemCount && index != c.currentMediaItemIndex) {
+            c.seekToDefaultPosition(index)
+        }
+    }
+
+    fun adjustVolume(steps: Int) {
+        val c = controller ?: return
+        val current = kotlin.math.round(c.volume * 10f).toInt()
+        if (current > 0) volumeBeforeMute = c.volume
+        c.volume = (current + steps).coerceIn(0, 10) / 10f
+    }
+
+    fun toggleMute() {
+        val c = controller ?: return
+        if (c.volume > 0f) {
+            volumeBeforeMute = c.volume
+            c.volume = 0f
+        } else {
+            c.volume = volumeBeforeMute
+        }
     }
 
     fun seekTo(positionMs: Long, commandSource: PlaybackCommandSource = PlaybackCommandSource.LOCAL) {
