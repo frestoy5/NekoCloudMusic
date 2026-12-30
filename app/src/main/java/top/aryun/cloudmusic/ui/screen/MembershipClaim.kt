@@ -1,8 +1,5 @@
 package top.aryun.cloudmusic.ui.screen
 
-import android.content.Context
-import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import top.aryun.cloudmusic.ui.widgets.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -38,16 +33,10 @@ import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.theme.AppTheme
 
-/**
- * 「领取会员」聚合：酷狗概念版仍在应用内以接口领取；汽水音乐只做手动入口。
- *
- * 汽水的查询/签名依赖 mssdk 或电脑端 OCR 看广告脚本，不能伪装成 App 内自动领取。
- * 这里打开官方 App 让用户手动在福利中心领取，有效期也提示去官方 App 查看。
- */
+/** 「领取会员」聚合：仅保留酷狗概念版。 */
 @Composable
 internal fun MembershipClaimCards() {
     KugouVipClaimCard()
-    SodaMembershipCard()
 }
 
 @Composable
@@ -140,60 +129,5 @@ internal fun KugouVipClaimCard() {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SodaMembershipCard() {
-    val context = LocalContext.current
-    SegmentedGroup(title = stringResource(R.string.membership_soda_title)) {
-        item(key = "soda") {
-            SettingBlockItem(description = stringResource(R.string.membership_soda_desc)) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    FilledTonalButton(
-                        onClick = { openSodaApp(context) },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.membership_soda_claim_1))
-                    }
-                    OutlinedButton(
-                        onClick = { openSodaApp(context) },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.membership_soda_claim_2))
-                    }
-                }
-                Text(
-                    stringResource(R.string.membership_soda_expiry),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    stringResource(R.string.membership_soda_auto_unavailable),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    stringResource(R.string.membership_soda_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-private fun openSodaApp(context: Context) {
-    val intent = context.packageManager.getLaunchIntentForPackage("com.luna.music")
-    if (intent == null) {
-        Toast.makeText(context, R.string.membership_soda_no_app, Toast.LENGTH_SHORT).show()
-        return
-    }
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(intent) }.onFailure {
-        Toast.makeText(context, R.string.membership_soda_no_app, Toast.LENGTH_SHORT).show()
     }
 }

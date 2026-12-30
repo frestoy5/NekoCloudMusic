@@ -3,6 +3,7 @@
     <string name="agreement_title">YuefanBox ソフトウェア利用規約</string>
     <string name="agreement_version">バージョン 2026-12-30 · 発効日 2026-12-30</string>
     <string name="agreement_hint">上下にスクロールして読めます。テキストを長押しすると選択・コピーできます。</string>
+    <string name="agreement_agree_countdown">内容を読み、同意して続ける（%1$d 秒）</string>
     <string name="agreement_agree">内容を読み、同意して続ける</string>
     <string name="agreement_disagree">この規約に同意しない</string>
     <string name="agreement_reject_title">続けられません</string>

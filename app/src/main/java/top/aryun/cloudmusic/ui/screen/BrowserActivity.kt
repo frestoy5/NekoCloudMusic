@@ -84,13 +84,48 @@ private fun webAddress(input: String): String? {
     return url.toString()
 }
 
-private fun openExternal(context: Context, url: String) {
+/** 用系统默认浏览器打开；找不到浏览器包时退回普通 ACTION_VIEW。 */
+private fun openExternalBrowser(context: Context, url: String): Boolean {
+    val uri = Uri.parse(url)
     val browser = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
         .resolveActivity(context.packageManager)?.packageName
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-    runCatching { context.startActivity(intent.setPackage(browser)) }
-        .recoverCatching { context.startActivity(intent.setPackage(null)) }
-        .onFailure { Toast.makeText(context, R.string.set_no_browser_app, Toast.LENGTH_SHORT).show() }
+    val intents = buildList {
+        if (!browser.isNullOrBlank()) add(Intent(Intent.ACTION_VIEW, uri).setPackage(browser))
+        add(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+    }
+    for (intent in intents) {
+        val launched = runCatching {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+        if (launched) return true
+    }
+    Toast.makeText(context, R.string.set_no_browser_app, Toast.LENGTH_SHORT).show()
+    return false
+}
+
+/** 交给系统处理自定义 scheme / intent:// / App Link；没有应用时提示。 */
+private fun openExternalApp(context: Context, url: String): Boolean {
+    val intent = if (url.startsWith("intent:")) {
+        runCatching { Intent.parseUri(url, Intent.URI_INTENT_SCHEME) }.getOrNull()
+    } else {
+        Intent(Intent.ACTION_VIEW, Uri.parse(url))
+    }
+    if (intent == null) {
+        Toast.makeText(context, R.string.set_no_browser_app, Toast.LENGTH_SHORT).show()
+        return false
+    }
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val fallback = if (url.startsWith("intent:")) {
+        intent.getStringExtra("browser_fallback_url")
+    } else {
+        null
+    }
+    val launched = runCatching { context.startActivity(intent) }.isSuccess
+    if (!launched && !fallback.isNullOrBlank()) return openExternalBrowser(context, fallback)
+    if (!launched) {
+        Toast.makeText(context, R.string.set_no_browser_app, Toast.LENGTH_SHORT).show()
+    }
+    return launched
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -211,8 +246,16 @@ private fun BrowserScreen(initialUrl: String, close: () -> Unit) {
                                     }
                                 }
                                 webViewClient = object : WebViewClient() {
-                                    override fun shouldOverrideUrlLoading(web: WebView, request: WebResourceRequest): Boolean =
-                                        request.url.scheme != "http" && request.url.scheme != "https"
+                                    override fun shouldOverrideUrlLoading(web: WebView, request: WebResourceRequest): Boolean {
+                                        val scheme = request.url.scheme?.lowercase()
+                                        if (scheme == null || scheme == "http" || scheme == "https") return false
+                                        if (scheme == "javascript" || scheme == "about" || scheme == "data" || scheme == "blob") {
+                                            return false
+                                        }
+                                        // 自定义 scheme / intent://：交给系统打开对应 App 或回退链接。
+                                        openExternalApp(context, request.url.toString())
+                                        return true
+                                    }
 
                                     override fun onPageStarted(web: WebView, link: String, favicon: android.graphics.Bitmap?) {
                                         failed = false
@@ -264,8 +307,11 @@ private fun BrowserScreen(initialUrl: String, close: () -> Unit) {
                     IconButton(onClick = { view?.goForward() }, enabled = forward) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.browser_forward))
                     }
-                    IconButton(onClick = { openExternal(context, url) }) {
+                    IconButton(onClick = { openExternalBrowser(context, url) }) {
                         Icon(Icons.Rounded.OpenInBrowser, stringResource(R.string.browser_external))
+                    }
+                    IconButton(onClick = { openExternalApp(context, url) }) {
+                        Icon(Icons.Rounded.OpenInNew, stringResource(R.string.browser_open_app))
                     }
                 }
             }

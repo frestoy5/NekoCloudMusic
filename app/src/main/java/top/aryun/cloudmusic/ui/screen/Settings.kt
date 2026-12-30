@@ -77,6 +77,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Group
@@ -89,6 +90,7 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Storage
@@ -460,7 +462,7 @@ private fun SettingsDetail(
             SettingSection.CACHE -> CacheSection()
             SettingSection.LISTEN_TOGETHER -> ListenTogetherSection(nav)
             SettingSection.HOOK -> HookSection()
-            SettingSection.ABOUT -> AboutSection()
+            SettingSection.ABOUT -> AboutSection(nav)
         }
     }
 }
@@ -915,6 +917,7 @@ private fun CleanupSection() {
     var hideAnime by remember { mutableStateOf(store.hideNavAnime) }
     var hideDynamic by remember { mutableStateOf(store.hideNavDynamic) }
     var hideLibrary by remember { mutableStateOf(store.hideNavLibrary) }
+    var proxyPrompt by remember { mutableStateOf(store.proxyPromptEnabled) }
 
     SegmentedGroup(title = stringResource(R.string.set_nav_clean_title)) {
         item(key = "hideHome") {
@@ -963,6 +966,20 @@ private fun CleanupSection() {
             ) {
                 hideLibrary = it
                 store.hideNavLibrary = it
+            }
+        }
+    }
+    SegmentedGroup(title = stringResource(R.string.set_proxy_hint_group)) {
+        item(key = "proxyPrompt") {
+            SwitchRow(
+                title = R.string.set_proxy_prompt_title,
+                desc = R.string.set_proxy_prompt_desc,
+                checked = proxyPrompt,
+                textColor = textColor,
+                icon = Icons.Outlined.NetworkCheck,
+            ) {
+                proxyPrompt = it
+                store.proxyPromptEnabled = it
             }
         }
     }
@@ -2110,7 +2127,7 @@ private const val PKG_SETTINGS = "com.android.settings"
 private const val APP_ICON_SIZE = 144
 
 @Composable
-private fun AboutSection() {
+private fun AboutSection(nav: NavController) {
     val context = LocalContext.current
     val textColor = MaterialTheme.colorScheme.onSurface
     val scope = rememberCoroutineScope()
@@ -2237,6 +2254,24 @@ private fun AboutSection() {
                 title = stringResource(R.string.set_changelog_title),
                 icon = Icons.Rounded.Description,
                 onClick = { showChangelog = true },
+            )
+        }
+        item(key = "browseWelcome") {
+            SettingNavWidget(
+                title = stringResource(R.string.set_about_view_welcome),
+                description = stringResource(R.string.set_about_view_welcome_desc),
+                icon = Icons.Filled.AutoAwesome,
+                iconPlaceholder = true,
+                onClick = { nav.navigate(Routes.WELCOME_PREVIEW) },
+            )
+        }
+        item(key = "browseAgreement") {
+            SettingNavWidget(
+                title = stringResource(R.string.set_about_view_agreement),
+                description = stringResource(R.string.set_about_view_agreement_desc),
+                icon = Icons.Rounded.Description,
+                iconPlaceholder = true,
+                onClick = { nav.navigate(Routes.AGREEMENT) },
             )
         }
     }

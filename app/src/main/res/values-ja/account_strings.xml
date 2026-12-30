@@ -208,15 +208,7 @@
     <string name="lib_migu_empty_in">咪咕ミュージックのプレイリストはまだありません</string>
     <string name="min_migu_offline">咪咕ミュージック未ログイン</string>
     <string name="set_sec_membership_title">メンバーシップを受け取る</string>
-    <string name="set_sec_membership_desc">酷狗コンセプト版と汽水音楽のメンバーシップ入口</string>
-    <string name="membership_soda_title">汽水音楽</string>
-    <string name="membership_soda_desc">手動入口：汽水音楽アプリの福利センターで広告を見て受け取る</string>
-    <string name="membership_soda_claim_1">メンバーシップ1を受け取る</string>
-    <string name="membership_soda_claim_2">メンバーシップ2を受け取る</string>
-    <string name="membership_soda_expiry">有効期限：汽水音楽アプリ内で確認</string>
-    <string name="membership_soda_auto_unavailable">自動受け取り：外部スクリプトが必要で、アプリ内では未対応</string>
-    <string name="membership_soda_note">本アプリは広告を自動視聴しません。自動受け取りは別途端末スクリプトが必要です。</string>
-    <string name="membership_soda_no_app">汽水音楽がインストールされていません</string>
+    <string name="set_sec_membership_desc">酷狗コンセプト版のメンバーシップ入口</string>
     <string name="lgn_tab_qr">QR ログイン</string>
     <string name="lgn_kugou_web_hint">下のページで酷狗コンセプト版のウェブログインを完了してください。token/userid Cookie を検出したら自動保存します</string>
     <string name="lgn_tab_cookie">Cookie</string>

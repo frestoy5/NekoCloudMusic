@@ -256,9 +256,13 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 修复软件使用协议页在全面屏上被系统状态栏 / 导航栏遮挡的问题，并补齐系统栏安全区
-2. 在协议页按系统返回键时改为弹出「不同意」确认，不再直接退出或绕过协议
-3. 保留 3.5.3 的咪咕登录自动获取我的歌单与软件使用协议功能</string>
+    <string name="set_changelog_body">1. 修复咪咕登录后无法获取我的歌单：自动补全 uid、兼容更多登录 token，并增加多接口/无 Cookie 回退
+2. 设置 → 关于可浏览软件使用协议和六步欢迎界面
+3. 协议同意按钮改为 10 秒倒计时，期间不可点击
+4. 欢迎界面完善为：欢迎使用 → 设置语言 → 调整手机/平板屏幕 → 更换软件图标 → 使用协议 → 开始使用
+5. 内置浏览器支持外跳系统浏览器和其他应用；优化欢迎流程与咪咕歌单加载流畅度
+6. 移除领取会员中的汽水音乐
+7. 检测到网络代理 / VPN 时提示搜索歌曲可能变慢，可点继续使用；设置 → 净化可开关提示</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>
@@ -422,4 +426,15 @@
     <string name="eq_custom_desc">10 段频率；拖动滑块后自动切换到自定义</string>
     <string name="set_audio_effects_eq">均衡器</string>
     <string name="set_audio_effects_enhance">增强</string>
+    <string name="set_about_view_welcome">欢迎界面</string>
+    <string name="set_about_view_welcome_desc">浏览首次启动的六步欢迎流程</string>
+    <string name="set_about_view_agreement">软件使用协议</string>
+    <string name="set_about_view_agreement_desc">查看协议全文，可滑动和长按复制</string>
+    <string name="set_proxy_hint_group">网络</string>
+    <string name="set_proxy_prompt_title">网络代理提示</string>
+    <string name="set_proxy_prompt_desc">检测到网络代理或 VPN 时提醒搜索可能变慢；关闭后不再提示</string>
+    <string name="proxy_prompt_title">网络代理提示</string>
+    <string name="proxy_prompt_message">当前你已开启网络代理/VPN可能搜索歌曲会变慢(YouTube不影响)建议您继续关闭代理。</string>
+    <string name="proxy_prompt_continue">继续使用</string>
+    <string name="proxy_prompt_disable">关闭代理</string>
 </resources>

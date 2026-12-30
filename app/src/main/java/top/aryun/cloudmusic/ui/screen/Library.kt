@@ -396,16 +396,25 @@ fun LibraryScreen(nav: NavController) {
             }
 
             LibraryTab.MIGU -> {
-                if (store.isLoggedIn(Source.MIGU)) {
-                    val result = runCatching { MiguApi.userPlaylists() }
-                    miguMyPlaylists = result.getOrDefault(emptyList())
-                    miguTip = result.exceptionOrNull()?.message
-                } else {
-                    miguMyPlaylists = emptyList()
-                    miguTip = null
+                val logged = store.isLoggedIn(Source.MIGU)
+                coroutineScope {
+                    // 我的歌单和推荐歌单并行拉取，切到咪咕标签时不用等两个请求串行。
+                    val my = async {
+                        if (logged) runCatching { MiguApi.userPlaylists() } else null
+                    }
+                    val recommended = async {
+                        runCatching { MiguApi.recommendedPlaylists(12) }
+                    }
+                    miguPlaylists = recommended.await().getOrDefault(emptyList())
+                    val result = my.await()
+                    if (result == null) {
+                        miguMyPlaylists = emptyList()
+                        miguTip = null
+                    } else {
+                        miguMyPlaylists = result.getOrDefault(emptyList())
+                        miguTip = result.exceptionOrNull()?.message
+                    }
                 }
-                miguPlaylists = runCatching { MiguApi.recommendedPlaylists(12) }
-                    .getOrDefault(emptyList())
             }
 
             LibraryTab.YOUTUBE -> {

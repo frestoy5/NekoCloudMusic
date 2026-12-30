@@ -253,9 +253,13 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Fixed the software agreement screen being covered by the status bar and navigation bar on full-screen devices, and added system bar insets
-2. Pressing back on the agreement screen now opens the disagree confirmation instead of exiting or bypassing it
-3. Kept from 3.5.3: automatic Migu playlists after sign-in and the software agreement screen</string>
+    <string name="set_changelog_body">1. Fixed Migu playlists after sign-in: resolve the missing uid, support more login tokens, and add multi-endpoint / cookie-free fallbacks
+2. Settings → About now lets you browse the software terms and the six-step welcome flow
+3. The agreement button now waits for a 10-second countdown before it can be tapped
+4. The welcome flow is now: Welcome → Language → Phone/tablet screen → App icon → Terms → Get started
+5. The built-in browser can open the system browser and other apps; welcome and Migu playlist loading are smoother
+6. Removed Soda Music from membership claiming
+7. A proxy / VPN reminder now warns that song search may slow down, with Continue; Settings → Cleanup can turn the reminder on or off</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
@@ -419,4 +423,15 @@
     <string name="eq_custom_desc">10 bands; moving a slider selects Custom</string>
     <string name="set_audio_effects_eq">Equalizer</string>
     <string name="set_audio_effects_enhance">Enhancements</string>
+    <string name="set_about_view_welcome">Welcome flow</string>
+    <string name="set_about_view_welcome_desc">Browse the six-step first-launch welcome flow</string>
+    <string name="set_about_view_agreement">Software terms of use</string>
+    <string name="set_about_view_agreement_desc">Read the full agreement with scroll and long-press copy</string>
+    <string name="set_proxy_hint_group">Network</string>
+    <string name="set_proxy_prompt_title">Proxy reminder</string>
+    <string name="set_proxy_prompt_desc">Warn when a network proxy or VPN is active because song search may slow down; turn off to stop showing it</string>
+    <string name="proxy_prompt_title">Network proxy reminder</string>
+    <string name="proxy_prompt_message">A network proxy or VPN is active. Song search may be slower (YouTube is not affected). We recommend turning it off.</string>
+    <string name="proxy_prompt_continue">Continue</string>
+    <string name="proxy_prompt_disable">Turn off proxy</string>
 </resources>

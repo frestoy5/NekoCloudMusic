@@ -3,6 +3,7 @@
     <string name="agreement_title">YuefanBox Software Terms of Use</string>
     <string name="agreement_version">Version 2026-12-30 · Effective 2026-12-30</string>
     <string name="agreement_hint">Scroll to read. Long-press the text to select and copy it.</string>
+    <string name="agreement_agree_countdown">I have read and agree to continue (%1$d s)</string>
     <string name="agreement_agree">I have read and agree to continue</string>
     <string name="agreement_disagree">I do not agree to this agreement</string>
     <string name="agreement_reject_title">Cannot continue</string>

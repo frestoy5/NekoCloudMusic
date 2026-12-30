@@ -4,6 +4,7 @@
     <string name="browser_address">URL を入力</string>
     <string name="browser_invalid">有効な HTTP または HTTPS の URL を入力してください</string>
     <string name="browser_go">移動</string>
+    <string name="browser_open_app">外部アプリで開く</string>
     <string name="browser_external">外部ブラウザで開く</string>
     <string name="browser_error">ページを開けませんでした</string>
     <string name="browser_forward">進む</string>

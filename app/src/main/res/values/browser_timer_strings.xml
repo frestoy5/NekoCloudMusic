@@ -4,6 +4,7 @@
     <string name="browser_address">输入网址</string>
     <string name="browser_invalid">请输入有效的 HTTP 或 HTTPS 网址</string>
     <string name="browser_go">前往</string>
+    <string name="browser_open_app">在外部应用打开</string>
     <string name="browser_external">在系统浏览器打开</string>
     <string name="browser_error">无法打开此网页</string>
     <string name="browser_forward">前进</string>

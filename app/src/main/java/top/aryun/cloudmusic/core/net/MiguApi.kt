@@ -437,20 +437,107 @@ object MiguApi {
             out
         }
 
-    private fun authHeaders(): Map<String, String> {
-        val cookie = cookieHeader()
-        val token = cookieValue(cookie, "pacmtoken")
-            .ifBlank { cookieValue(cookie, "mg_auth_pacmtoken") }
-            .ifBlank { cookieValue(cookie, "mg_auth_utoken") }
-            .ifBlank { cookieValue(cookie, "migu_music_token") }
-        val uid = cookieValue(cookie, "mg_auth_uid").ifBlank { cookieValue(cookie, "uid") }
-        val msisdn = cookieValue(cookie, "mg_auth_msisdn")
-        return buildMap {
-            put("channel", "014000D")
-            if (token.isNotBlank()) put("pacmtoken", token)
-            if (uid.isNotBlank()) put("uid", uid)
-            if (msisdn.isNotBlank()) put("msisdn", msisdn)
+    private data class Credentials(
+        val cookie: String,
+        val token: String,
+        val uid: String,
+        val msisdn: String,
+    )
+
+    private fun tokenCandidates(cookie: String): List<String> = listOf(
+        "pacmtoken",
+        "mg_auth_pacmtoken",
+        "mg_auth_utoken",
+        "migu_music_token",
+    ).mapNotNull { cookieValue(cookie, it).takeIf(String::isNotBlank) }.distinct()
+
+    /** WebView 登录可能先落 pacmtoken、后落 mg_auth_uid；uid 缺失时用 token 换用户信息。 */
+    private fun resolveUid(token: String, cookie: String): String {
+        if (token.isBlank()) return ""
+        val endpoints = listOf(
+            "https://c.musicapp.migu.cn/user/h5/user-info/v1.0",
+            "$PC_HOST/user/h5/user-info/v1.0",
+        )
+        for (url in endpoints) {
+            val root = runCatching {
+                getJson(
+                    url,
+                    headers = mapOf(
+                        "channel" to "014000D",
+                        "pacmtoken" to token,
+                        "appId" to "h5",
+                        "platform" to "H5",
+                    ),
+                    cookie = cookie,
+                )
+            }.getOrNull()
+            if (root?.optString("code") != "000000") continue
+            val data = root.optJSONObject("data")
+            val info = data?.optJSONObject("userInfo")
+                ?: data?.optJSONObject("userInfoItem")
+                ?: data
+            val uid = info?.optString("userId").orEmpty()
+                .ifBlank { info?.optString("id").orEmpty() }
+                .ifBlank { info?.optString("uid").orEmpty() }
+                .ifBlank { data?.optString("userId").orEmpty() }
+            if (uid.isNotBlank()) {
+                AppGraph.store.saveResolvedMiguUid(uid)
+                return uid
+            }
         }
+        return ""
+    }
+
+    private fun withCookieValue(cookie: String, name: String, value: String): String {
+        val cleaned = cookie.split(';')
+            .map { it.trim() }
+            .filter { it.isNotBlank() && !it.startsWith("$name=") }
+            .joinToString("; ")
+        return if (cleaned.isBlank()) "$name=$value" else "$cleaned; $name=$value"
+    }
+
+    private fun credentialsFor(token: String): Credentials {
+        val cookie = cookieHeader()
+        val uidFromCookie = cookieValue(cookie, "mg_auth_uid").ifBlank { cookieValue(cookie, "uid") }
+        val uid = uidFromCookie.ifBlank { resolveUid(token, cookie) }
+        // 有些登录流程先落 token、后落 uid；请求时把没有持久化进 Cookie 的 uid 补上。
+        val requestCookie = if (uidFromCookie.isBlank() && uid.isNotBlank()) {
+            withCookieValue(cookie, "mg_auth_uid", uid)
+        } else {
+            cookie
+        }
+        return Credentials(
+            cookie = requestCookie,
+            token = token,
+            uid = uid,
+            msisdn = cookieValue(cookie, "mg_auth_msisdn"),
+        )
+    }
+
+    /** 参考咪咕桌面端的用户态请求头；用户接口主要认 pacmtoken + uid。 */
+    private fun userApiHeaders(c: Credentials): Map<String, String> = buildMap {
+        put("channel", "014000D")
+        if (c.token.isNotBlank()) put("pacmtoken", c.token)
+        if (c.uid.isNotBlank()) put("uid", c.uid)
+        if (c.msisdn.isNotBlank()) put("msisdn", c.msisdn)
+    }
+
+    /** 网页 SDK 默认头，作为用户主页接口的第二套请求头。 */
+    private fun webHeaders(c: Credentials): Map<String, String> = buildMap {
+        put("test", "00")
+        put("channel", "014X031")
+        put("subchannel", "014X031")
+        put("appId", "h5")
+        put("platform", "H5")
+        put("deviceId", deviceId)
+        put("ua", "Android_migu")
+        put("version", "6.8.8")
+        put("IMEI", "h5page")
+        put("IMSI", "h5page")
+        put("timestamp", System.currentTimeMillis().toString())
+        if (c.token.isNotBlank()) put("pacmtoken", c.token)
+        if (c.uid.isNotBlank()) put("uid", c.uid)
+        if (c.msisdn.isNotBlank()) put("msisdn", c.msisdn)
     }
 
     private fun parseUserPlaylists(root: JSONObject): List<Playlist> {
@@ -476,29 +563,50 @@ object MiguApi {
     /** 当前咪咕账号的「我喜欢的」、自建歌单与收藏歌单。未登录或登录失效时抛错。 */
     suspend fun userPlaylists(limit: Int = 500): List<Playlist> = withContext(Dispatchers.IO) {
         if (!isLoggedIn()) throw IllegalStateException("请先登录咪咕音乐")
-        val headers = authHeaders()
-        val primary = runCatching {
-            getJson("$PC_HOST/pc/user/home-page/trust-uid/v1.0", headers = headers)
-        }
-        val primaryRoot = primary.getOrNull()
-        val first = primaryRoot?.let(::parseUserPlaylists).orEmpty()
-        if (first.isNotEmpty()) return@withContext first.take(limit)
+        val cookie = cookieHeader()
+        val tokens = tokenCandidates(cookie)
+        if (tokens.isEmpty()) throw IllegalStateException("请先登录咪咕音乐")
+        var lastMessage = "获取咪咕歌单失败"
 
-        val secondary = runCatching {
-            getJson("$PC_HOST/pc/user/home-page/v2.0", headers = headers)
+        // 登录页可能只先写入某一类 token；逐个尝试，避免拿到 utoken 时误判登录失效。
+        for (token in tokens) {
+            val creds = credentialsFor(token)
+            var sawSuccess = false
+            val primaryAttempts = listOf(
+                // 网页版 SDK 的默认路径优先：带完整网页头和登录 Cookie。
+                Triple("$RESOURCE_HOST/pc/user/home-page/v2.0", webHeaders(creds), creds.cookie),
+                Triple("$PC_HOST/pc/user/home-page/trust-uid/v1.0", userApiHeaders(creds), creds.cookie),
+                Triple("$PC_HOST/pc/user/home-page/trust-uid/v1.0", userApiHeaders(creds), ""),
+                Triple("$PC_HOST/pc/user/home-page/trust-uid/v1.0", webHeaders(creds), creds.cookie),
+            )
+            for ((url, headers, cookieHeader) in primaryAttempts) {
+                val root = runCatching { getJson(url, headers = headers, cookie = cookieHeader) }.getOrNull()
+                if (root?.optString("code") == "000000") {
+                    sawSuccess = true
+                    val list = parseUserPlaylists(root)
+                    if (list.isNotEmpty()) return@withContext list.take(limit)
+                } else {
+                    lastMessage = root?.optString("info").orEmpty().ifBlank { lastMessage }
+                }
+            }
+            // 再用网页域名、无 Cookie 的请求兜底一次。
+            val secondaryAttempts = listOf(
+                Triple("$RESOURCE_HOST/pc/user/home-page/v2.0", webHeaders(creds), ""),
+            )
+            for ((url, headers, cookieHeader) in secondaryAttempts) {
+                val root = runCatching { getJson(url, headers = headers, cookie = cookieHeader) }.getOrNull()
+                if (root?.optString("code") == "000000") {
+                    sawSuccess = true
+                    val list = parseUserPlaylists(root)
+                    if (list.isNotEmpty()) return@withContext list.take(limit)
+                } else {
+                    lastMessage = root?.optString("info").orEmpty().ifBlank { lastMessage }
+                }
+            }
+            if (sawSuccess) return@withContext emptyList()
         }
-        val secondRoot = secondary.getOrNull()
-        val second = secondRoot?.let(::parseUserPlaylists).orEmpty()
-        if (second.isNotEmpty()) return@withContext second.take(limit)
-
-        if (primaryRoot?.optString("code") == "000000" || secondRoot?.optString("code") == "000000") {
-            return@withContext emptyList()
-        }
-        val message = primaryRoot?.optString("info").orEmpty()
-            .ifBlank { secondRoot?.optString("info").orEmpty() }
-            .ifBlank { primary.exceptionOrNull()?.message.orEmpty() }
-            .ifBlank { "获取咪咕歌单失败" }
-        throw IllegalStateException(message)
+        NPLogger.w(TAG, "咪咕歌单读取失败：$lastMessage")
+        throw IllegalStateException(lastMessage)
     }
 
     suspend fun playlistDetail(id: String): Playlist? = withContext(Dispatchers.IO) {
@@ -592,18 +700,19 @@ object MiguApi {
     /** 用 WebView 登录后保存的 userId 拉取昵称/头像；失败不影响登录态。 */
     suspend fun refreshProfile(): Boolean = withContext(Dispatchers.IO) {
         val cookies = AppGraph.store.cookieMap(Source.MIGU)
-        val uid = cookies["mg_auth_uid"].orEmpty().ifBlank { cookies["mg_auth_msisdn"].orEmpty() }
+        val token = tokenCandidates(cookieHeader()).firstOrNull().orEmpty()
+        val creds = credentialsFor(token)
+        val uid = creds.uid.ifBlank { cookies["mg_auth_msisdn"].orEmpty() }
         if (uid.isBlank()) return@withContext false
         runCatching {
             val root = getJson(
                 "$PC_HOST/pc/user/user-info/v1.0?userId=${enc(uid)}",
                 headers = mapOf(
-                    "pacmtoken" to cookies["pacmtoken"].orEmpty().ifBlank {
-                        cookies["mg_auth_pacmtoken"].orEmpty()
-                    },
+                    "pacmtoken" to creds.token,
                     "AppId" to "yyapp2",
                     "Version" to "7.0.4",
                 ),
+                cookie = creds.cookie,
             )
             if (root.optString("code") != "000000") return@runCatching false
             val data = root.optJSONObject("data") ?: return@runCatching false

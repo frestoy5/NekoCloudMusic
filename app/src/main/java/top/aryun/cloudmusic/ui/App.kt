@@ -64,6 +64,7 @@ import top.aryun.cloudmusic.ui.widgets.Surface
 import androidx.compose.material3.Text
 import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +83,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.widget.Toast
 import kotlinx.coroutines.launch
@@ -112,6 +117,7 @@ import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.cache.PageCacheHost
 import top.aryun.cloudmusic.core.model.Source
+import top.aryun.cloudmusic.core.net.NetworkSettings
 import top.aryun.cloudmusic.core.net.NetworkStatus
 import top.aryun.cloudmusic.listentogether.ListenTogetherInviteBus
 import top.aryun.cloudmusic.player.PlaybackGate
@@ -124,6 +130,7 @@ import top.aryun.cloudmusic.ui.components.UpdatePromptHost
 import top.aryun.cloudmusic.ui.components.formatDuration
 import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.screen.AccountCenterScreen
+import top.aryun.cloudmusic.ui.screen.AgreementViewerScreen
 import top.aryun.cloudmusic.ui.screen.AlbumScreen
 import top.aryun.cloudmusic.ui.screen.AnimeHomeScreen
 import top.aryun.cloudmusic.ui.screen.AnimePlayerScreen
@@ -177,6 +184,8 @@ object Routes {
     const val MV_COLLECTION = "mvCollection"
     const val AUDIO_EFFECTS = "audioEffects"
     const val ACCOUNT_CENTER = "accountCenter"
+    const val AGREEMENT = "agreement"
+    const val WELCOME_PREVIEW = "welcomePreview"
 
     /** 一起听房间页与调试面板。 */
     const val LISTEN_TOGETHER = "listenTogether"
@@ -309,6 +318,33 @@ private const val MAX_CONTENT_WIDTH_DP = 640
 private fun String.encodeURLPath(): String =
     java.net.URLEncoder.encode(this, "UTF-8").replace("+", "%20")
 
+
+/** 系统 VPN（例如代理 App 建立的 VPN）是否正在承载默认网络。 */
+@Composable
+private fun rememberVpnActive(): Boolean {
+    val context = LocalContext.current
+    var active by remember { mutableStateOf(false) }
+    DisposableEffect(context) {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                active = networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            }
+
+            override fun onLost(network: Network) {
+                active = false
+            }
+        }
+        runCatching {
+            active = cm?.getNetworkCapabilities(cm.activeNetwork)
+                ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+            cm?.registerDefaultNetworkCallback(callback)
+        }
+        onDispose { runCatching { cm?.unregisterNetworkCallback(callback) } }
+    }
+    return active
+}
+
 /**
  * 应用根：
  *  - 手机默认使用液态玻璃底栏，可切换回标准 NavigationBar；
@@ -325,7 +361,24 @@ fun App() {
 
     var showLaunch by rememberSaveable { mutableStateOf(AppGraph.store.launchAnimationEnabled) }
 
-    // 软件使用协议：升级到带协议版本后先要求同意，不同意只能退出。
+    // 首次启动的完整欢迎流程（含语言、屏幕、图标、协议，最后才开始使用）。
+    var showWelcome by remember { mutableStateOf(!AppGraph.store.onboardingDone) }
+    if (showWelcome) {
+        if (showLaunch) {
+            LaunchSplashScreen(onFinished = { showLaunch = false })
+            return
+        }
+        WelcomeScreen(
+            onDone = {
+                AppGraph.store.agreementAccepted = true
+                AppGraph.store.onboardingDone = true
+                showWelcome = false
+            },
+        )
+        return
+    }
+
+    // 老用户升级后如果还没同意协议，单独补一次协议确认（同意按钮同样有 10 秒倒计时）。
     var showAgreement by remember { mutableStateOf(!AppGraph.store.agreementAccepted) }
     if (showAgreement) {
         if (showLaunch) {
@@ -336,22 +389,6 @@ fun App() {
             onAgree = {
                 AppGraph.store.agreementAccepted = true
                 showAgreement = false
-            },
-        )
-        return
-    }
-
-    // 首次启动欢迎界面：完成或跳过后才进入主导航。
-    var showWelcome by remember { mutableStateOf(!AppGraph.store.onboardingDone) }
-    if (showWelcome) {
-        if (showLaunch) {
-            LaunchSplashScreen(onFinished = { showLaunch = false })
-            return
-        }
-        WelcomeScreen(
-            onDone = {
-                AppGraph.store.onboardingDone = true
-                showWelcome = false
             },
         )
         return
@@ -509,6 +546,50 @@ fun App() {
     val backStackEntry by nav.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
     val showBar = route in topLevel
+
+    // 网络代理 / 系统 VPN 提醒：可在设置 → 净化里关闭提示。
+    val networkRev by NetworkSettings.revision.collectAsStateWithLifecycle()
+    val proxyEnabled = remember(networkRev) { NetworkSettings.proxyEnabled }
+    val vpnActive = rememberVpnActive()
+    val proxyPromptRev by AppGraph.store.proxyPromptRevision.collectAsStateWithLifecycle()
+    var proxyPromptAck by remember { mutableStateOf(false) }
+    var showProxyPrompt by remember { mutableStateOf(false) }
+    LaunchedEffect(proxyEnabled || vpnActive, proxyPromptRev) {
+        val active = proxyEnabled || vpnActive
+        if (!active) {
+            proxyPromptAck = false
+            showProxyPrompt = false
+        } else if (AppGraph.store.proxyPromptEnabled && !proxyPromptAck) {
+            showProxyPrompt = true
+        } else if (!AppGraph.store.proxyPromptEnabled) {
+            showProxyPrompt = false
+        }
+    }
+    if (showProxyPrompt) {
+        AlertDialog(
+            onDismissRequest = {
+                showProxyPrompt = false
+                proxyPromptAck = true
+            },
+            title = { Text(stringResource(R.string.proxy_prompt_title)) },
+            text = { Text(stringResource(R.string.proxy_prompt_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showProxyPrompt = false
+                    proxyPromptAck = true
+                }) { Text(stringResource(R.string.proxy_prompt_continue)) }
+            },
+            dismissButton = {
+                if (proxyEnabled) {
+                    TextButton(onClick = {
+                        NetworkSettings.proxyEnabled = false
+                        showProxyPrompt = false
+                        proxyPromptAck = false
+                    }) { Text(stringResource(R.string.proxy_prompt_disable)) }
+                }
+            },
+        )
+    }
     fun selectTab(tab: TopTab) {
         if (route != tab.route) nav.navigate(tab.route) {
             popUpTo(nav.graph.startDestinationId)
@@ -768,6 +849,12 @@ fun App() {
                     page(Routes.SETTINGS) { SettingsScreen(nav) }
                     page(Routes.SETTINGS_SECTION) { entry ->
                         SettingsScreen(nav, initialSection = entry.arguments?.getString("section"))
+                    }
+                    page(Routes.AGREEMENT) {
+                        AgreementViewerScreen(onBack = { nav.popBackStack() })
+                    }
+                    page(Routes.WELCOME_PREVIEW) {
+                        WelcomeScreen(preview = true, onDone = { nav.popBackStack() })
                     }
                     page(Routes.LISTEN_TOGETHER) { ListenTogetherScreen(nav) }
                     page(Routes.LISTEN_TOGETHER_DEBUG) {

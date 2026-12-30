@@ -10,4 +10,22 @@
     <string name="welcome_page3_title">音楽の旅をはじめよう</string>
     <string name="welcome_page3_desc">毎日のおすすめ、コメント、Kugou コンセプト版会員、横断再生の準備ができました。\nログインは「設定 → アカウント」から。</string>
     <string name="welcome_prev">戻る</string>
+    <string name="welcome_step_language_title">言語を設定</string>
+    <string name="welcome_step_language_desc">表示言語を選択します。切り替えるとすぐに画面が更新されます。</string>
+    <string name="welcome_step_screen_title">スマホ・タブレットの画面を調整</string>
+    <string name="welcome_step_screen_desc">使用する端末に合わせて画面の向き、表示サイズ、文字サイズを調整できます。後から設定でも変更できます。</string>
+    <string name="welcome_step_screen_size_title">表示サイズ</string>
+    <string name="welcome_screen_phone">現在の端末：スマホ</string>
+    <string name="welcome_screen_tablet">現在の端末：タブレット / ワイド画面</string>
+    <string name="welcome_step_icon_title">アプリアイコンを変更</string>
+    <string name="welcome_step_icon_desc">内蔵アイコンを選ぶか、写真から作った独立したホーム画面ショートカットを使用します。</string>
+    <string name="welcome_step_start_title">準備完了</string>
+    <string name="welcome_step_start_desc">設定が完了しました。「はじめる」を押して YueFanBox を開きます。</string>
+    <string name="welcome_preview_badge">ウェルカムフローのプレビュー</string>
+    <string name="welcome_close">閉じる</string>
+    <string name="welcome_preview_agreement_note">プレビュー：同意ボタンは表示のみで、実際の初回起動時に同意状態が保存されます。</string>
+    <string name="welcome_preview_start_note">プレビューでは「はじめる」を押すと概要ページに戻ります。</string>
+    <string name="welcome_preview_exit_title">プレビューを終了</string>
+    <string name="welcome_preview_exit_text">プレビューでは初回設定の状態を変更しません。終了しますか？</string>
+    <string name="welcome_preview_exit">プレビューを終了</string>
 </resources>

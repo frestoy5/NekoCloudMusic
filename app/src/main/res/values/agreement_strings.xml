@@ -3,6 +3,7 @@
     <string name="agreement_title">YuefanBox 软件使用协议</string>
     <string name="agreement_version">版本 2026-12-30 · 生效日期 2026-12-30</string>
     <string name="agreement_hint">上下滑动阅读；长按文字可选择并复制。</string>
+    <string name="agreement_agree_countdown">我已阅读并同意继续使用（%1$d 秒）</string>
     <string name="agreement_agree">我已阅读并同意继续使用</string>
     <string name="agreement_disagree">我不同意此协议</string>
     <string name="agreement_reject_title">无法继续使用</string>

@@ -10,4 +10,22 @@
     <string name="welcome_page3_title">Start your music journey</string>
     <string name="welcome_page3_desc">Daily picks, comments, Kugou Concept membership and cross-source playback are ready.\nSign in from Settings → Accounts.</string>
     <string name="welcome_prev">Back</string>
+    <string name="welcome_step_language_title">Choose language</string>
+    <string name="welcome_step_language_desc">Pick the interface language. The screen refreshes immediately after switching.</string>
+    <string name="welcome_step_screen_title">Adjust for phone or tablet</string>
+    <string name="welcome_step_screen_desc">Set screen orientation, interface size and font size for your phone or tablet. You can change these later in Settings.</string>
+    <string name="welcome_step_screen_size_title">Interface size</string>
+    <string name="welcome_screen_phone">Current device: phone</string>
+    <string name="welcome_screen_tablet">Current device: tablet / wide screen</string>
+    <string name="welcome_step_icon_title">Change app icon</string>
+    <string name="welcome_step_icon_desc">Choose a built-in icon, or pick a photo to use as a separate home-screen shortcut.</string>
+    <string name="welcome_step_start_title">All set</string>
+    <string name="welcome_step_start_desc">Setup is complete. Tap Get started to enter YueFanBox.</string>
+    <string name="welcome_preview_badge">Welcome flow preview</string>
+    <string name="welcome_close">Close</string>
+    <string name="welcome_preview_agreement_note">Preview mode: the agree button is only demonstrated; consent is saved during the real first launch.</string>
+    <string name="welcome_preview_start_note">Preview mode: tapping Get started returns to About.</string>
+    <string name="welcome_preview_exit_title">Exit preview</string>
+    <string name="welcome_preview_exit_text">This preview does not change your onboarding state. Exit the preview?</string>
+    <string name="welcome_preview_exit">Exit preview</string>
 </resources>

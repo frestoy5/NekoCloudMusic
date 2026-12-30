@@ -53,6 +53,17 @@ class SessionStore(context: Context) {
         if (source == Source.MIGU) miguLoginRevision.value++
     }
 
+    /** 只补写咪咕 uid，不触发菜单/曲库刷新，避免在拉歌单时造成回环。 */
+    fun saveResolvedMiguUid(uid: String) {
+        if (uid.isBlank()) return
+        val map = cookieMap(Source.MIGU).toMutableMap()
+        if (map["mg_auth_uid"] == uid) return
+        map["mg_auth_uid"] = uid
+        val json = JSONObject()
+        map.forEach { (k, v) -> if (k.isNotBlank()) json.put(k, v) }
+        prefs.edit { putString("${Source.MIGU.id}_cookies", json.toString()) }
+    }
+
     fun displayName(source: Source): String =
         prefs.getString("${source.id}_name", "") ?: ""
 
@@ -698,6 +709,17 @@ class SessionStore(context: Context) {
 
     /** 咪咕登录 / 退出时自增，曲库的咪咕标签据此重新拉取用户歌单。 */
     val miguLoginRevision = MutableStateFlow(0)
+
+    /** 净化里的网络代理提示开关变更时自增。 */
+    val proxyPromptRevision = MutableStateFlow(0)
+
+    /** 是否在检测到代理 / VPN 时提醒搜索可能变慢。 */
+    var proxyPromptEnabled: Boolean
+        get() = prefs.getBoolean(KEY_PROXY_PROMPT_ENABLED, true)
+        set(value) {
+            prefs.edit { putBoolean(KEY_PROXY_PROMPT_ENABLED, value) }
+            proxyPromptRevision.value++
+        }
 
     var hideNavHome: Boolean
         get() = prefs.getBoolean(KEY_HIDE_NAV_HOME, false)
@@ -1360,6 +1382,7 @@ class SessionStore(context: Context) {
         private const val KEY_FONT_SCALE = "font_scale"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_AGREEMENT_ACCEPTED = "agreement_accepted"
+        private const val KEY_PROXY_PROMPT_ENABLED = "proxy_prompt_enabled"
         private const val KEY_HIDE_NAV_HOME = "hide_nav_home"
         private const val KEY_HIDE_NAV_ANIME = "hide_nav_anime"
         private const val KEY_HIDE_NAV_DYNAMIC = "hide_nav_dynamic"
