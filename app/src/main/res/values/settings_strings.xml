@@ -260,17 +260,9 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 新增自定义音源：可从文件、链接或粘贴导入 LX Music / MusicFree 脚本，在独立 QuickJS 沙箱运行；支持启用/停用、删除、配置变量，播放时优先尝试自定义源，失败回退内置
-2. 支持常见 MusicFree 模块（axios、crypto-js、cheerio、qs、he、dayjs、big-integer）和 LX musicUrl / MusicFree search、getMediaSource；返回的播放请求头会透传给播放器
-3. 优化软件使用协议：补充自定义音源、番剧规则、代理/VPN、开源组件说明，协议页新增要点卡片
-4. 番剧播放页参考 Kazumi 重做：画面内返回/刷新/设置、选集/评论标签、播放线路下拉、全部剧集卡片、当前选集/已缓存标记、下载选择
-5. 修复番剧解析：支持 POST 返回的 m3u8（写入本地缓存并转换分片绝对地址）、iframe 参数里的媒体地址、XHR/fetch 方法识别；本地清单可直接播放
-6. 规则管理按参考样式重做：我的规则、搜索筛选、添加规则/规则仓库、JSON/链接/kazumi:// 导入、启用停用、拖动排序、删除本地规则；离线也可用本地规则
-7. 修复设置 → 番剧设置进入/返回子页没有动画
-8. 同步主分支的播放器底部 Dock、可拖拽播放面板与新的传输控制界面
-9. 播放页新增旧版 / 新版界面切换：旧版点按切歌，新版点按快进或后退 30 秒、长按切歌；默认保留旧版回退
-说明：自定义音源用于播放取链，不会加入搜索页结果；MusicFree 使用常用模块兼容层，依赖登录 Cookie 或未内置 Node 模块的插件可能无法使用。
-</string>
+    <string name="set_changelog_body">1. 播放页新增旧版 / 新版界面切换：旧版点按切歌，新版点按快进或后退 30 秒、长按切歌；默认保留旧版回退
+2. 同步主分支的播放器底部 Dock、可拖拽播放面板与新的传输控制界面
+3. 3.5.6 的自定义音源、软件使用协议、番剧播放页与解析、规则管理和设置子页动画均保留</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>

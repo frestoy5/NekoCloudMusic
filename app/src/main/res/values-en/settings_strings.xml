@@ -257,17 +257,9 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Added custom sources: import LX Music / MusicFree scripts from files, links, or pasted text and run them in an isolated QuickJS sandbox; enable, disable, delete, configure variables; try custom sources first during playback and fall back to built-in sources
-2. Support common MusicFree modules (axios, crypto-js, cheerio, qs, he, dayjs, big-integer) and LX musicUrl / MusicFree search and getMediaSource; playback headers returned by a plugin are passed to the player
-3. Reworked the software terms with sections for custom sources, anime rules, proxies/VPNs, and open-source components; the terms screen now shows key points
-4. Redesigned the anime player after Kazumi: back/refresh/settings inside the player, Episodes/Comments tabs, playback-line dropdown, episode cards, current/cached markers, download selection
-5. Fixed anime source resolution: POST-returned m3u8 playlists are written to a local cache with absolute segment URLs; media URLs nested in iframe query parameters and XHR/fetch methods are recognized; local playlists play through ExoPlayer
-6. Redesigned rule management: My rules card, search/filter, Add rule / Rule repository, import JSON/URL/kazumi:// links, enable/disable, drag reorder, delete local rules; local rules remain available offline
-7. Fixed missing transition animation when entering/leaving settings → Bangumi settings pages
-8. Synced the Play All / player dock, draggable player sheet and new transport controls from main
-9. Added an old/new player interface switch: the old player taps to change tracks; the new player taps to seek ±30 seconds and long-presses to change tracks; the old player remains the default fallback
-Note: custom sources resolve playback URLs and do not add search-page results. MusicFree uses a compatibility layer for common modules; plugins that need login cookies or unbuilt Node modules may not work.
-</string>
+    <string name="set_changelog_body">1. Added an old/new player interface switch: the old player taps to change tracks; the new player taps to seek ±30 seconds and long-presses to change tracks; the old player remains the default fallback
+2. Synced the Play All / player dock, draggable player sheet and new transport controls from main
+3. All 3.5.6 features remain: custom sources, software terms, anime player and resolver, rule manager, and settings subpage animations</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
