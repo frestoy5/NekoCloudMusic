@@ -73,6 +73,8 @@ import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.player.downloadSong
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.artworkPreview
+import top.aryun.cloudmusic.ui.artworkTarget
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.PlayAllButton
@@ -100,7 +102,9 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
     // 歌单内容挂在页面缓存上：从播放器 / 歌手 / 专辑等返回时秒开，不再转圈重拉
     val cache = rememberPageCache()
     val hadSongs = remember { cache.has("songs") }
-    var detail by cache.state<Playlist?>("detail") { null }
+    val preview = artworkPreview()
+    var loadedDetail by cache.state<Playlist?>("detail") { null }
+    val detail = loadedDetail ?: preview?.item as? Playlist
     var songs by cache.state("songs") { emptyList<Song>() }
     var total by cache.state("total") { 0 }
     var page by cache.state("page") { 1 }
@@ -118,7 +122,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
 
     suspend fun loadDetail() {
         NPLogger.i("PlaylistDetail", "打开歌单 source=${source.id} id=$id")
-        detail = runCatching {
+        loadedDetail = runCatching {
             when (source) {
                 Source.NETEASE -> NeteaseApi.playlistDetail(id)
                 Source.QQ -> QQApi.playlistDetail(id)
@@ -141,7 +145,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
     fun saveOfflineCache(result: Paged<Song>) {
         runCatching {
             val json = JSONObject()
-            detail?.let { json.put("detail", JsonCodecs.playlistToJson(it)) }
+            loadedDetail?.let { json.put("detail", JsonCodecs.playlistToJson(it)) }
             json.put("songs", JsonCodecs.songsToJson(result.items))
             json.put("total", result.total)
             AppGraph.store.cachePut(cacheKey, json.toString())
@@ -155,7 +159,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
             val json = JSONObject(text)
             val cachedSongs = JsonCodecs.songsFromJson(json.optString("songs"))
             if (cachedSongs.isEmpty()) return false
-            if (detail == null) detail = JsonCodecs.playlistFromJson(json.optJSONObject("detail"))
+            if (loadedDetail == null) loadedDetail = JsonCodecs.playlistFromJson(json.optJSONObject("detail"))
             songs = cachedSongs
             total = json.optInt("total", cachedSongs.size)
             hasMore = false
@@ -332,6 +336,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
         RefreshList(
             refresh = refresh,
             enabled = !selecting && !loading,
+            showInitialLoader = refresh.initialLoading && detail == null,
             topPadding = scaffoldPadding.calculateTopPadding(),
             state = listState,
             contentPadding = PaddingValues(bottom = 160.dp),
@@ -348,11 +353,14 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 AsyncImage(
-                                    model = detail?.cover.orEmpty(),
+                                    model = detail?.cover?.ifBlank { preview?.url },
+                                    placeholder = preview?.painter,
+                                    error = preview?.painter,
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
                                         .size(112.dp)
+                                        .artworkTarget()
                                         .clip(RoundedCornerShape(14.dp)),
                                 )
                                 Spacer(Modifier.width(14.dp))
@@ -500,7 +508,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                 )
             }
 
-            if (loading && !refresh.refreshing && page > 1) {
+            if (loading && !refresh.refreshing && (page > 1 || songs.isEmpty())) {
                 item(key = "loadingMore") {
                     Row(
                         Modifier

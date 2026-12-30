@@ -78,6 +78,7 @@ import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.update.UpdateChecker
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.artworkLink
 import top.aryun.cloudmusic.ui.components.LiveRoomEntryDialog
 import top.aryun.cloudmusic.ui.components.PlayAllButton
 import top.aryun.cloudmusic.ui.components.RefreshList
@@ -122,15 +123,19 @@ private fun HomeCover(
     title: String,
     subtitle: String,
     lines: Int,
+    playlist: Playlist? = null,
     onClick: () -> Unit,
 ) {
     val miuix = AppTheme.miuix
-    Column(Modifier.width(width).clickable(onClick = onClick)) {
+    val link = playlist?.let { artworkLink(it, url, onClick) }
+    Column(Modifier.width(width).clickable(onClick = link?.onClick ?: onClick)) {
         AsyncImage(
             model = url,
+            onSuccess = { link?.onLoad?.invoke(it.painter) },
             contentDescription = title,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                .then(link?.modifier ?: Modifier)
                 .clip(if (miuix) RoundedCornerShape(14.dp) else MaterialTheme.shapes.large),
         )
         Spacer(Modifier.height(6.dp))
@@ -307,7 +312,7 @@ fun HomeScreen(nav: NavController) {
                 )
                 HomeCoverRow(132.dp) { width ->
                     items(list, key = { it.id }) { playlist ->
-                        HomeCover(width, playlist.cover, playlist.name, playlist.author, 2) {
+                        HomeCover(width, playlist.cover, playlist.name, playlist.author, 2, playlist) {
                             nav.navigate(Routes.playlist(playlist.source, playlist.id))
                         }
                     }

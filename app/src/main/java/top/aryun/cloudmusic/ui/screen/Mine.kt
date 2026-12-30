@@ -72,6 +72,7 @@ import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.artworkLink
 import top.aryun.cloudmusic.ui.components.SectionHeader
 import top.aryun.cloudmusic.ui.components.labelText
 
@@ -509,19 +510,22 @@ internal fun LazyListScope.playlistGroup(
 
 @Composable
 internal fun PlaylistCard(p: Playlist, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val link = artworkLink(p, p.cover, onClick)
     Column(
         modifier
-            .clickable(onClick = onClick),
+            .clickable(onClick = link.onClick),
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1.4f)
+                .then(link.modifier)
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             AsyncImage(
                 model = p.cover,
+                onSuccess = { link.onLoad(it.painter) },
                 contentDescription = p.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

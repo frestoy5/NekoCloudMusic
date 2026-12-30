@@ -40,7 +40,10 @@ import top.aryun.cloudmusic.core.model.Album
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.player.PlayerController
+import top.aryun.cloudmusic.ui.artworkPreview
+import top.aryun.cloudmusic.ui.artworkTarget
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
+import top.aryun.cloudmusic.ui.components.Loading
 import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBlockItem
@@ -56,7 +59,9 @@ fun AlbumScreen(nav: NavController, id: String) {
     val playState by PlayerController.state.collectAsStateWithLifecycle()
 
     val cache = rememberPageCache()
-    var album by cache.state<Album?>("album") { null }
+    val preview = artworkPreview()
+    var loadedAlbum by cache.state<Album?>("album") { null }
+    val album = loadedAlbum ?: preview?.item as? Album
     var songs by cache.state("songs") { emptyList<Song>() }
     var error by cache.state<String?>("error") { null }
 
@@ -66,7 +71,7 @@ fun AlbumScreen(nav: NavController, id: String) {
             error = context.getString(R.string.alb_missing_id)
             return@rememberPageRefresh
         }
-        album = runCatching { NeteaseApi.albumDetail(id) }.getOrNull()
+        loadedAlbum = runCatching { NeteaseApi.albumDetail(id) }.getOrNull()
         runCatching { NeteaseApi.albumSongs(id) }
             .onSuccess { songs = it }
             .onFailure { error = it.message ?: context.getString(R.string.alb_load_fail) }
@@ -89,6 +94,7 @@ fun AlbumScreen(nav: NavController, id: String) {
     ) { scaffoldPadding ->
         RefreshList(
             refresh = refresh,
+            showInitialLoader = refresh.initialLoading && album == null,
             topPadding = scaffoldPadding.calculateTopPadding(),
             contentPadding = PaddingValues(bottom = 160.dp),
         ) {
@@ -105,11 +111,14 @@ fun AlbumScreen(nav: NavController, id: String) {
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     AsyncImage(
-                                        model = d.cover,
+                                        model = d.cover.ifBlank { preview?.url },
+                                        placeholder = preview?.painter,
+                                        error = preview?.painter,
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(110.dp)
+                                            .artworkTarget()
                                             .clip(RoundedCornerShape(12.dp)),
                                     )
                                     Spacer(Modifier.width(14.dp))
@@ -133,7 +142,7 @@ fun AlbumScreen(nav: NavController, id: String) {
                                             buildString {
                                                 if (d.publishDate.isNotEmpty()) append(d.publishDate)
                                                 append(" · ")
-                                                append(stringResource(R.string.alb_count_unit, songs.size))
+                                                append(stringResource(R.string.alb_count_unit, if (refresh.initialLoading) d.songCount else songs.size))
                                             },
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -145,6 +154,7 @@ fun AlbumScreen(nav: NavController, id: String) {
                     }
                 }
             }
+            if (refresh.initialLoading && songs.isEmpty()) item(key = "loading") { Loading() }
             error?.let { msg ->
                 item(key = "error") { Text(msg, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error) }
             }

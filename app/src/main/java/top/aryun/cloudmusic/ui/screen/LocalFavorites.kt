@@ -63,6 +63,9 @@ import top.aryun.cloudmusic.ui.components.Cover
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.SectionHeader
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.artworkLink
+import top.aryun.cloudmusic.ui.artworkPreview
+import top.aryun.cloudmusic.ui.artworkTarget
 import top.aryun.cloudmusic.ui.components.SongRow
 import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.theme.Icon
@@ -269,15 +272,16 @@ internal fun LocalFavoritesPane(
                 playlists,
                 key = { _, playlist -> "lp_${playlist.id}" },
             ) { _, playlist ->
+                val link = artworkLink(playlist.id, playlist.cover) { nav.navigate(Routes.localPlaylist(playlist.id)) }
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { nav.navigate(Routes.localPlaylist(playlist.id)) }
+                        .clickable(onClick = link.onClick)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Cover(playlist.cover, Modifier.size(48.dp), corner = 12)
+                    Cover(playlist.cover, Modifier.size(48.dp).then(link.modifier), corner = 12, onLoad = link.onLoad)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             playlist.name,
@@ -400,10 +404,7 @@ internal fun LocalPlaylistScreen(nav: NavController, id: String) {
             contentPadding = PaddingValues(bottom = 120.dp),
         ) {
             item(key = "playlistActions") {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                val actions = @Composable {
                     FilledTonalButton(
                         enabled = current.songs.isNotEmpty(),
                         onClick = { scope.launch { PlayerController.playQueue(context, current.songs, 0) } },
@@ -414,6 +415,23 @@ internal fun LocalPlaylistScreen(nav: NavController, id: String) {
                     FilledTonalButton(onClick = { showAdd = true }) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.lib_local_playlist_add_songs))
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (current.cover.isBlank()) {
+                        actions()
+                    } else {
+                        Cover(
+                            current.cover,
+                            Modifier.size(108.dp).artworkTarget(),
+                            corner = 16,
+                            placeholder = artworkPreview()?.painter,
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { actions() }
                     }
                 }
             }

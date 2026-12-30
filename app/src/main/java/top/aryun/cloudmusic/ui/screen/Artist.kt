@@ -47,6 +47,10 @@ import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.artworkLink
+import top.aryun.cloudmusic.ui.artworkPreview
+import top.aryun.cloudmusic.ui.artworkTarget
+import top.aryun.cloudmusic.ui.components.Loading
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
 import top.aryun.cloudmusic.ui.components.RefreshList
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
@@ -65,7 +69,9 @@ fun ArtistScreen(nav: NavController, id: String) {
     val playState by PlayerController.state.collectAsStateWithLifecycle()
 
     val cache = rememberPageCache()
-    var artist by cache.state<Artist?>("artist") { null }
+    val preview = artworkPreview()
+    var loadedArtist by cache.state<Artist?>("artist") { null }
+    val artist = loadedArtist ?: preview?.item as? Artist
     var songs by cache.state("songs") { emptyList<Song>() }
     var albums by cache.state("albums") { emptyList<Album>() }
     var tab by cache.state("tab") { 0 }
@@ -77,7 +83,7 @@ fun ArtistScreen(nav: NavController, id: String) {
             error = context.getString(R.string.art_missing_id)
             return@rememberPageRefresh
         }
-        artist = runCatching { NeteaseApi.artistDetail(id) }.getOrNull()
+        loadedArtist = runCatching { NeteaseApi.artistDetail(id) }.getOrNull()
         runCatching { NeteaseApi.artistSongs(id, page = 1, pageSize = 50) }
             .onSuccess { songs = it.items }
             .onFailure { error = it.message ?: context.getString(R.string.art_load_songs_fail) }
@@ -117,6 +123,7 @@ fun ArtistScreen(nav: NavController, id: String) {
         Column {
             RefreshList(
                 refresh = refresh,
+                showInitialLoader = refresh.initialLoading && artist == null,
                 topPadding = scaffoldPadding.calculateTopPadding(),
                 contentPadding = PaddingValues(bottom = 160.dp),
             ) {
@@ -133,13 +140,16 @@ fun ArtistScreen(nav: NavController, id: String) {
                                             Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            if (a.avatar.isNotBlank()) {
+                                            if (a.avatar.isNotBlank() || preview != null) {
                                                 AsyncImage(
-                                                    model = a.avatar,
+                                                    model = a.avatar.ifBlank { preview?.url },
+                                                    placeholder = preview?.painter,
+                                                    error = preview?.painter,
                                                     contentDescription = null,
                                                     contentScale = ContentScale.Crop,
                                                     modifier = Modifier
                                                         .size(72.dp)
+                                                        .artworkTarget()
                                                         .clip(CircleShape),
                                                 )
                                                 Spacer(Modifier.width(14.dp))
@@ -184,7 +194,9 @@ fun ArtistScreen(nav: NavController, id: String) {
                             expressive = true,
                         )
                     }
-                    if (songs.isEmpty() && error == null) {
+                    if (refresh.initialLoading && songs.isEmpty()) {
+                        item(key = "loading") { Loading() }
+                    } else if (songs.isEmpty() && error == null) {
                         item(key = "noSongs") {
                             Text(
                                 stringResource(R.string.art_no_songs),
@@ -195,6 +207,9 @@ fun ArtistScreen(nav: NavController, id: String) {
                     }
                 } else {
                     itemsIndexed(albums, key = { _, album -> album.id + album.name }) { index, album ->
+                        val link = artworkLink(album, album.cover) {
+                            if (album.id.isNotEmpty()) nav.navigate(Routes.album(album.id))
+                        }
                         SegmentedListItemBox(position = index, count = albums.size) {
                             SettingBaseWidget(
                                 title = album.name,
@@ -205,23 +220,25 @@ fun ArtistScreen(nav: NavController, id: String) {
                                         append(stringResource(R.string.art_count_unit, album.songCount))
                                     }
                                 },
-                                onClick = {
-                                    if (album.id.isNotEmpty()) nav.navigate(Routes.album(album.id))
-                                },
+                                onClick = link.onClick,
                                 leadingContent = {
                                     AsyncImage(
                                         model = album.cover,
+                                        onSuccess = { link.onLoad(it.painter) },
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(56.dp)
+                                            .then(link.modifier)
                                             .clip(RoundedCornerShape(10.dp)),
                                     )
                                 },
                             )
                         }
                     }
-                    if (albums.isEmpty()) {
+                    if (refresh.initialLoading && albums.isEmpty()) {
+                        item(key = "loading") { Loading() }
+                    } else if (albums.isEmpty()) {
                         item(key = "noAlbums") {
                             Text(
                                 stringResource(R.string.art_no_albums),

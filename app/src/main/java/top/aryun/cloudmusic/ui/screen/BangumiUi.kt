@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tv
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import top.aryun.cloudmusic.R
+import top.aryun.cloudmusic.ui.artworkLink
 import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.core.bangumi.BangumiCollectionEntry
 import top.aryun.cloudmusic.core.bangumi.BangumiStatus
@@ -52,16 +55,18 @@ fun BangumiPosterCard(
     badge: String? = null,
     onClick: () -> Unit,
 ) {
+    val link = artworkLink(subject, subject.cover, onClick)
     Column(
         modifier
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .clickable(onClick = link.onClick)
             .padding(2.dp),
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(0.70f)
+                .then(link.modifier)
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
@@ -69,6 +74,7 @@ fun BangumiPosterCard(
             if (subject.cover.isNotBlank()) {
                 AsyncImage(
                     model = subject.cover,
+                    onSuccess = { link.onLoad(it.painter) },
                     contentDescription = subject.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -148,10 +154,12 @@ fun BangumiGrid(
     showRating: Boolean,
     modifier: Modifier = Modifier,
     bottomPadding: Int = 220,
+    state: LazyGridState = rememberLazyGridState(),
     onClick: (BangumiSubject) -> Unit,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns.coerceIn(2, 3)),
+        state = state,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = miuixTopPadding() + 8.dp, bottom = bottomPadding.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -173,10 +181,11 @@ fun BangumiScheduleCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val link = artworkLink(subject, subject.cover, onClick)
     Row(
         modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = link.onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -185,6 +194,7 @@ fun BangumiScheduleCard(
             Modifier
                 .width(72.dp)
                 .height(102.dp)
+                .then(link.modifier)
                 .clip(RoundedCornerShape(10.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
@@ -192,6 +202,7 @@ fun BangumiScheduleCard(
             if (subject.cover.isNotBlank()) {
                 AsyncImage(
                     model = subject.cover,
+                    onSuccess = { link.onLoad(it.painter) },
                     contentDescription = subject.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),

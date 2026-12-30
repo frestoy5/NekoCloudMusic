@@ -204,11 +204,12 @@ internal fun RefreshList(
     state: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     topPadding: Dp = miuixTopPadding(),
+    showInitialLoader: Boolean = refresh.initialLoading,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: LazyListScope.() -> Unit,
 ) {
-    RefreshPage(refresh, modifier, enabled, topPadding = topPadding) {
+    RefreshPage(refresh, modifier, enabled, showInitialLoader = showInitialLoader, topPadding = topPadding) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = state,

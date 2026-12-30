@@ -10,6 +10,7 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.View
 import android.view.ViewTreeObserver
+import android.view.Window
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -139,11 +140,11 @@ fun Context.findHostActivity(): Activity? {
 
 private data class SnapshotSize(val width: Int, val height: Int)
 
-private fun resolveSnapshotSize(width: Int, height: Int): SnapshotSize {
+private fun resolveSnapshotSize(width: Int, height: Int, maxDimension: Int = SNAPSHOT_MAX_DIMENSION_PX): SnapshotSize {
     val safeWidth = width.coerceAtLeast(1)
     val safeHeight = height.coerceAtLeast(1)
     val maxPixels = (resolveSnapshotByteBudget() / BYTES_PER_PIXEL).coerceAtLeast(1L)
-    val dimensionLimit = minOf(SNAPSHOT_MAX_DIMENSION_PX.toLong(), maxPixels).toDouble()
+    val dimensionLimit = minOf(maxDimension.toLong(), maxPixels).toDouble()
     val downsampleRatio = maxOf(
         1.0,
         maxOf(safeWidth, safeHeight) / dimensionLimit,
@@ -166,7 +167,7 @@ private suspend fun captureThemeRevealSnapshot(
     activity: Activity?,
     fallbackView: View,
 ): ImageBitmap? {
-    val windowSnapshot = activity?.let { captureWindowSnapshot(it) }?.asImageBitmap()
+    val windowSnapshot = activity?.let { captureWindowSnapshot(it.window) }?.asImageBitmap()
     if (windowSnapshot != null) return windowSnapshot
     // 硬件加速的 View 不能直接 draw 到软件 Bitmap；普通换色兜底即可
     if (fallbackView.isHardwareAccelerated) return null
@@ -175,17 +176,17 @@ private suspend fun captureThemeRevealSnapshot(
     }
 }
 
-private suspend fun captureWindowSnapshot(activity: Activity): Bitmap? =
+internal suspend fun captureWindowSnapshot(window: Window, maxDimension: Int = SNAPSHOT_MAX_DIMENSION_PX): Bitmap? =
     suspendCancellableCoroutine { continuation ->
-        val decorView = activity.window.decorView
+        val decorView = window.decorView
         if (minOf(decorView.width, decorView.height) <= 0) {
             continuation.resume(null)
             return@suspendCancellableCoroutine
         }
-        val target = resolveSnapshotSize(decorView.width, decorView.height)
+        val target = resolveSnapshotSize(decorView.width, decorView.height, maxDimension)
         val bitmap = createBitmap(target.width, target.height, Bitmap.Config.ARGB_8888)
         PixelCopy.request(
-            activity.window,
+            window,
             bitmap,
             { result ->
                 if (result == PixelCopy.SUCCESS) {

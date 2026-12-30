@@ -66,6 +66,8 @@ fun Cover(
     modifier: Modifier = Modifier,
     corner: Int = 10,
     contentScale: ContentScale = ContentScale.Crop,
+    placeholder: androidx.compose.ui.graphics.painter.Painter? = null,
+    onLoad: ((androidx.compose.ui.graphics.painter.Painter) -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(corner.dp)
     Box(
@@ -84,6 +86,8 @@ fun Cover(
         } else {
             AsyncImage(
                 model = url,
+                placeholder = placeholder,
+                onSuccess = { onLoad?.invoke(it.painter) },
                 contentDescription = null,
                 contentScale = contentScale,
                 modifier = Modifier.fillMaxSize(),

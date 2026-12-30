@@ -279,8 +279,10 @@ private fun NavGraphBuilder.page(
 ) {
     composable(route, arguments) { entry ->
         PageLayer {
-            if (AppTheme.miuix) PageBackground(AppGraph.store.themeBackgroundUri)
-            content(entry)
+            ArtworkPage(entry) {
+                if (AppTheme.miuix) PageBackground(AppGraph.store.themeBackgroundUri)
+                content(entry)
+            }
         }
     }
 }
@@ -1104,7 +1106,9 @@ private fun MainDrawer(
         },
     ) {
         CompositionLocalProvider(LocalOpenDrawer provides open, LocalWideLayout provides wide) {
-            Box(Modifier.fillMaxSize(), content = content)
+            ArtworkHost(nav) {
+                Box(Modifier.fillMaxSize(), content = content)
+            }
         }
     }
 }

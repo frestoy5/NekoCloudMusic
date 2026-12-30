@@ -52,7 +52,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -112,6 +114,8 @@ import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.artworkLink
+import top.aryun.cloudmusic.ui.movingSearchArtwork
 import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.RefreshList
@@ -440,7 +444,24 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
             },
         )
     }
+    val listState = rememberSaveable(submitted, tab, source, allSources, saver = LazyListState.Saver) { LazyListState() }
+    val gridState = rememberSaveable(submitted, saver = LazyGridState.Saver) { LazyGridState() }
     val results = @Composable {
+        val anchor = remember(listState, gridState, bangumiMode) {
+            if (bangumiMode) gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
+            else listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }
+        LaunchedEffect(listState, gridState, bangumiMode) {
+            val (index, offset) = anchor
+            if (index == 0 && offset == 0) return@LaunchedEffect
+            withFrameNanos { }
+            withFrameNanos { }
+            if (bangumiMode) {
+                if (!gridState.isScrollInProgress) gridState.scrollToItem(index, offset)
+            } else if (!listState.isScrollInProgress) {
+                listState.scrollToItem(index, offset)
+            }
+        }
         // 焦点属于搜索对话框窗口，在该窗口内提交后收起键盘。
         val focus = LocalFocusManager.current
         val keyboard = LocalSoftwareKeyboardController.current
@@ -479,6 +500,7 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
             RefreshPage(animeRefresh, enabled = submitted.isNotBlank() && submitted == query) {
                 BangumiSearchContent(
                     nav = nav,
+                    gridState = gridState,
                     submitted = submitted.takeIf { it == query }.orEmpty(),
                     results = bangumiResults,
                     error = bangumiError,
@@ -607,6 +629,7 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
             ) {
                 LazyColumn(
                     Modifier.fillMaxSize(),
+                    state = listState,
                     contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
                 ) {
                     error?.let { msg ->
@@ -704,6 +727,7 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
             }
         }
     }
+    if (movingSearchArtwork()) return
     if (AppTheme.miuix) {
         Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val view = LocalView.current
@@ -757,6 +781,7 @@ private fun SearchOverlay(nav: NavController, state: SearchBarState, field: Text
 @Composable
 private fun BangumiSearchContent(
     nav: NavController,
+    gridState: LazyGridState,
     submitted: String,
     results: List<BangumiSubject>,
     error: String?,
@@ -781,6 +806,7 @@ private fun BangumiSearchContent(
         }
         else -> BangumiGrid(
             items = results,
+            state = gridState,
             columns = columns,
             showRating = showRating,
             onClick = { nav.navigate(Routes.bangumi(it.id)) },
@@ -878,19 +904,22 @@ private fun HistoryChip(text: String, onClick: () -> Unit, onRemove: () -> Unit)
 
 @Composable
 private fun PlaylistRow(p: Playlist, onClick: () -> Unit) {
+    val link = artworkLink(p, p.cover, onClick)
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = link.onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
             model = p.cover,
+            onSuccess = { link.onLoad(it.painter) },
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(56.dp)
+                .then(link.modifier)
                 .clip(RoundedCornerShape(10.dp)),
         )
         Spacer(Modifier.width(12.dp))
@@ -914,19 +943,22 @@ private fun PlaylistRow(p: Playlist, onClick: () -> Unit) {
 
 @Composable
 private fun ArtistRow(a: Artist, onClick: () -> Unit) {
+    val link = artworkLink(a, a.avatar, onClick)
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = link.onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
             model = a.avatar,
+            onSuccess = { link.onLoad(it.painter) },
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(56.dp)
+                .then(link.modifier)
                 .clip(RoundedCornerShape(50)),
         )
         Spacer(Modifier.width(12.dp))
@@ -943,19 +975,22 @@ private fun ArtistRow(a: Artist, onClick: () -> Unit) {
 
 @Composable
 private fun AlbumRow(a: Album, onClick: () -> Unit) {
+    val link = artworkLink(a, a.cover, onClick)
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = link.onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
             model = a.cover,
+            onSuccess = { link.onLoad(it.painter) },
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(56.dp)
+                .then(link.modifier)
                 .clip(RoundedCornerShape(10.dp)),
         )
         Spacer(Modifier.width(12.dp))

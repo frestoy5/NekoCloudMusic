@@ -46,6 +46,8 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.artworkPreview
+import top.aryun.cloudmusic.ui.artworkTarget
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.bangumi.BangumiApi
 import top.aryun.cloudmusic.core.bangumi.BangumiStatus
@@ -72,8 +74,10 @@ fun BangumiDetailScreen(nav: NavController, id: Int) {
     val store = AppGraph.bangumiStore
     val context = LocalContext.current
     val cache = rememberPageCache()
+    val preview = artworkPreview()
     var subject by cache.state<BangumiSubject?>("subject") { null }
     var error by cache.state<String?>("error") { null }
+    val header = subject ?: if (error == null) preview?.item as? BangumiSubject else null
     var status by remember(id) { mutableStateOf(store.status(id)) }
 
     val refresh = rememberPageRefresh(id) {
@@ -87,15 +91,16 @@ fun BangumiDetailScreen(nav: NavController, id: Int) {
     }
 
     ExpressivePageScaffold(
-        title = subject?.title ?: stringResource(R.string.bangumi_home_title),
+        title = header?.title ?: stringResource(R.string.bangumi_home_title),
         onBack = { nav.popBackStack() },
     ) { scaffoldPadding ->
         RefreshPage(
             refresh,
+            showInitialLoader = refresh.initialLoading && header == null,
             topPadding = scaffoldPadding.calculateTopPadding(),
         ) {
             when {
-                subject == null -> {
+                header == null -> {
                     SegmentedGroup(modifier = Modifier.padding(top = miuixTopPadding())) {
                         item(key = "error") {
                             SettingBlockItem {
@@ -116,7 +121,7 @@ fun BangumiDetailScreen(nav: NavController, id: Int) {
                 }
 
                 else -> {
-                    val item = subject!!
+                    val item = header
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         // 底部给悬浮 MiniPlayer 和系统导航条留白
@@ -142,13 +147,16 @@ fun BangumiDetailScreen(nav: NavController, id: Int) {
                                                 Modifier
                                                     .width(124.dp)
                                                     .height(176.dp)
+                                                    .artworkTarget()
                                                     .clip(RoundedCornerShape(14.dp))
                                                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                                                 contentAlignment = Alignment.Center,
                                             ) {
-                                                if (item.cover.isNotBlank()) {
+                                                if (item.cover.isNotBlank() || preview != null) {
                                                     AsyncImage(
-                                                        model = item.cover,
+                                                        model = item.cover.ifBlank { preview?.url },
+                                                        placeholder = preview?.painter,
+                                                        error = preview?.painter,
                                                         contentDescription = item.title,
                                                         contentScale = ContentScale.Crop,
                                                         modifier = Modifier.fillMaxSize(),
