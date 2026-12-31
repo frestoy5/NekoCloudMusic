@@ -1,17 +1,17 @@
 {
-  "tag_name": "A3.6.3",
-  "name": "NekoMusicA A3.6.3",
-  "body": "本版是纯代码清理版，功能行为与 A3.6.2 一致：\n1. 删除零引用文件：直播弹幕与解析、番剧规则与模型，以及 3 个其它孤立文件\n2. 删除 B 站后端死代码：33 个 BiliApi 包装函数、43 个死方法、27 个数据模型\n3. 删除直播/隐藏导航的废弃偏好，以及番剧联网设置；视频设置重命名为 VideoControlStore\n4. 彻底移除 Miuix 依赖、全部 Miuix 分支、图标映射与页面动画代码\n5. 删除 600 个未使用字符串（三语言 1,796 条）及未用数组、颜色和图片资源\n6. 删除未使用的组件和小函数，并自动清理约 170 条未使用的 import\n说明：咪咕、旧图标迁移和许可文件按原样保留。",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/A3.6.3",
-  "published_at": "2026-12-31T15:14:39+08:00",
+  "tag_name": "A3.7.0",
+  "name": "NekoMusicA A3.7.0",
+  "body": "本版是 NekoMusicA A3.7.0：\n1. 设置 → 主题新增「界面切换」：可在新版（MD3E）与旧版（Android 4 Holo UI）之间即时切换\n2. 新增 Android 4 风格界面：Holo 配色、方角控件、ActionBar 与页签、底部标签栏、Holo 开关/复选框/单选按钮、方角封面\n3. 全面删除咪咕音乐：搜索、首页推荐、登录、Cookie 导入、播放解析与登录态\n4. 删除樱/黑金/黑胶/磁带四个旧内置图标及 Manifest alias 与资源（使用旧图标的桌面入口会回退到经典图标）\n5. 删除 B 站视频手势设置（默认手势仍保留）\n6. 清理未使用的资源、旧许可文件与残留代码\n说明：旧版界面为 Android 4 风格适配；未在真机逐项验证新界面。",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/A3.7.0",
+  "published_at": "2026-12-31T16:15:00+08:00",
   "assets": [
     {
-      "name": "NekoMusicA-A3.6.3-release.apk",
-      "size": 28804980,
+      "name": "NekoMusicA-A3.7.0-release.apk",
+      "size": 28747854,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/A3.6.3/NekoMusicA-A3.6.3-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/A3.6.3/NekoMusicA-A3.6.3-release.apk",
-      "digest": "sha256:86c2c0a53249722041c85a5e7ba319ffb39278785a9ced9356c87abdc4134682"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/A3.7.0/NekoMusicA-A3.7.0-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/A3.7.0/NekoMusicA-A3.7.0-release.apk",
+      "digest": "sha256:55a225819fad421f27620c6a5635baa0de7659f068a1ec031f9005642aa6cf4a"
     }
   ]
 }
