@@ -1,17 +1,17 @@
 {
-  "tag_name": "A3.6.2",
-  "name": "NekoMusicA A3.6.2",
-  "body": "本版更新：\n1. 修复搜索页音源筛选条与「历史搜索」「清除」重叠的问题\n2. 历史搜索标题和清除按钮增加小方框\n3. 搜索页在咪咕右侧新增自定义音源入口；自动识别已启用的 LX / MusicFree 音源并搜索，音源支持搜索时直接调用插件搜索，LX/仅解析型按声明平台搜索，结果优先通过对应音源解析\n4. A3.6.0 / A3.6.1 的软件更名、底栏重排、功能清理、设置搜索、关于页与协议优化、图标和自定义音源兼容修复全部保留\n说明：自定义音源搜索仍取决于各音源脚本接口、平台能力、登录或地区限制。",
-  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/A3.6.2",
-  "published_at": "2026-12-31T12:08:59+08:00",
+  "tag_name": "A3.6.3",
+  "name": "NekoMusicA A3.6.3",
+  "body": "本版是纯代码清理版，功能行为与 A3.6.2 一致：\n1. 删除零引用文件：直播弹幕与解析、番剧规则与模型，以及 3 个其它孤立文件\n2. 删除 B 站后端死代码：33 个 BiliApi 包装函数、43 个死方法、27 个数据模型\n3. 删除直播/隐藏导航的废弃偏好，以及番剧联网设置；视频设置重命名为 VideoControlStore\n4. 彻底移除 Miuix 依赖、全部 Miuix 分支、图标映射与页面动画代码\n5. 删除 600 个未使用字符串（三语言 1,796 条）及未用数组、颜色和图片资源\n6. 删除未使用的组件和小函数，并自动清理约 170 条未使用的 import\n说明：咪咕、旧图标迁移和许可文件按原样保留。",
+  "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/A3.6.3",
+  "published_at": "2026-12-31T15:00:00+08:00",
   "assets": [
     {
-      "name": "NekoMusicA-A3.6.2-release.apk",
-      "size": 30449069,
+      "name": "NekoMusicA-A3.6.3-release.apk",
+      "size": 28804980,
       "content_type": "application/vnd.android.package-archive",
-      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/A3.6.2/NekoMusicA-A3.6.2-release.apk",
-      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/A3.6.2/NekoMusicA-A3.6.2-release.apk",
-      "digest": "sha256:d33b3f444d1a2886fccaa746f2a6c20d6b674eac3884e1fd27f595697146bae9"
+      "browser_download_url": "https://github.com/frestoy5/NekoCloudMusic/releases/download/A3.6.3/NekoMusicA-A3.6.3-release.apk",
+      "mirror_download_url": "https://gh-proxy.org/https://github.com/frestoy5/NekoCloudMusic/releases/download/A3.6.3/NekoMusicA-A3.6.3-release.apk",
+      "digest": "sha256:86c2c0a53249722041c85a5e7ba319ffb39278785a9ced9356c87abdc4134682"
     }
   ]
 }
