@@ -3,7 +3,7 @@
   "name": "NekoMusicA A3.6.1",
   "body": "本版更新：\n1. 修复底栏搜索进入全屏搜索后，返回时页面变为空白的问题；现在返回会回到之前的页面\n2. A3.6.0 的软件更名、底栏重排、功能清理、设置搜索、关于页与协议优化、首页内容、图标和自定义音源兼容修复全部保留\n说明：自定义音源仍可能受第三方平台接口、登录、地区或脚本自身失效影响。",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/A3.6.1",
-  "published_at": "2026-12-31T11:30:00+08:00",
+  "published_at": "2026-12-31T11:25:56+08:00",
   "assets": [
     {
       "name": "NekoMusicA-A3.6.1-release.apk",
