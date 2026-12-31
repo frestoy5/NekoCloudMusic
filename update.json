@@ -3,7 +3,7 @@
   "name": "NekoMusicA A3.7.0",
   "body": "本版是 NekoMusicA A3.7.0：\n1. 设置 → 主题新增「界面切换」：可在新版（MD3E）与旧版（Android 4 Holo UI）之间即时切换\n2. 新增 Android 4 风格界面：Holo 配色、方角控件、ActionBar 与页签、底部标签栏、Holo 开关/复选框/单选按钮、方角封面\n3. 全面删除咪咕音乐：搜索、首页推荐、登录、Cookie 导入、播放解析与登录态\n4. 删除樱/黑金/黑胶/磁带四个旧内置图标及 Manifest alias 与资源（使用旧图标的桌面入口会回退到经典图标）\n5. 删除 B 站视频手势设置（默认手势仍保留）\n6. 清理未使用的资源、旧许可文件与残留代码\n说明：旧版界面为 Android 4 风格适配；未在真机逐项验证新界面。",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/A3.7.0",
-  "published_at": "2026-12-31T16:15:00+08:00",
+  "published_at": "2026-12-31T16:46:24+08:00",
   "assets": [
     {
       "name": "NekoMusicA-A3.7.0-release.apk",
