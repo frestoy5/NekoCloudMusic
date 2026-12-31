@@ -3,11 +3,8 @@ package top.aryun.cloudmusic.ui.theme
 import android.app.Activity
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -24,7 +21,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -41,14 +37,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.ui.theme.reveal.ThemeRevealHost
-import top.yukonga.miuix.kmp.anim.folmeSpring
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.Colors
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
-import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDark
-import top.yukonga.miuix.kmp.theme.defaultTextStyles
-import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLight
 
 /**
  * 外观与尺寸：跟随系统 / 强制白天 / 强制黑夜，以及界面大小、字体大小倍数。
@@ -75,9 +63,6 @@ object AppTheme {
     /** 字体大小倍数（sp → px 的换算缩放），只影响字号。 */
     var fontScale: Float by mutableStateOf(AppGraph.store.fontScale)
         private set
-
-    /** Miuix 风格已彻底移除；保留只读字段避免旧分支误用。 */
-    val miuix: Boolean get() = false
 
     fun applyMode(value: String) {
         mode = value
@@ -181,58 +166,6 @@ private val AppTypography = Typography(
     labelSmall = TextStyle(fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp),
 )
 
-internal fun Colors.sharedColors(dark: Boolean) = (if (dark) darkColorScheme() else lightColorScheme()).copy(
-    primary = primary,
-    onPrimary = onPrimary,
-    primaryContainer = tertiaryContainer,
-    onPrimaryContainer = onTertiaryContainer,
-    secondary = primary,
-    onSecondary = onPrimary,
-    secondaryContainer = secondaryContainer,
-    onSecondaryContainer = onSurface,
-    tertiary = primaryVariant,
-    onTertiary = onPrimary,
-    tertiaryContainer = tertiaryContainer,
-    onTertiaryContainer = onTertiaryContainer,
-    background = surface,
-    onBackground = onSurface,
-    surface = background,
-    onSurface = onSurface,
-    surfaceVariant = secondaryContainer,
-    onSurfaceVariant = onSurfaceVariantSummary,
-    surfaceBright = background,
-    surfaceContainerLowest = surface,
-    surfaceContainerLow = background,
-    surfaceContainer = surface,
-    surfaceContainerHigh = surfaceContainerHigh,
-    surfaceContainerHighest = surfaceContainerHighest,
-    outline = outline,
-    outlineVariant = dividerLine,
-    error = error,
-    onError = onError,
-    errorContainer = errorContainer,
-    onErrorContainer = onErrorContainer,
-)
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private object MiuixMotion : MotionScheme {
-    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = folmeSpring(0.9f, 0.35f)
-    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = folmeSpring(0.9f, 0.2f)
-    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = folmeSpring(0.95f, 0.5f)
-    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = folmeSpring(1f, 0.3f)
-    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = folmeSpring(1f, 0.2f)
-    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = folmeSpring(1f, 0.45f)
-}
-
-private val MiuixTypography = with(defaultTextStyles()) {
-    Typography(
-        displaySmall = title1, headlineMedium = title1, headlineSmall = title2,
-        titleLarge = title3, titleMedium = main, titleSmall = headline2,
-        bodyLarge = body1, bodyMedium = body2, bodySmall = footnote1,
-        labelLarge = body1, labelMedium = footnote1, labelSmall = footnote2,
-    )
-}
-
 @Composable
 private fun WindowAppearance(background: Color, darkTheme: Boolean) {
     val view = LocalView.current
@@ -256,7 +189,6 @@ fun YZLiYinTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val miuix = AppTheme.miuix
     // 设置 → 主题：界面大小改 dp 换算（所有控件一起放大缩小），
     // 字体大小改 sp 换算（在系统字号的基础上再乘一个倍数，只动文字）。
     // 两项都在根上换 Density，各页面无需感知，改完立即重排。
@@ -266,64 +198,29 @@ fun YZLiYinTheme(
         fontScale = baseDensity.fontScale * AppTheme.fontScale,
     )
 
-    val fallbackPalette = remember(darkTheme) { if (darkTheme) miuixDark() else miuixLight() }
-    val controller = remember(miuix, darkTheme, AppTheme.mode) {
-        if (miuix) {
-            ThemeController(
-                colorSchemeMode = when (AppTheme.mode) {
-                    AppTheme.LIGHT -> ColorSchemeMode.Light
-                    AppTheme.DARK -> ColorSchemeMode.Dark
-                    else -> ColorSchemeMode.System
-                },
-                isDark = darkTheme,
-            )
-        } else {
-            ThemeController(
-                colorSchemeMode = ColorSchemeMode.System,
-                lightColors = fallbackPalette,
-                darkColors = fallbackPalette,
-                isDark = darkTheme,
-            )
-        }
+    // Material You：Android 12+ 跟随壁纸动态取色，低版本回退到标准 M3 色板
+    val colorScheme = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && darkTheme ->
+            dynamicDarkColorScheme(context)
+
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            dynamicLightColorScheme(context)
+
+        darkTheme -> DarkColors
+        else -> LightColors
     }
-    val outerIndication = LocalIndication.current
-    val outerOverscroll = LocalOverscrollFactory.current
-    MiuixTheme(controller = controller) {
-        val palette = MiuixTheme.colorScheme
-        // Material You：Android 12+ 跟随壁纸动态取色，低版本回退到标准 M3 色板
-        val colorScheme = if (miuix) {
-            palette.sharedColors(darkTheme)
-        } else {
-            when {
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && darkTheme ->
-                    dynamicDarkColorScheme(context)
-
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-                    dynamicLightColorScheme(context)
-
-                darkTheme -> DarkColors
-                else -> LightColors
-            }
-        }
-        WindowAppearance(colorScheme.background, darkTheme)
-        CompositionLocalProvider(LocalDensity provides appDensity) {
-            MaterialExpressiveTheme(
-                colorScheme = colorScheme,
-                motionScheme = if (miuix) MiuixMotion else MotionScheme.expressive(),
-                shapes = AppShapes,
-                typography = if (miuix) MiuixTypography else AppTypography,
-            ) {
-                Box(Modifier.fillMaxSize()) {
-                    CompositionLocalProvider(
-                        top.yukonga.miuix.kmp.theme.LocalContentColor provides palette.onBackground,
-                        LocalDeviceCornerRadius provides if (miuix) deviceCornerRadius() else 0.dp,
-                        LocalIndication provides if (miuix) LocalIndication.current else outerIndication,
-                        LocalOverscrollFactory provides if (miuix) LocalOverscrollFactory.current else outerOverscroll,
-                        content = content,
-                    )
-                    // 深浅色切换的圆形揭示：盖在整个应用最上层，包括各页面与弹窗
-                    ThemeRevealHost()
-                }
+    WindowAppearance(colorScheme.background, darkTheme)
+    CompositionLocalProvider(LocalDensity provides appDensity) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            motionScheme = MotionScheme.expressive(),
+            shapes = AppShapes,
+            typography = AppTypography,
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                content()
+                // 深浅色切换的圆形揭示：盖在整个应用最上层，包括各页面与弹窗
+                ThemeRevealHost()
             }
         }
     }

@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="my_shortcut_favorites">收藏</string>
     <string name="my_shortcut_cloud">我的云盘</string>
     <string name="my_shortcut_mv">收藏的 MV</string>
-    <string name="my_favorites_title">收藏</string>
-    <string name="my_favorites_empty">登录后同步各平台的收藏</string>
-    <string name="my_favorites_login">去设置登录</string>
     <string name="my_cloud_title">我的云盘</string>
     <string name="my_cloud_login_needed">请先登录酷狗概念版</string>
     <string name="my_cloud_count">%1$d 首歌曲</string>

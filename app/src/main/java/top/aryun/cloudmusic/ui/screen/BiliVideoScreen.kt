@@ -112,7 +112,7 @@ internal fun BiliVideoContent(
     var savedMv by remember { mutableStateOf(MvFavorites.isFavorite(AppGraph.store, bvid)) }
 
     // 进出这个页面各建各的播放器，退出即释放
-    val upscale = remember(bvid, cid, retryTick) { AppGraph.bangumiStore.superResolution } && fallback == null
+    val upscale = remember(bvid, cid, retryTick) { AppGraph.videoControls.superResolution } && fallback == null
     val player = remember(bvid, cid, upscale) {
         ExoPlayer.Builder(context).build().apply {
             if (upscale) setVideoEffects(listOf(VideoUpscale))

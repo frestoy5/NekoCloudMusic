@@ -5,10 +5,7 @@
     <string name="welcome_start">Get started</string>
     <string name="welcome_page1_title">Welcome to NekoMusicA</string>
     <string name="welcome_page1_desc">Your music, your way.\nOne app for everything you love to listen to.</string>
-    <string name="welcome_page2_title">All your music in one place</string>
     <string name="welcome_page2_desc">Sign in to your accounts to search, play and save across sources, and listen together.</string>
-    <string name="welcome_page3_title">Start your music journey</string>
-    <string name="welcome_page3_desc">Daily picks, comments, Kugou Concept membership and cross-source playback are ready.\nSign in from Settings → Accounts.</string>
     <string name="welcome_prev">Back</string>
     <string name="welcome_step_language_title">Choose language</string>
     <string name="welcome_step_language_desc">Pick the interface language. The screen refreshes immediately after switching.</string>

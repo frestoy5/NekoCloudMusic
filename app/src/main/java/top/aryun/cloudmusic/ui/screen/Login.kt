@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import top.aryun.cloudmusic.ui.widgets.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,8 +40,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import top.aryun.cloudmusic.ui.widgets.TextButton
-import androidx.compose.material3.TopAppBar
-import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import top.aryun.cloudmusic.ui.widgets.Card
 import androidx.compose.runtime.Composable
@@ -56,13 +53,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,8 +85,6 @@ import top.aryun.cloudmusic.core.model.QrStatus
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
-import top.aryun.cloudmusic.ui.components.miuixPageScroll
-import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.ManualRefreshIndicator
 import top.aryun.cloudmusic.ui.components.PageLoader
@@ -128,7 +121,7 @@ fun LoginScreen(nav: NavController, method: String = Routes.LOGIN_NETEASE_WEB) {
         onBack = { nav.popBackStack() },
     ) { scaffoldPadding ->
         val web = method == Routes.LOGIN_NETEASE_WEB || method == Routes.LOGIN_YOUTUBE_WEB
-        Column(Modifier.fillMaxSize().loginPadding(scaffoldPadding, web)) {
+        Column(Modifier.fillMaxSize().loginPadding(scaffoldPadding)) {
             when (method) {
                 Routes.LOGIN_NETEASE_WEB -> NeteaseWebLoginContent(nav)
                 Routes.LOGIN_NETEASE_CAPTCHA -> NeteaseCaptchaLoginContent(onDone = { nav.popBackStack() })
@@ -153,8 +146,7 @@ fun LoginScreen(nav: NavController, method: String = Routes.LOGIN_NETEASE_WEB) {
 private enum class LoginTab { PHONE, QR, WEB, COOKIE }
 
 @Composable
-private fun Modifier.loginPadding(insets: PaddingValues, web: Boolean): Modifier =
-    if (AppTheme.miuix && !web) padding(bottom = insets.calculateBottomPadding()) else padding(insets)
+private fun Modifier.loginPadding(insets: PaddingValues): Modifier = padding(insets)
 
 private fun loginTabsFor(source: Source): List<LoginTab> = when (source) {
     Source.NETEASE, Source.KUGOU -> listOf(LoginTab.PHONE, LoginTab.QR, LoginTab.WEB, LoginTab.COOKIE)
@@ -185,18 +177,8 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
         title = title,
         onBack = { nav.popBackStack() },
         belowTitle = {
-            if (tabs.size > 1 || (tabs.isNotEmpty() && !AppTheme.miuix)) {
-                if (AppTheme.miuix) ChoiceStrip(
-                    tabs.map {
-                        stringResource(when (it) {
-                            LoginTab.PHONE -> R.string.lgn_tab_phone
-                            LoginTab.QR -> R.string.lgn_tab_qr
-                            LoginTab.WEB -> R.string.lgn_tab_web
-                            LoginTab.COOKIE -> R.string.lgn_tab_cookie
-                        })
-                    },
-                    tab.coerceIn(0, tabs.lastIndex), { tab = it }, Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                ) else TabRow(
+            if (tabs.isNotEmpty()) {
+                TabRow(
                     selectedTabIndex = tab.coerceIn(0, tabs.lastIndex),
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
@@ -223,7 +205,7 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
             }
         },
     ) { scaffoldPadding ->
-        Box(Modifier.fillMaxSize().loginPadding(scaffoldPadding, web)) {
+        Box(Modifier.fillMaxSize().loginPadding(scaffoldPadding)) {
             when (selectedTab) {
                 LoginTab.PHONE -> when (source) {
                     Source.NETEASE -> NeteaseCaptchaLoginContent(onDone = { nav.popBackStack() })
@@ -1000,9 +982,8 @@ private fun NeteaseCaptchaLoginContent(onDone: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .miuixPageScroll()
             .verticalScroll(rememberScrollState())
-            .padding(top = miuixTopPadding() + 8.dp, bottom = 48.dp),
+            .padding(top = 8.dp, bottom = 48.dp),
     ) {
         ChoiceStrip(
             labels = listOf(
@@ -1152,9 +1133,8 @@ private fun KugouPhoneLoginContent(onDone: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .miuixPageScroll()
             .verticalScroll(rememberScrollState())
-            .padding(top = miuixTopPadding() + 8.dp, bottom = 48.dp),
+            .padding(top = 8.dp, bottom = 48.dp),
     ) {
         SegmentedGroup(title = stringResource(R.string.lgn_kugou_phone_title)) {
             item(key = "phoneForm") {
@@ -1311,7 +1291,7 @@ private fun QrLoginContent(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(top = miuixTopPadding() + 8.dp, bottom = 48.dp),
+                .padding(top = 8.dp, bottom = 48.dp),
         ) {
             SegmentedGroup {
                 item(key = "qrCard") {

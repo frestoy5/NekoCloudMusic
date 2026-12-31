@@ -6,7 +6,6 @@
 <resources>
     <!-- 标题栏 -->
     <string name="ltd_title">一起听调试</string>
-    <string name="ltd_back">返回</string>
 
     <!-- 状态文案（连接 / 角色 / 房间状态） -->
     <string name="ltd_conn_disconnected">未连接</string>

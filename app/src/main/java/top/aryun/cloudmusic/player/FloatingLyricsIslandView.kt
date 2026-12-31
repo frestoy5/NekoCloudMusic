@@ -19,7 +19,6 @@ import top.aryun.cloudmusic.player.floating.SideIslandLyrics
 import top.aryun.cloudmusic.player.floating.VerticalLyricsLayout
 import top.aryun.cloudmusic.player.floating.readsAcross
 import kotlin.math.ceil
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**

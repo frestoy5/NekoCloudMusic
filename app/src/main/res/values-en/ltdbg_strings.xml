@@ -3,7 +3,6 @@
 <resources>
     <!-- Title bar -->
     <string name="ltd_title">Listen Together Debug</string>
-    <string name="ltd_back">Back</string>
 
     <!-- Status text (connection / role / room status) -->
     <string name="ltd_conn_disconnected">Disconnected</string>

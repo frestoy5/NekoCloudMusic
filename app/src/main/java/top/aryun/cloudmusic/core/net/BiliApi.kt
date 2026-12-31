@@ -71,9 +71,6 @@ object BiliApi {
     private const val TAG = "BiliApi"
     private const val PAGE_SIZE = 20
 
-    /** 弹幕接口挂掉时的兜底弹幕服务器（官方公开地址，匿名也能读）。 */
-    private const val FALLBACK_LIVE_DM_HOST = "wss://broadcastlv.chat.bilibili.com/sub"
-
     private val client: BiliClient get() = AppGraph.bilibili
     private val store get() = AppGraph.store
 
@@ -103,11 +100,6 @@ object BiliApi {
         profile.name.isNotBlank()
     }
 
-    /** 校验登录是否还有效。 */
-    suspend fun validateLogin(): Boolean = withContext(Dispatchers.IO) { client.validateLogin() }
-
-    // ---------- 搜索 ----------
-
     suspend fun searchSongs(keyword: String, page: Int = 1): Paged<Song> = withContext(Dispatchers.IO) {
         runCatching {
             val (items, hasMore) = client.searchVideos(keyword, page)
@@ -117,15 +109,6 @@ object BiliApi {
             Paged(emptyList(), 0, page, false)
         }
     }
-
-    /** 番剧搜索（给番剧播放页匹配弹幕）。 */
-    suspend fun searchBangumi(keyword: String) = client.searchBangumi(keyword)
-
-    /** B 站番剧单集（含弹幕池 cid）。 */
-    suspend fun bangumiEpisodes(seasonId: Long) = client.bangumiEpisodes(seasonId)
-
-    /** 单集弹幕 XML。 */
-    suspend fun danmakuXml(cid: Long): String = client.danmakuXml(cid)
 
     /**
      * 取 B 站视频 CC 字幕作为歌词（没有字幕 / 未登录 / 在设置里关闭时返回空）。
@@ -190,12 +173,6 @@ object BiliApi {
         client.createdFavFolders(mid)
     }
 
-    suspend fun upSpaceBangumi(mid: String, page: Int = 1): Pair<List<BiliSpaceBangumiItem>, Int> {
-        val parsedMid = mid.toLongOrNull() ?: 0L
-        require(parsedMid > 0L) { AppLocale.string(R.string.net_missing_up_mid) }
-        return client.spaceBangumiList(parsedMid, page)
-    }
-
     fun createSpaceSearchSession(mid: String, keyword: String): BiliSpaceSearchSession {
         val parsedMid = mid.toLongOrNull() ?: 0L
         require(parsedMid > 0L) { AppLocale.string(R.string.net_missing_up_mid) }
@@ -215,32 +192,12 @@ object BiliApi {
         return client.upCard(parsedMid)
     }
 
-    /**
-     * 已关注 UP 的动态流（底部「动态」页）。
-     * 需要登录；没登录时接口会返回未登录错误，由页面引导登录。
-     */
-    suspend fun followingDynamics(offset: String = ""): BiliDynamicPage =
-        client.followingDynamics(offset)
-
-    /** 当前账号关注中、正在直播的主播（网页版关注直播列表）。 */
-    suspend fun followingLive(): List<BiliLiveFollow> = client.followingLive()
-
     /** 用户关系列表：关注 / 粉丝。B 站只对登录用户返回明细。 */
     suspend fun relationUsers(
         vmid: Long,
         followers: Boolean,
         page: Int = 1,
     ): BiliRelationPage = client.relationUsers(vmid, followers, page)
-
-    /**
-     * UP 主动态流一页。[offset] 是上一页返回的游标，首页传空串。
-     * 视频动态带 bvid，可在页内播放。
-     */
-    suspend fun upDynamics(mid: String, offset: String = ""): BiliDynamicPage {
-        val parsedMid = mid.toLongOrNull() ?: 0L
-        require(parsedMid > 0L) { AppLocale.string(R.string.net_missing_up_mid) }
-        return client.upDynamics(parsedMid, offset)
-    }
 
     /** UP 主的合集与系列列表。 */
     suspend fun upContents(mid: String, page: Int = 1): BiliUpContentPage {
@@ -351,61 +308,6 @@ object BiliApi {
         val info = infoCache(bvid)
         client.coinAdd(info.aid, multiply = count)
     }
-
-    /**
-     * 一键三连（可加转发）：只执行勾选的项目，每步独立、互不影响，返回逐步结果供 UI 展示。
-     *
-     * [coins] 是投币枚数（0 表示不投币，接口按 1~2 收），[like] / [favorite] / [repost]
-     * 为 false 时跳过对应步骤；[unlike] / [unfavorite] 用于取消已有点赞 / 收藏。
-     * 收藏用登录账号的默认收藏夹（`attr & 1`），没有就跳过；取消收藏会先查
-     * 稿件在哪些收藏夹里，再逐个移出；
-     * 转发需要视频的动态 id（`view` 的 `data.dynamic`），拿不到就跳过。
-     */
-    suspend fun quad(
-        bvid: String,
-        like: Boolean = true,
-        unlike: Boolean = false,
-        coins: Int = 2,
-        favorite: Boolean = true,
-        unfavorite: Boolean = false,
-        repost: Boolean = false,
-    ): List<BiliQuadStep> {
-        val info = infoCache(bvid)
-        val aid = info.aid
-        if (aid <= 0L) throw IllegalStateException(AppLocale.string(R.string.net_missing_video_id))
-
-        val steps = mutableListOf<BiliQuadStep>()
-
-        if (like) steps += runStep(AppLocale.string(R.string.net_quad_like)) { client.archiveLike(aid, true) }
-        if (unlike) steps += runStep(AppLocale.string(R.string.net_quad_unlike)) { client.archiveLike(aid, false) }
-        if (coins > 0) steps += runStep(AppLocale.string(R.string.net_quad_coin)) { client.coinAdd(aid, multiply = coins) }
-        if (favorite) steps += runStep(AppLocale.string(R.string.net_quad_favorite)) {
-            val folders = client.createdFavFolders(userId)
-            val folder = folders.firstOrNull { it.isDefault } ?: folders.firstOrNull()
-                ?: error(AppLocale.string(R.string.net_no_fav_folder))
-            client.favDeal(aid, addMediaIds = listOf(folder.mediaId))
-        }
-        if (unfavorite) steps += runStep(AppLocale.string(R.string.net_quad_unfavorite)) {
-            val folderIds = client.favoriteFolderIds(userId, aid)
-            if (folderIds.isEmpty()) error(AppLocale.string(R.string.net_not_favorited))
-            client.favDeal(aid, delMediaIds = folderIds)
-        }
-        if (repost) steps += runStep(AppLocale.string(R.string.net_quad_repost)) {
-            if (info.dynamicId <= 0L) error(AppLocale.string(R.string.net_no_dynamic_repost))
-            client.repostDynamic(info.dynamicId, info.ownerMid, aid, info.title)
-        }
-        return steps
-    }
-
-    private suspend fun runStep(name: String, block: suspend () -> Unit): BiliQuadStep = try {
-        block()
-        BiliQuadStep(name, ok = true)
-    } catch (t: Throwable) {
-        NPLogger.w(TAG, "四连「$name」失败：${t.message}")
-        BiliQuadStep(name, ok = false, message = t.message ?: AppLocale.string(R.string.net_failed))
-    }
-
-    // ---------- 播放 ----------
 
     /**
      * 取音频直链。[cid] 为空时用视频第一集；音质跟随设置里的 B 站音质。
@@ -591,165 +493,6 @@ object BiliApi {
             QrStatus.Waiting
         }
     }
-
-    // ---------- 直播 ----------
-
-    /** 首页「正在直播」；两条源都挂了就返回空表，首页据此整块隐藏。 */
-    suspend fun liveRooms(page: Int = 1, pageSize: Int = 20): List<BiliLiveRoom> =
-        runCatching { client.liveRooms(page, pageSize) }
-            .onFailure { NPLogger.w(TAG, "获取直播列表失败：${it.message}") }
-            .getOrDefault(emptyList())
-
-    /** 进房间要的详情（标题/封面/主播头像/看过人数）。 */
-    suspend fun liveRoomInfo(roomId: Long): BiliLiveRoom = client.liveRoomInfo(roomId)
-
-    /** 直播流地址，已按偏好排好序，取第一个就能播。 */
-    suspend fun liveStreams(roomId: Long): List<BiliLiveStream> = client.liveStreams(roomId)
-
-    /** 直播间高清播放信息：清晰度、HLS/FLV 线路与竖屏标记。 */
-    suspend fun livePlayInfo(
-        roomId: Long,
-        qn: Int = 10000,
-        onlyAudio: Boolean = false,
-    ): BiliLivePlayInfo = client.livePlayInfo(roomId, qn, onlyAudio)
-
-    /** 当前有效 SuperChat。 */
-    suspend fun liveSuperChats(roomId: Long): List<BiliSuperChat> =
-        runCatching { client.liveSuperChats(roomId) }
-            .onFailure { NPLogger.w(TAG, "获取 SuperChat 失败：${it.message}") }
-            .getOrDefault(emptyList())
-
-    suspend fun liveLikeReport(roomId: Long, uid: Long, anchorUid: Long, clickTime: Int) {
-        client.liveLikeReport(roomId, uid, anchorUid, clickTime)
-    }
-
-    suspend fun liveEmotes(roomId: Long): List<BiliLiveEmotePackage> =
-        runCatching { client.liveEmotes(roomId) }
-            .onFailure { NPLogger.w(TAG, "获取直播表情失败：${it.message}") }
-            .getOrDefault(emptyList())
-
-    suspend fun liveRoomUserInfo(roomId: Long): BiliLiveBlockInfo =
-        runCatching { client.liveRoomUserInfo(roomId) }
-            .onFailure { NPLogger.w(TAG, "获取直播间屏蔽/勋章信息失败：${it.message}") }
-            .getOrDefault(BiliLiveBlockInfo())
-
-    suspend fun addLiveShieldKeyword(keyword: String) = client.addLiveShieldKeyword(keyword)
-
-    suspend fun removeLiveShieldKeyword(keyword: String) = client.removeLiveShieldKeyword(keyword)
-
-    suspend fun shieldLiveUser(
-        roomId: Long,
-        uid: Long,
-        remove: Boolean,
-    ): BiliLiveBlockedUser? = client.shieldLiveUser(roomId, uid, remove)
-
-    suspend fun liveContributionRank(
-        roomId: Long,
-        anchorUid: Long,
-        type: BiliLiveRankType,
-    ): List<BiliLiveRankItem> = client.liveContributionRank(roomId, anchorUid, type)
-
-    suspend fun liveFansMedalPanel(
-        page: Int = 1,
-        pageSize: Int = 20,
-        roomId: Long = 0L,
-        targetId: Long = 0L,
-    ): BiliLiveMedalPage = client.liveFansMedalPanel(page, pageSize, roomId, targetId)
-
-    suspend fun liveUserMedalInfo(uid: Long, upUid: Long): BiliLiveMedalState =
-        runCatching { client.liveUserMedalInfo(uid, upUid) }
-            .onFailure { NPLogger.w(TAG, "获取本房间粉丝牌失败：${it.message}") }
-            .getOrDefault(BiliLiveMedalState())
-
-    suspend fun wearLiveMedal(medalId: Long) = client.wearLiveMedal(medalId)
-
-    suspend fun takeOffLiveMedal() = client.takeOffLiveMedal()
-
-    suspend fun liveRoomEntry(roomId: Long) {
-        runCatching { client.liveRoomEntry(roomId) }
-            .onFailure { NPLogger.w(TAG, "直播进房上报失败：${it.message}") }
-    }
-
-    suspend fun reportLiveDanmaku(
-        roomId: Long,
-        uid: Long,
-        message: String,
-        reason: String,
-        reasonId: Int,
-        dmType: Int,
-        idStr: String,
-        ts: Long,
-        sign: String,
-    ) = client.reportLiveDanmaku(
-        roomId = roomId,
-        uid = uid,
-        message = message,
-        reason = reason,
-        reasonId = reasonId,
-        dmType = dmType,
-        idStr = idStr,
-        ts = ts,
-        sign = sign,
-    )
-
-    suspend fun reportLiveSuperChat(
-        roomId: Long,
-        id: Long,
-        uid: Long,
-        message: String,
-        reason: String,
-        ts: Long,
-        token: String,
-    ) = client.reportLiveSuperChat(
-        roomId = roomId,
-        id = id,
-        uid = uid,
-        message = message,
-        reason = reason,
-        ts = ts,
-        token = token,
-    )
-
-    /** 主播 mid → 他自己的直播间；该用户没开过直播间返回 null。 */
-    suspend fun liveBrief(mid: Long): BiliLiveBrief? = client.liveBrief(mid)
-
-    /**
-     * 弹幕弹道；拿不到就退回官方公开弹幕服务器匿名读，
-     * 保证进房至少能看到别人在说什么。
-     */
-    suspend fun liveDmInfo(roomId: Long): BiliLiveDmInfo =
-        runCatching { client.liveDmInfo(roomId) }.getOrElse {
-            NPLogger.w(TAG, "获取弹幕通道失败，改用公开地址：${it.message}")
-            BiliLiveDmInfo(token = "", hosts = listOf(FALLBACK_LIVE_DM_HOST))
-        }
-
-    /** 进房先拉的最近弹幕，拉不到就空着等实时的。 */
-    suspend fun liveDmHistory(roomId: Long): List<BiliLiveMsg> = client.liveDmHistory(roomId)
-
-    /** 直播间发言；未登录 / 被禁言会抛错，由界面提示。 */
-    suspend fun sendLiveMsg(
-        roomId: Long,
-        message: String,
-        dmType: Int = 0,
-        emoticonOptions: String = "",
-        replyMid: Long = 0L,
-        replayDmid: String = "",
-        replyUname: String = "",
-    ) = client.sendLiveMsg(
-        roomId = roomId,
-        message = message,
-        dmType = dmType,
-        emoticonOptions = emoticonOptions,
-        replyMid = replyMid,
-        replayDmid = replayDmid,
-        replyUname = replyUname,
-    )
-
-    /** 主播是否已被我关注（房间页头像右侧的关注按钮）。 */
-    suspend fun liveRelation(fid: Long): Boolean =
-        runCatching { client.liveRelation(fid) }
-            .onFailure { NPLogger.w(TAG, "查询关注状态失败：${it.message}") }
-            .getOrDefault(false)
 
     /** 改关注；[follow] 为真则关注，否则取关。 */
     suspend fun liveRelationModify(fid: Long, follow: Boolean): Boolean =

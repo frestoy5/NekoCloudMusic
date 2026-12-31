@@ -39,7 +39,6 @@ import android.net.Uri
 import kotlinx.coroutines.delay
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
-import top.aryun.cloudmusic.ui.theme.AppTheme
 
 /**
  * 启动动画：透明背景的动漫图 + 主题背景/可调透明度。
@@ -170,10 +169,3 @@ private fun LaunchMedia(
         )
     }
 }
-
-private fun launchColor(spec: String, fallback: Color): Color =
-    if (spec == "theme") {
-        fallback
-    } else {
-        runCatching { Color(android.graphics.Color.parseColor(spec)) }.getOrDefault(fallback)
-    }

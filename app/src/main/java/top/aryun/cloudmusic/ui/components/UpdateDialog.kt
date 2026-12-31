@@ -226,7 +226,7 @@ fun UpdateDialog(
                 }
             },
             confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(if (top.aryun.cloudmusic.ui.theme.AppTheme.miuix) 8.dp else 0.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                     TextButton(onClick = onDismiss) { Text(later) }
                     Button(onClick = { beginDownload() }) {
                         Text(if (release.apkUrl == null) openDownload else ok)

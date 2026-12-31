@@ -3,16 +3,10 @@ package top.aryun.cloudmusic.ui.screen
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.rounded.Animation
-import androidx.compose.material.icons.rounded.AspectRatio
-import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.DynamicFeed
 import androidx.compose.material.icons.rounded.Equalizer
-import androidx.compose.material.icons.rounded.FormatSize
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
@@ -53,27 +47,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.AccountCircle
@@ -84,7 +72,6 @@ import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.ClosedCaption
@@ -102,15 +89,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
 import top.aryun.cloudmusic.ui.widgets.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import top.aryun.cloudmusic.ui.theme.Icon
 import top.aryun.cloudmusic.ui.widgets.IconButton
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import top.aryun.cloudmusic.ui.widgets.OutlinedTextField
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Surface
-import top.aryun.cloudmusic.ui.widgets.Switch
 import androidx.compose.material3.Text
 import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
@@ -136,13 +118,11 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -168,14 +148,11 @@ import top.aryun.cloudmusic.player.CrossSourceMatch
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.ChoiceStrip
-import top.aryun.cloudmusic.ui.components.ExpressiveSwitch
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.UpdateDialog
 import top.aryun.cloudmusic.ui.components.biliCcLanguageLabel
 import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.theme.AppTheme
-import top.aryun.cloudmusic.ui.theme.PageLayer
-import top.aryun.cloudmusic.ui.theme.miuixPageMotion
 import top.aryun.cloudmusic.ui.theme.reveal.findHostActivity
 import top.aryun.cloudmusic.ui.theme.reveal.requestThemeModeChange
 import top.aryun.cloudmusic.util.AppLocale
@@ -396,21 +373,16 @@ fun SettingsScreen(nav: NavController, initialSection: String? = null) {
     // 子页不是独立 nav 目的地；系统返回先回到设置总览，而不是直接退回首页。
     BackHandler(enabled = section != null) { sectionName = null }
 
-    val miuix = AppTheme.miuix
-    val motion = miuixPageMotion(pop = section == null)
     AnimatedContent(
         targetState = section,
         modifier = Modifier,
         transitionSpec = {
-            if (miuix) motion else {
-                (slideInHorizontally { it / 4 } + fadeIn(tween(180))) togetherWith
-                    (slideOutHorizontally { -it / 4 } + fadeOut(tween(120)))
-            }
+            (slideInHorizontally { it / 4 } + fadeIn(tween(180))) togetherWith
+                (slideOutHorizontally { -it / 4 } + fadeOut(tween(120)))
         },
         label = "settingsSection",
     ) { targetSection ->
-        PageLayer {
-            if (targetSection == null) {
+        if (targetSection == null) {
                 ExpressiveSettingsScaffold(
                     title = stringResource(R.string.app_tab_settings),
                     onBack = null,
@@ -479,7 +451,6 @@ fun SettingsScreen(nav: NavController, initialSection: String? = null) {
                     nav = nav,
                 )
             }
-        }
     }
 }
 
@@ -726,7 +697,7 @@ private fun ThemeSection() {
         }
     }
 
-    if (!AppTheme.miuix) SegmentedGroup(title = stringResource(R.string.set_nav_style_title)) {
+    SegmentedGroup(title = stringResource(R.string.set_nav_style_title)) {
         item(key = "liquidGlassNav") {
             SwitchRow(
                 title = R.string.set_liquid_glass_nav_title,

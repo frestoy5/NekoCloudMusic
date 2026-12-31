@@ -5,11 +5,9 @@
 -->
 <resources>
     <!-- 页面通用 -->
-    <string name="set_settings_title">设置</string>
     <string name="set_back">返回</string>
     <string name="set_auto">自动</string>
     <string name="set_percent">%1$s%%</string>
-    <string name="set_unit_seconds">%1$s秒</string>
     <string name="set_ok">确定</string>
     <string name="set_cancel">取消</string>
 
@@ -57,7 +55,6 @@
 
     <!-- Hook：系统设置 -->
     <string name="set_hook_system_settings_title">系统设置</string>
-    <string name="set_hook_system_settings_desc">在系统设置首页注入本应用入口（需要在 LSPosed 中勾选系统设置作用域）</string>
     <string name="set_hook_settings_entry">系统设置入口</string>
     <string name="set_hook_settings_entry_summary">在系统设置首页显示本应用入口</string>
     <string name="set_hook_settings_entry_same_group">归入同一栏目</string>
@@ -73,7 +70,6 @@
 
     <!-- Hook：Xposed -->
     <string name="set_hook_xposed_title">Xposed</string>
-    <string name="set_hook_xposed_desc">装好后到 LSPosed 模块列表勾选「NekoMusicA」并添加系统设置作用域，重新打开系统设置即可看到入口</string>
     <string name="set_hook_recommended_app">推荐应用：%1$s</string>
 
     <!-- 设置节：关于 -->
@@ -116,7 +112,6 @@
 
     <!-- 音质 -->
     <string name="set_quality_playback_title">播放音质</string>
-    <string name="set_quality_playback_desc">会员歌曲按账号权益下发，非会员自动降到可用音质；网易云 / 酷狗 / QQ / 酷我 / 哔哩哔哩 / YouTube 按所选音质取链，取不到自动回退</string>
     <string name="set_quality_tip_switching">音质已切换为%1$s，正在重新取链</string>
     <string name="set_quality_tip_done">%1$s 音质已切换为%2$s</string>
     <string name="set_src_netease">网易云</string>
@@ -164,14 +159,12 @@
 
     <!-- 音效 -->
     <string name="set_effect_title">音效</string>
-    <string name="set_effect_desc">低频增强按数据源单独生效，只影响该源歌曲（部分机型可能无效）</string>
     <string name="set_effect_netease_desc">播放网易云歌曲时对低频做增益</string>
     <string name="set_effect_kugou_desc">播放酷狗歌曲时对低频做增益</string>
     <string name="set_effect_bilibili_desc">播放 B 站音频时对低频做增益</string>
     <string name="set_audio_effects_title">音效与均衡器</string>
     <string name="set_audio_effects_desc">音效档案、10 段均衡器预设、自定义均衡器、低频增强、环绕声和混响；部分机型可能不支持。</string>
     <string name="set_audio_effects_open">打开音效与均衡器</string>
-    <string name="set_eq_title">均衡器</string>
     <string name="set_eq_enabled">启用均衡器</string>
     <string name="set_eq_enabled_desc">按下方预设调整各频段增益</string>
     <string name="set_eq_preset">均衡器预设</string>
@@ -185,7 +178,6 @@
     <string name="set_reverb_medium">中房间</string>
     <string name="set_reverb_large">大房间</string>
     <string name="set_audio_effects_reset">恢复默认</string>
-    <string name="eq_preset_normal">正常</string>
     <string name="eq_preset_pop">流行</string>
     <string name="eq_preset_rock">摇滚</string>
     <string name="eq_preset_jazz">爵士</string>
@@ -197,12 +189,10 @@
 
     <!-- 歌词 -->
     <string name="set_lyric_style_title">歌词样式</string>
-    <string name="set_lyric_style_desc">字号可无级调节；调整后立即生效，播放页右上角菜单和歌词页「词」按钮里也能改</string>
     <string name="set_lyric_wave">弯曲程度</string>
     <string name="set_lyric_glow">光亮程度</string>
     <string name="set_restore_default">恢复默认</string>
     <string name="set_lyric_animation_title">歌词动画</string>
-    <string name="set_lyric_animation_desc">当前行放大、非当前行压暗与切行的平滑过渡</string>
     <string name="set_lyric_animate_title">逐行动画</string>
     <string name="set_lyric_animate_desc">切换歌词时平滑放大当前行并压暗其它行</string>
     <string name="set_lyric_nonactive_alpha">非当前行透明度</string>
@@ -255,21 +245,25 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 修复搜索页音源筛选条与「历史搜索」「清除」重叠的问题
-2. 历史搜索标题和清除按钮增加小方框
-3. 搜索页在咪咕右侧新增自定义音源入口；自动识别已启用的 LX / MusicFree 音源并搜索，结果优先用对应音源解析
-4. 修复底栏进入搜索后返回出现空白页的问题
-5. 软件更名为 NekoMusicA，版本改为 A3.6.0；今后更新标签与安装包统一使用 A 开头
-6. 底栏重排为 首页 / 搜索 / 曲库 / 设置，历史改为曲库；首页左上角抽屉移除，右上角改为刷新
-7. 彻底移除番剧、番剧时间表、动态、直播、追番、番剧下载入口及相关设置
-8. 移除曲库里的咪咕音乐与设置→账号里的咪咕登录
-9. 设置新增搜索，可快速查找音质、主题、图标、自定义音源等设置内容
-10. 关于页移除数据源、平台列表与开源许可卡片；保留完整开源许可文件，并在协议下方增加浏览器入口
-11. 欢迎界面与软件使用协议页自动隐藏播放卡片；协议改为“欢迎使用 NekoMusicA”+ 编号条款
-12. 设置→主题移除 Miuix 风格，以及樱、黑金、黑胶、磁带图标
-13. 首页推荐歌曲与歌单数量增加，可继续滑动浏览
-14. 自定义音源兼容性修复：后台更新检查失败不再导致初始化失败；补齐 LX 的 songId、strMediaMid、albumMid、types、_types 等字段
-15. 曲库标签、设置子页、关于卡片与页面切换加入/优化动画</string>
+    <string name="set_changelog_body">1. 清理已删除功能的后端残留：直播/动态/番剧接口、模型与存储，以及直播弹幕解析
+2. 移除已无入口的旧网络设置项、直播/导航隐藏偏好字段与废弃组件
+3. 移除 Miuix 依赖、全部 Miuix 分支、图标映射与页面动画代码
+4. 清理未使用的 600 个字符串及颜色、数组、图标资源
+5. 修复搜索页音源筛选条与「历史搜索」「清除」重叠的问题
+6. 历史搜索标题和清除按钮增加小方框
+7. 搜索页在咪咕右侧新增自定义音源入口；自动识别已启用的 LX / MusicFree 音源并搜索，结果优先用对应音源解析
+8. 修复底栏进入搜索后返回出现空白页的问题
+9. 软件更名为 NekoMusicA，版本改为 A3.6.0；今后更新标签与安装包统一使用 A 开头
+10. 底栏重排为 首页 / 搜索 / 曲库 / 设置，历史改为曲库；首页左上角抽屉移除，右上角改为刷新
+11. 彻底移除番剧、番剧时间表、动态、直播、追番、番剧下载入口及相关设置
+12. 移除曲库里的咪咕音乐与设置→账号里的咪咕登录
+13. 设置新增搜索，可快速查找音质、主题、图标、自定义音源等设置内容
+14. 关于页移除数据源、平台列表与开源许可卡片；保留完整开源许可文件，并在协议下方增加浏览器入口
+15. 欢迎界面与软件使用协议页自动隐藏播放卡片；协议改为“欢迎使用 NekoMusicA”+ 编号条款
+16. 设置→主题移除 Miuix 风格，以及樱、黑金、黑胶、磁带图标
+17. 首页推荐歌曲与歌单数量增加，可继续滑动浏览
+18. 自定义音源兼容性修复：后台更新检查失败不再导致初始化失败；补齐 LX 的 songId、strMediaMid、albumMid、types、_types 等字段
+19. 曲库标签、设置子页、关于卡片与页面切换加入/优化动画</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>
@@ -283,35 +277,16 @@
     <string name="log_share_title">分享日志</string>
 
     <!-- 底栏净化 -->
-    <string name="set_nav_clean_title">底栏净化</string>
-    <string name="set_nav_clean_desc">隐藏不常用的底部入口，让底栏更干净；改完立即生效</string>
-    <string name="set_nav_hide_home">隐藏首页</string>
-    <string name="set_nav_hide_home_desc">不在底部导航显示“首页”</string>
-    <string name="set_nav_hide_dynamic">隐藏动态</string>
-    <string name="set_nav_hide_dynamic_desc">不在底部导航显示“动态”</string>
 
     <string name="set_launch_title">启动动画</string>
-    <string name="set_launch_desc">启动时展示图片 / GIF / 视频，可自定义透明度、时长与素材</string>
     <string name="set_launch_enable">显示启动动画</string>
     <string name="set_launch_enable_desc">每次冷启动显示；点击可跳过</string>
-    <string name="set_launch_background">背景颜色</string>
-    <string name="set_launch_color_theme">跟随主题</string>
-    <string name="set_launch_color_black">黑色</string>
-    <string name="set_launch_color_white">白色</string>
-    <string name="set_launch_color_pink">粉色</string>
-    <string name="set_launch_color_lavender">淡紫</string>
-    <string name="set_launch_color_sky">天蓝</string>
-    <string name="set_launch_custom_color">自定义颜色（#RRGGBB）</string>
-    <string name="set_launch_custom_hint">#FFB6D9</string>
-    <string name="set_launch_apply_color">应用</string>
-    <string name="set_launch_invalid_color">颜色格式错误，请输入 #RRGGBB</string>
     <string name="set_launch_alpha">背景透明度</string>
     <string name="set_launch_alpha_desc">0% 全透明，100% 不透明</string>
     <string name="set_launch_duration">动画时长</string>
     <string name="set_launch_duration_value">%1$d 秒</string>
     <string name="set_launch_note">透明度小于 100% 时，启动动画后面的页面会透出来；点击画面可跳过。</string>
     <string name="set_floating_lyric_title">悬浮歌词</string>
-    <string name="set_floating_lyric_desc">在播放页右上角菜单打开；长按悬浮歌词可拖动，字号与颜色在这里调整</string>
     <string name="set_floating_lyric_enabled">在播放页显示悬浮歌词</string>
     <string name="set_floating_lyric_enabled_desc">也可以在播放页右上角三个点菜单中切换</string>
     <string name="set_floating_lyric_size">悬浮歌词字号</string>
@@ -320,8 +295,6 @@
     <string name="set_floating_lyric_apply">应用颜色</string>
     <string name="set_floating_lyric_position_hint">在播放页长按悬浮歌词可拖动；位置会自动保存</string>
     <string name="set_floating_lyric_reset_position">重置悬浮歌词位置</string>
-    <string name="set_nav_hide_anime">隐藏番剧</string>
-    <string name="set_nav_hide_anime_desc">不在底部导航显示“番剧”</string>
     <string name="set_about_qq_group">反馈 bug 企鹅群</string>
     <string name="set_src_kuwo">酷我音乐</string>
     <string name="set_src_youtube">YouTube</string>
@@ -336,15 +309,8 @@
     <string name="set_launch_media_pick">选择启动素材</string>
     <string name="set_launch_media_remove">使用默认素材</string>
     <string name="set_nav_style_title">底栏样式</string>
-    <string name="set_nav_style_desc">选择底部导航的外观；液态玻璃底栏会实时采样页面内容做模糊与折射</string>
     <string name="set_liquid_glass_nav_title">液态玻璃底栏</string>
     <string name="set_liquid_glass_nav_desc">用悬浮胶囊玻璃底栏替换标准底部导航（Android 13+ 才有透镜折射效果）</string>
-    <string-array name="refresh_states">
-        <item>下拉刷新</item>
-        <item>松开刷新</item>
-        <item>正在刷新</item>
-        <item>刷新结束</item>
-    </string-array>
 
     <!-- 悬浮于外部歌词（移植自 NeriPlayer） -->
     <string name="ext_float_title">悬浮于外部歌词</string>

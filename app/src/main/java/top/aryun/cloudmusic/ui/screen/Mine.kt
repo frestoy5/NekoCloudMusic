@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,9 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -26,13 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Settings
 import top.aryun.cloudmusic.ui.widgets.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
 import top.aryun.cloudmusic.ui.theme.Icon
-import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import top.aryun.cloudmusic.ui.widgets.OutlinedButton
@@ -68,7 +63,6 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KugouVipInfo
-import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.ui.Routes
@@ -401,24 +395,7 @@ internal fun LazyListScope.likesEntry(
 ) {
     item {
         SectionHeader(title = stringResource(R.string.min_likes))
-        if (top.aryun.cloudmusic.ui.theme.AppTheme.miuix) {
-            top.aryun.cloudmusic.ui.components.SegmentedGroup {
-                item {
-                    top.aryun.cloudmusic.ui.components.SettingNavWidget(
-                        title = likes?.name ?: stringResource(R.string.min_likes),
-                        icon = Icons.Filled.Favorite,
-                        enabled = likes != null,
-                        description = when {
-                            likes == null && source == Source.KUGOU -> stringResource(R.string.min_kugou_likes_missing)
-                            likes == null -> stringResource(R.string.min_no_folder)
-                            likes.songCount > 0 -> stringResource(R.string.min_song_count, likes.songCount)
-                            else -> source.labelText()
-                        },
-                        onClick = { likes?.let { nav.navigate(Routes.playlist(it.source, it.id)) } },
-                    )
-                }
-            }
-        } else SegmentedListItem(
+        SegmentedListItem(
             onClick = { likes?.let { nav.navigate(Routes.playlist(it.source, it.id)) } },
             enabled = likes != null,
             shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.large),

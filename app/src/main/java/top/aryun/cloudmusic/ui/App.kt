@@ -1,23 +1,5 @@
 package top.aryun.cloudmusic.ui
 
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.Equalizer
-import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.VideoLibrary
-import androidx.compose.material3.DrawerDefaults
-import androidx.compose.material3.contentColorFor
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationDrawerItemDefaults
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.annotation.StringRes
@@ -32,9 +14,7 @@ import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,15 +24,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.DynamicFeed
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Tv
 import top.aryun.cloudmusic.ui.widgets.AlertDialog
 import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.MaterialTheme
@@ -103,17 +78,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NamedNavArgument
-import top.aryun.cloudmusic.ui.theme.PageLayer
-import top.aryun.cloudmusic.ui.theme.miuixPageMotion
-import top.aryun.cloudmusic.ui.theme.miuixTabEnter
-import top.aryun.cloudmusic.ui.theme.miuixTabExit
-import top.yukonga.miuix.kmp.basic.NavigationBar as MiNavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarItem as MiNavigationBarItem
-import top.yukonga.miuix.kmp.basic.NavigationRail as MiNavigationRail
-import top.yukonga.miuix.kmp.basic.NavigationRailItem as MiNavigationRailItem
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentColors
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -265,12 +229,7 @@ private fun NavGraphBuilder.page(
     content: @Composable (NavBackStackEntry) -> Unit,
 ) {
     composable(route, arguments) { entry ->
-        PageLayer {
-            ArtworkPage(entry) {
-                if (AppTheme.miuix) PageBackground(AppGraph.store.themeBackgroundUri)
-                content(entry)
-            }
-        }
+        ArtworkPage(entry) { content(entry) }
     }
 }
 
@@ -611,11 +570,8 @@ fun App() {
     val threshold = with(LocalDensity.current) { 16.dp.toPx() }
     val dockScroll = remember(backStackEntry, selectedTab, threshold) { DockScroll(threshold) }
     val behindPlayer = if (playerSheet.visible) Modifier.clearAndSetSemantics { } else Modifier
-    val miuix = AppTheme.miuix
     val tabDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-    val push = miuixPageMotion(false)
-    val pop = miuixPageMotion(true)
-    val useGlass = !miuix && glassNavBar && showBar && !isWide
+    val useGlass = glassNavBar && showBar && !isWide
     // 保持采样层身份稳定，换肤时只重绘层内的底色，避免丢失已有的布局坐标。
     val glassBackdrop = if (useGlass && android.os.Build.VERSION.SDK_INT >= 31) {
         rememberLayerBackdrop()
@@ -661,7 +617,7 @@ fun App() {
                     .then(if (glassBackdrop != null) Modifier.layerBackdrop(glassBackdrop) else Modifier)
                     .background(MaterialTheme.colorScheme.background),
             ) {
-                if (!miuix) PageBackground(customBackgroundUri)
+                PageBackground(customBackgroundUri)
                 NavHost(
                     navController = nav,
                     startDestination = startDestination,
@@ -671,10 +627,7 @@ fun App() {
                     enterTransition = {
                         val from = initialState.destination.route
                         val to = targetState.destination.route
-                        if (miuix) {
-                            if (from in topLevel && to in topLevel) miuixTabEnter(tabShift(from, to) * tabDirection)
-                            else push.targetContentEnter
-                        } else if (from in topLevel && to in topLevel) {
+                        if (from in topLevel && to in topLevel) {
                             val direction = tabShift(from, to) * tabDirection
                             slideInHorizontally(tween(220)) { direction * it / 8 } + fadeIn(tween(180))
                         } else {
@@ -684,10 +637,7 @@ fun App() {
                     exitTransition = {
                         val from = initialState.destination.route
                         val to = targetState.destination.route
-                        if (miuix) {
-                            if (from in topLevel && to in topLevel) miuixTabExit(tabShift(from, to) * tabDirection)
-                            else push.initialContentExit
-                        } else if (from in topLevel && to in topLevel) {
+                        if (from in topLevel && to in topLevel) {
                             val direction = tabShift(from, to) * tabDirection
                             slideOutHorizontally(tween(180)) { -direction * it / 8 } + fadeOut(tween(120))
                         } else {
@@ -697,22 +647,12 @@ fun App() {
                     popEnterTransition = {
                         val from = initialState.destination.route
                         val to = targetState.destination.route
-                        if (miuix) {
-                            if (from in topLevel && to in topLevel) miuixTabEnter(tabShift(from, to) * tabDirection)
-                            else pop.targetContentEnter
-                        } else {
-                            fadeIn(tween(220)) + slideInHorizontally(tween(260)) { -it / 12 }
-                        }
+                        fadeIn(tween(220)) + slideInHorizontally(tween(260)) { -it / 12 }
                     },
                     popExitTransition = {
                         val from = initialState.destination.route
                         val to = targetState.destination.route
-                        if (miuix) {
-                            if (from in topLevel && to in topLevel) miuixTabExit(tabShift(from, to) * tabDirection)
-                            else pop.initialContentExit
-                        } else {
-                            fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 16 }
-                        }
+                        fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 16 }
                     },
                 ) {
                     page(Routes.HOME) { PageCacheHost("home") { HomeScreen(nav) } }
@@ -849,13 +789,7 @@ fun App() {
 
                 // 宽屏：侧边导航栏盖在左侧（NavHost 已按 railVisible 让出左边距）
                 if (railVisible) {
-                    if (miuix) {
-                        MiNavigationRail(Modifier.align(Alignment.CenterStart).fillMaxHeight(), minWidth = RAIL_WIDTH_DP.dp) {
-                            visibleTopTabs.forEach { tab ->
-                                MiNavigationRailItem(route == tab.route, { selectTab(tab) }, tab.icon, stringResource(tab.label))
-                            }
-                        }
-                    } else NavigationRail(Modifier.align(Alignment.CenterStart).fillMaxHeight()) {
+                    NavigationRail(Modifier.align(Alignment.CenterStart).fillMaxHeight()) {
                         Spacer(Modifier.height(8.dp))
                         visibleTopTabs.forEach { tab ->
                             NavigationRailItem(
@@ -925,13 +859,7 @@ fun App() {
                 ) {
                     // 宽屏由左侧导航栏负责顶层切换，底栏只在手机形态下出现
                     if (showBar && !isWide) {
-                        if (miuix) {
-                            MiNavigationBar {
-                                visibleTopTabs.forEach { tab ->
-                                    MiNavigationBarItem(route == tab.route, { selectTab(tab) }, tab.icon, stringResource(tab.label))
-                                }
-                            }
-                        } else if (useGlass) {
+                        if (useGlass) {
                             // 液态玻璃底栏：悬浮胶囊，采样 glassBackdrop 里的页面内容
                             LiquidGlassBottomBar(
                                 backdrop = glassBackdrop,

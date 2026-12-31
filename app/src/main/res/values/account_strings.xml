@@ -17,7 +17,6 @@
     <string name="lgn_tab_web">网页登录</string>
     <string name="lgn_kugou_phone_title">酷狗概念版手机号登录</string>
     <string name="lgn_kugou_phone_note">验证码由酷狗概念版发送；没有账号请先在酷狗音乐概念版 App 注册。</string>
-    <string name="lgn_back">返回</string>
 
     <!-- 网页登录（网易云 / YouTube） -->
     <string name="lgn_netease_web_hint">请在下方页面完成网易云音乐登录</string>
@@ -75,7 +74,6 @@
 
     <!-- ===================== Library.kt（曲库） ===================== -->
 
-    <string name="lib_title">历史</string>
     <string name="lib_refresh">刷新</string>
 
     <!-- 曲库子标签 -->
@@ -102,13 +100,10 @@
     <string name="lib_dropped">已清理 %1$s 条失效记录（文件被缓存淘汰）</string>
 
     <!-- 最近：长按进多选，勾选后批量下载 -->
-    <string name="lib_dl_start">正在下载《%1$s》…</string>
-    <string name="lib_dl_done">《%1$s》已下载到本地</string>
     <string name="lib_dl_exists">这首歌已经在本地了</string>
     <string name="lib_selected_count">已选 %1$s 首</string>
     <string name="lib_select_all">全选</string>
     <string name="lib_select_clear">取消全选</string>
-    <string name="lib_dl_button">下载</string>
     <string name="lib_dl_button_count">下载 %1$s 首</string>
     <string name="lib_downloading">下载中…</string>
     <string name="lib_dl_batch_start">开始下载 %1$s 首…</string>
@@ -123,7 +118,6 @@
     <string name="lib_scan_done">扫描到 %1$s 首本机音乐</string>
     <string name="lib_scan_empty">没有在手机里找到音频文件</string>
     <string name="lib_scan_denied">需要「音乐和音频」权限才能扫描本机歌曲</string>
-    <string name="lib_scan_fail">扫描失败：%1$s</string>
     <string name="lib_remove_entry">从本地移除</string>
 
     <!-- 各源歌单标签页 -->
@@ -136,7 +130,6 @@
     <string name="lib_my_playlists">我的歌单</string>
     <string name="lib_kugou_empty">登录酷狗概念版查看我的歌单</string>
     <string name="lib_bili_empty">登录 B 站一起干杯</string>
-    <string name="lib_bili_folders">收藏夹</string>
     <string name="lib_bili_created">创建的收藏夹</string>
     <string name="lib_bili_subscribed">订阅的收藏夹</string>
     <string name="lib_go_login">去登录</string>
@@ -150,9 +143,6 @@
     <string name="min_netease_status_vip">%1$s · 黑胶VIP</string>
     <string name="min_netease_status">%1$s · 网易云账号</string>
     <string name="min_netease_offline">未登录（登录后可同步歌单、播放会员歌曲）</string>
-    <string name="min_kugou_status">%1$s · 酷狗概念版账号</string>
-    <string name="min_kugou_status_vip">%1$s · 概念版会员</string>
-    <string name="min_kugou_status_tvip">%1$s · 畅听VIP（非概念版）</string>
     <string name="min_kugou_vip_expiry">%1$s 到期</string>
     <string name="min_kugou_vip_no_expiry">到期时间未知</string>
     <string name="min_kugou_offline">未登录（登录酷狗概念版后可领取会员、同步「我喜欢」）</string>
@@ -163,9 +153,6 @@
     <string name="min_kuwo_offline">未登录（登录后可同步酷我音乐歌单并使用账号音质）</string>
     <string name="min_switch_account">切换账号</string>
     <string name="min_sign_out">退出</string>
-    <string name="min_web_login">网页登录</string>
-    <string name="min_captcha">验证码</string>
-    <string name="min_qr_login">扫码登录</string>
     <string name="min_login">登录</string>
     <string name="min_likes">我喜欢</string>
     <string name="min_kugou_likes_missing">未在酷狗账号里找到「我喜欢」歌单</string>
@@ -208,10 +195,6 @@
     <string name="lib_youtube_empty_in">还没有 YouTube Music 歌单</string>
     <string name="lgn_title_migu">咪咕音乐登录</string>
     <string name="lgn_migu_web_hint">请在下方页面完成咪咕音乐登录，检测到登录 Cookie 后会自动保存</string>
-    <string name="lib_tab_migu">咪咕</string>
-    <string name="lib_migu_empty">登录咪咕音乐</string>
-    <string name="lib_migu_empty_in">还没有咪咕音乐歌单</string>
-    <string name="min_migu_offline">未登录咪咕音乐</string>
     <string name="set_sec_membership_title">领取会员</string>
     <string name="set_sec_membership_desc">酷狗概念版会员入口</string>
     <string name="lgn_tab_qr">扫码登录</string>
@@ -251,24 +234,20 @@
     <string name="lib_local_export_all">导出全部</string>
     <string name="lib_local_import_success">已导入 %1$d 首歌、%2$d 个歌单</string>
     <string name="lib_local_import_invalid">这不是有效的 yfbd 文件</string>
-    <string name="lib_local_import_failed">导入失败</string>
     <string name="lib_local_export_success">已导出</string>
     <string name="lib_local_export_failed">导出失败</string>
     <string name="lib_local_favorite_added">已收藏到本地</string>
     <string name="lib_local_favorite_removed">已取消本地收藏</string>
     <string name="lib_local_playlist_added">已加入「%1$s」</string>
     <string name="lib_local_playlist_created">已创建歌单「%1$s」</string>
-    <string name="lib_local_playlist_deleted">已删除歌单</string>
     <string name="lib_local_add_to_playlist">加入歌单</string>
     <string name="lib_local_remove">移除</string>
-    <string name="lib_local_play">播放</string>
     <string name="lib_local_play_all">播放全部</string>
     <string name="lib_local_picker_title">选择歌单</string>
     <string name="lib_local_picker_new">新建歌单并加入</string>
     <string name="lib_local_picker_create_and_add">创建并加入</string>
     <string name="lib_local_picker_add_existing">加入已有歌单</string>
     <string name="lib_local_no_favorites">本地收藏为空，先在播放页收藏歌曲</string>
-    <string name="lib_local_playlist_added_count">已加入 %1$d 首</string>
     <string name="lib_local_add">添加</string>
     <string name="lib_local_playlist_not_found">歌单不存在或已被删除</string>
     <string name="lgn_web_done">完成</string>

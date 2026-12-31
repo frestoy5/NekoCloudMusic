@@ -2,7 +2,6 @@ package top.aryun.cloudmusic.listentogether.validation
 
 import android.content.Context
 import androidx.annotation.StringRes
-import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.util.AppLocale
 
 /**

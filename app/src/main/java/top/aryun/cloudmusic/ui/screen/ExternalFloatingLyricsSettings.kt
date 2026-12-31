@@ -1,6 +1,5 @@
 package top.aryun.cloudmusic.ui.screen
 
-import android.content.res.Configuration
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll

@@ -17,32 +17,19 @@ import java.net.Proxy
 import java.net.ProxySelector
 import java.net.SocketAddress
 import java.net.URI
-import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 /**
- * 番剧设置的网络面板：Bangumi / 规则仓库 / 图片加速，以及全局代理。
+ * 全局网络代理设置。
  *
  * 代理通过动态 [ProxySelector] 挂到所有 OkHttp 客户端上，启用后对整个 App 生效；
  * WebView 另外用 AndroidX WebKit 的 ProxyController 覆盖。
  */
 object NetworkSettings {
     private const val PREF_NAME = "yuefan_network"
-    private const val KEY_BANGUMI = "bangumi_acceleration"
-    private const val KEY_RULES = "rules_mirror"
-    private const val KEY_IMAGE = "image_acceleration"
     private const val KEY_PROXY_ENABLED = "proxy_enabled"
     private const val KEY_PROXY_URL = "proxy_url"
     private const val KEY_PROXY_TEST_URL = "proxy_test_url"
-
-    const val BANGUMI_MIRROR = "mirror"
-    const val BANGUMI_DIRECT = "direct"
-    const val IMAGE_MIRROR = "mirror"
-    const val IMAGE_DIRECT = "direct"
-    const val RULES_GHPROXY = "ghproxy"
-    const val RULES_GHFAST = "ghfast"
-    const val RULES_GITCODE = "gitcode"
-    const val RULES_DIRECT = "direct"
 
     private lateinit var prefs: SharedPreferences
     private lateinit var appContext: Context
@@ -62,18 +49,6 @@ object NetworkSettings {
         installProxySelector()
         applyWebViewProxy()
     }
-
-    var bangumiAcceleration: String
-        get() = prefs.getString(KEY_BANGUMI, BANGUMI_MIRROR) ?: BANGUMI_MIRROR
-        set(value) = setString(KEY_BANGUMI, value)
-
-    var rulesMirror: String
-        get() = prefs.getString(KEY_RULES, RULES_GITCODE) ?: RULES_GITCODE
-        set(value) = setString(KEY_RULES, value)
-
-    var imageAcceleration: String
-        get() = prefs.getString(KEY_IMAGE, IMAGE_MIRROR) ?: IMAGE_MIRROR
-        set(value) = setString(KEY_IMAGE, value)
 
     var proxyEnabled: Boolean
         get() = prefs.getBoolean(KEY_PROXY_ENABLED, false)
@@ -97,53 +72,6 @@ object NetworkSettings {
     private fun setString(key: String, value: String) {
         prefs.edit().putString(key, value).apply()
         revision.value++
-    }
-
-    /** KazumiRules 仓库的基地址（末尾带 /）。 */
-    fun rulesBase(mode: String = rulesMirror): String = when (mode) {
-        RULES_GHPROXY -> "https://gh-proxy.org/https://raw.githubusercontent.com/Predidit/KazumiRules/main/"
-        RULES_GHFAST -> "https://ghfast.top/https://raw.githubusercontent.com/Predidit/KazumiRules/main/"
-        RULES_GITCODE -> "https://raw.gitcode.com/gh_mirrors/ka/KazumiRules/raw/main/"
-        else -> "https://raw.githubusercontent.com/Predidit/KazumiRules/main/"
-    }
-
-    fun isBangumiMirror(): Boolean = bangumiAcceleration != BANGUMI_DIRECT
-
-    fun isImageMirror(): Boolean = imageAcceleration == IMAGE_MIRROR
-
-    /** Coil/OkHttp 图片请求的 URL 重写：把 Bangumi 图源换成 wsrv.nl 镜像。 */
-    fun rewriteImageRequest(request: Request): Request {
-        val rewritten = rewriteImageUrl(request.url.toString()) ?: return request
-        if (rewritten == request.url.toString()) return request
-        return runCatching { request.newBuilder().url(rewritten).build() }.getOrDefault(request)
-    }
-
-    fun rewriteImageUrl(url: String): String? {
-        if (!isImageMirror()) return url
-        val uri = runCatching { URI(url) }.getOrNull() ?: return url
-        if (!isBangumiImage(uri)) return url
-        val source = buildString {
-            append(uri.host)
-            append(uri.path)
-            if (uri.rawQuery != null) {
-                append('?')
-                append(uri.rawQuery)
-            }
-        }
-        val encoded = URLEncoder.encode(source, "UTF-8")
-        val suffix = if (uri.path.lowercase().endsWith(".gif")) "&n=-1" else ""
-        return "https://wsrv.nl/?url=$encoded$suffix"
-    }
-
-    private fun isBangumiImage(uri: URI): Boolean {
-        if (uri.scheme != "http" && uri.scheme != "https") return false
-        if (uri.host == "lain.bgm.tv") return true
-        if (uri.host != "api.bgm.tv") return false
-        val segments = uri.path.orEmpty().trim('/').split('/')
-        if (segments.size != 4 || segments[0] != "v0" || segments[3] != "image") return false
-        if (segments[1] !in setOf("subjects", "characters", "persons")) return false
-        val id = segments[2].toIntOrNull() ?: return false
-        return id > 0
     }
 
     fun parseProxy(url: String = proxyUrl): Triple<Proxy.Type, String, Int>? {

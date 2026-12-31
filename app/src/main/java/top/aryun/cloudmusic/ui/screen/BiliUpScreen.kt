@@ -53,7 +53,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sort
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Link
@@ -84,7 +83,6 @@ import androidx.compose.material3.Text
 import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.material3.VerticalDivider
 import top.aryun.cloudmusic.ui.components.ExpressiveRefreshBox
-import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -895,8 +893,7 @@ fun BiliUpScreen(nav: NavController, mid: String) {
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { previewAvatar = false },
             )
         }
-        if (AppTheme.miuix) top.aryun.cloudmusic.ui.widgets.MiuixDialog({ previewAvatar = false }, avatar)
-        else Dialog(onDismissRequest = { previewAvatar = false }, content = avatar)
+        Dialog(onDismissRequest = { previewAvatar = false }, content = avatar)
     }
 }
 
@@ -1528,9 +1525,7 @@ private fun UpPrimaryTabBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
-    if (AppTheme.miuix && tabs.isNotEmpty()) ChoiceStrip(
-        tabs.map { it.title }, selectedIndex.coerceIn(tabs.indices), onSelect, Modifier.padding(horizontal = 12.dp),
-    ) else TabRow(
+    TabRow(
         selectedTabIndex = selectedIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)),
         modifier = Modifier.height(45.dp),
         containerColor = MaterialTheme.colorScheme.surface,

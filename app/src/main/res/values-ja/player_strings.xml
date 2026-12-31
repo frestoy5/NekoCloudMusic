@@ -54,14 +54,12 @@
     <string name="pl_score">歌詞</string>
     <string name="pl_sound_effect">サウンドエフェクト</string>
     <string name="pl_sleep_timer">スリープタイマー</string>
-    <string name="pl_interface_settings">表示設定</string>
     <string name="pl_cast_output">キャストと出力</string>
     <string name="pl_mv_search_title">MV を検索</string>
     <string name="pl_mv_search_empty">関連する動画が見つかりません</string>
     <string name="pl_album_not_found">関連するアルバムが見つかりません</string>
     <string name="pl_sleep_timer_minutes">%1$d 分後に停止</string>
     <string name="pl_sleep_timer_off">タイマーを解除</string>
-    <string name="pl_sleep_timer_active">タイマー設定済み：%1$d 分後に停止</string>
     <string name="pl_cast_title">キャストと出力</string>
     <string name="pl_output_current">現在の出力：%1$s</string>
     <string name="pl_output_settings">システムの音声出力設定</string>
@@ -82,19 +80,11 @@
     <string name="pl_dlna_stop_failed">キャスト停止に失敗：%1$s</string>
     <string name="pl_dlna_stop_done">キャストを停止しました</string>
     <string name="pl_dlna_note">デバイスは同じ Wi-Fi に接続する必要があります。bilibili / YouTube などヘッダーが必要なリンクは再生できない場合があります。</string>
-    <string name="pl_cast_unavailable">このバージョンは DLNA キャストに対応していません</string>
 
     <!-- B 站投稿：打开方式 -->
-    <string name="pl_open_post_title">投稿を開く</string>
-    <string name="pl_open_post_msg">Bilibiliアプリで開きますか、それともこのアプリでそのまま再生しますか？</string>
-    <string name="pl_open_in_bili_app">Bilibiliアプリ</string>
-    <string name="pl_play_in_app">アプリ内で再生</string>
-    <string name="pl_view_post">投稿を見る</string>
     <string name="pl_no_bili_app">Bilibiliページを開けるアプリが見つかりません</string>
 
     <!-- 进度条下方胶囊按钮 -->
-    <string name="pl_back_to_cover">ジャケットに戻る</string>
-    <string name="pl_view_lyrics">歌詞を見る</string>
 
     <!-- 播放控制（无障碍描述） -->
     <string name="pl_shuffle">シャッフル再生</string>
@@ -161,7 +151,6 @@
     <string name="pl_line_count">%1$s 行</string>
 
     <!-- 歌词样式弹窗 -->
-    <string name="pl_font_size">文字サイズ</string>
     <string name="pl_lyric_font_size">歌詞の文字サイズ</string>
     <string name="pl_lyric_alignment">配置</string>
     <string name="pl_lyric_align_left">左揃え</string>

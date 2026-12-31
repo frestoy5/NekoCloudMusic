@@ -82,7 +82,6 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Refresh
 import top.aryun.cloudmusic.ui.widgets.AlertDialog
@@ -1464,7 +1463,7 @@ private fun PlayerActionGrid(actions: List<PlayerAction>, onDismiss: () -> Unit)
                                 Box(
                                     Modifier.size(48.dp).background(
                                         if (active) colors.primary else colors.surfaceContainerHighest,
-                                        if (AppTheme.miuix) RoundedCornerShape(16.dp) else CircleShape,
+                                        CircleShape,
                                     ),
                                     contentAlignment = Alignment.Center,
                                 ) {

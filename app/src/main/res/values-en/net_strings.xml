@@ -7,23 +7,14 @@
     <!-- BiliApi.kt -->
     <string name="net_qr_expired">QR code expired, please refresh</string>
     <string name="net_bili_default_name">Bilibili</string>
-    <string name="net_quad_like">Like</string>
-    <string name="net_quad_unlike">Remove like</string>
-    <string name="net_quad_coin">Coin</string>
-    <string name="net_quad_favorite">Favorite</string>
-    <string name="net_quad_unfavorite">Remove favorite</string>
     <string name="net_not_favorited">This video is not in your favorites</string>
-    <string name="net_quad_repost">Repost to feed</string>
     <string name="net_no_fav_folder">No favorite folder available</string>
-    <string name="net_no_dynamic_repost">This video has no feed post, so it cannot be reposted</string>
-    <string name="net_failed">Failed</string>
     <string name="net_missing_up_mid">Missing creator ID</string>
     <string name="net_missing_video_id">Missing video ID</string>
 
     <!-- BiliClient.kt -->
     <string name="net_risk_blocked_request">Requests blocked by risk control (-412). Please try again later</string>
     <string name="net_risk_blocked_action">Action blocked by risk control (-412). Please try again later</string>
-    <string name="net_repost">Repost</string>
     <string name="net_bili_empty_response">Bilibili returned an empty response</string>
     <string name="net_bili_invalid_json">Bilibili response is not valid JSON</string>
     <string name="net_bili_endpoint_failed">%1$s failed: code=%2$s, message=%3$s</string>
@@ -51,9 +42,7 @@
     <string name="net_invalid_song_id">Invalid song id</string>
     <string name="net_captcha_send_failed">Failed to send the code</string>
     <string name="net_captcha_sent">Code sent</string>
-    <string name="net_captcha_incorrect">Incorrect code</string>
     <string name="net_login_failed">Sign-in failed</string>
-    <string name="net_login_no_cookie">Sign-in returned no valid Cookie; please use web sign-in instead</string>
     <string name="net_kugou_code_send_fail">Could not send the verification code</string>
     <string name="net_kugou_code_sent">Verification code sent</string>
     <string name="net_kugou_login_fail">Kugou Concept sign-in failed</string>

@@ -31,7 +31,6 @@ import top.aryun.cloudmusic.listentogether.invite.parseListenTogetherInvite
 import top.aryun.cloudmusic.listentogether.invite.resolveListenTogetherBaseUrl
 import top.aryun.cloudmusic.listentogether.validation.validateListenTogetherNickname
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
-import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.components.SettingNavWidget
 import top.aryun.cloudmusic.ui.widgets.AlertDialog
 import top.aryun.cloudmusic.ui.widgets.OutlinedTextField

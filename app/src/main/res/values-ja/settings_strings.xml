@@ -2,11 +2,9 @@
 <!-- 日本語。ここに無いキーは values/（中国語）へフォールバック。 -->
 <resources>
     <!-- 页面通用 -->
-    <string name="set_settings_title">設定</string>
     <string name="set_back">戻る</string>
     <string name="set_auto">自動</string>
     <string name="set_percent">%1$s%%</string>
-    <string name="set_unit_seconds">%1$s秒</string>
     <string name="set_ok">OK</string>
     <string name="set_cancel">キャンセル</string>
 
@@ -54,7 +52,6 @@
 
     <!-- Hook：系统设置 -->
     <string name="set_hook_system_settings_title">システム設定</string>
-    <string name="set_hook_system_settings_desc">システム設定のホームに本アプリのエントリを注入します（LSPosed でシステム設定のスコープを有効にする必要があります）</string>
     <string name="set_hook_settings_entry">システム設定エントリ</string>
     <string name="set_hook_settings_entry_summary">システム設定のホームに本アプリのエントリを表示します</string>
     <string name="set_hook_settings_entry_same_group">同一セクションに入れる</string>
@@ -70,7 +67,6 @@
 
     <!-- Hook：Xposed -->
     <string name="set_hook_xposed_title">Xposed</string>
-    <string name="set_hook_xposed_desc">インストール後、LSPosed のモジュール一覧で「NekoMusicA」を有効化し、システム設定をスコープに追加すると、設定を開き直したときに入口が表示されます</string>
     <string name="set_hook_recommended_app">推奨アプリ：%1$s</string>
 
     <!-- 设置节：关于 -->
@@ -113,7 +109,6 @@
 
     <!-- 音质 -->
     <string name="set_quality_playback_title">再生音質</string>
-    <string name="set_quality_playback_desc">会員限定曲はアカウントの特典に従って配信され、非会員は利用できる音質に自動で下がります。Netease / Kugou / QQ / Kuwo / bilibili / YouTube は選んだ音質でリンクを取得し、取得できない場合は自動的にフォールバックします</string>
     <string name="set_quality_tip_switching">音質を%1$sに変更し、リンクを再取得しています</string>
     <string name="set_quality_tip_done">%1$s の音質を%2$sに変更しました</string>
     <string name="set_src_netease">NetEase Music</string>
@@ -161,14 +156,12 @@
 
     <!-- 音效 -->
     <string name="set_effect_title">サウンドエフェクト</string>
-    <string name="set_effect_desc">低域ブーストはデータソースごとに有効で、そのソースの曲にのみ作用します（機種によっては効果がない場合があります）</string>
     <string name="set_effect_netease_desc">NetEase の曲を再生するときに低域をブースト</string>
     <string name="set_effect_kugou_desc">Kugou の曲を再生するときに低域をブースト</string>
     <string name="set_effect_bilibili_desc">bilibili の音声を再生するときに低域をブースト</string>
     <string name="set_audio_effects_title">サウンドエフェクトとイコライザー</string>
     <string name="set_audio_effects_desc">サウンドプリセット、10バンド EQ プリセット、カスタムイコライザー、低音強調、サラウンド、リバーブ。一部の端末では利用できない場合があります。</string>
     <string name="set_audio_effects_open">サウンドエフェクトとイコライザーを開く</string>
-    <string name="set_eq_title">イコライザー</string>
     <string name="set_eq_enabled">イコライザーを有効にする</string>
     <string name="set_eq_enabled_desc">下のプリセットで各帯域のゲインを調整します</string>
     <string name="set_eq_preset">イコライザープリセット</string>
@@ -182,7 +175,6 @@
     <string name="set_reverb_medium">中くらいの部屋</string>
     <string name="set_reverb_large">大きい部屋</string>
     <string name="set_audio_effects_reset">初期設定に戻す</string>
-    <string name="eq_preset_normal">標準</string>
     <string name="eq_preset_pop">ポップ</string>
     <string name="eq_preset_rock">ロック</string>
     <string name="eq_preset_jazz">ジャズ</string>
@@ -194,12 +186,10 @@
 
     <!-- 歌词 -->
     <string name="set_lyric_style_title">歌詞スタイル</string>
-    <string name="set_lyric_style_desc">文字サイズは無段階で調整できます。変更は即時反映され、再生画面右上のメニューや歌詞ボタンからも変更できます</string>
     <string name="set_lyric_wave">波の強さ</string>
     <string name="set_lyric_glow">光の強さ</string>
     <string name="set_restore_default">初期値に戻す</string>
     <string name="set_lyric_animation_title">歌詞アニメーション</string>
-    <string name="set_lyric_animation_desc">現在行の拡大、他の行の減光、行切り替えの滑らかな遷移</string>
     <string name="set_lyric_animate_title">行ごとのアニメーション</string>
     <string name="set_lyric_animate_desc">歌詞の切り替え時に現在行を滑らかに拡大し、他の行を暗くします</string>
     <string name="set_lyric_nonactive_alpha">現在行以外の不透明度</string>
@@ -252,21 +242,25 @@
     <string name="set_changelog_title">このバージョンの更新内容</string>
     <string name="set_changelog_version">バージョン %1$s</string>
     <string name="set_changelog_ok">わかりました</string>
-    <string name="set_changelog_body">1. 検索ページで音源フィルターと「検索履歴」「履歴を消去」が重なる問題を修正
-2. 検索履歴の見出しと消去ボタンに小さな枠を追加
-3. 検索の咪咕の右にカスタム音源入口を追加。有効な LX / MusicFree 音源を自動検出して検索し、結果は対応する音源で優先的に再生
-4. 検索タブを開いて全画面検索から戻った後に画面が空白になる問題を修正
-5. アプリ名を NekoMusicA に変更し、バージョンを A3.6.0 に更新。今後のタグと APK 名は A で始まります
-6. 底バーを ホーム / 検索 / ライブラリ / 設定 に再配置し、履歴をライブラリに変更。ホーム左上のドロワーを削除し、右上を更新に変更
-7. アニメ、番組表、フィード、ライブ配信、追いかけ、アニメのダウンロードと関連設定を削除
-8. ライブラリ内の咪咕ミュージックと、設定 → アカウントの咪咕ログインを削除
-9. 設定内に検索を追加し、音質・テーマ・アイコン・カスタム音源などをすばやく検索可能に
-10. アプリ情報からデータソース、プラットフォーム一覧、オープンソースライセンスのカードを削除。ライセンス全文は保持し、規約の下にブラウザ入口を追加
-11. ウェルカム画面と利用規約画面で再生カードを自動的に非表示にし、規約を「NekoMusicA へようこそ」+ 番号付き条項に変更
-12. 設定 → テーマから Miuix スタイルと桜・黒金・黒膠・カセットのアイコンを削除
-13. ホームのおすすめ曲とプレイリストを増やし、スクロールしやすく改善
-14. カスタム音源の互換性を修正：バックグラウンド更新チェックの失敗で初期化が失敗しないようにし、LX の songId・strMediaMid・albumMid・types・_types などを補完
-15. ライブラリのタブ切替、設定サブページ、アプリ情報カード、ページ遷移のアニメーションを追加・改善</string>
+    <string name="set_changelog_body">1. 削除した機能のバックエンド残留（ライブ・フィード・アニメの API/モデルと保存、ライブコメント解析）を整理
+2. 入口のない旧ネットワーク設定、ライブ/ナビ非表示の設定値、廃止コンポーネントを削除
+3. Miuix 依存、すべての Miuix 分岐、アイコンマッピング、ページ遷移アニメーションのコードを削除
+4. 未使用の 600 件の文字列、色・配列・アイコンリソースを削除
+5. 検索ページで音源フィルターと「検索履歴」「履歴を消去」が重なる問題を修正
+6. 検索履歴の見出しと消去ボタンに小さな枠を追加
+7. 検索の咪咕の右にカスタム音源入口を追加。有効な LX / MusicFree 音源を自動検出して検索し、結果は対応する音源で優先的に再生
+8. 検索タブを開いて全画面検索から戻った後に画面が空白になる問題を修正
+9. アプリ名を NekoMusicA に変更し、バージョンを A3.6.0 に更新。今後のタグと APK 名は A で始まります
+10. 底バーを ホーム / 検索 / ライブラリ / 設定 に再配置し、履歴をライブラリに変更。ホーム左上のドロワーを削除し、右上を更新に変更
+11. アニメ、番組表、フィード、ライブ配信、追いかけ、アニメのダウンロードと関連設定を削除
+12. ライブラリ内の咪咕ミュージックと、設定 → アカウントの咪咕ログインを削除
+13. 設定内に検索を追加し、音質・テーマ・アイコン・カスタム音源などをすばやく検索可能に
+14. アプリ情報からデータソース、プラットフォーム一覧、オープンソースライセンスのカードを削除。ライセンス全文は保持し、規約の下にブラウザ入口を追加
+15. ウェルカム画面と利用規約画面で再生カードを自動的に非表示にし、規約を「NekoMusicA へようこそ」+ 番号付き条項に変更
+16. 設定 → テーマから Miuix スタイルと桜・黒金・黒膠・カセットのアイコンを削除
+17. ホームのおすすめ曲とプレイリストを増やし、スクロールしやすく改善
+18. カスタム音源の互換性を修正：バックグラウンド更新チェックの失敗で初期化が失敗しないようにし、LX の songId・strMediaMid・albumMid・types・_types などを補完
+19. ライブラリのタブ切替、設定サブページ、アプリ情報カード、ページ遷移のアニメーションを追加・改善</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">リンクを開けるアプリが見つかりません</string>
@@ -280,35 +274,16 @@
     <string name="log_share_title">ログを共有</string>
 
     <!-- ボトムバーの整理 -->
-    <string name="set_nav_clean_title">ボトムバー整理</string>
-    <string name="set_nav_clean_desc">使わないボトムタブを隠してすっきりさせます。変更はすぐに反映されます。</string>
-    <string name="set_nav_hide_home">ホームを隠す</string>
-    <string name="set_nav_hide_home_desc">ボトムナビゲーションにホームを表示しない</string>
-    <string name="set_nav_hide_dynamic">動態を隠す</string>
-    <string name="set_nav_hide_dynamic_desc">ボトムナビゲーションに動態を表示しない</string>
 
     <string name="set_launch_title">起動アニメーション</string>
-    <string name="set_launch_desc">起動時に画像・GIF・動画を表示。不透明度・時間・素材をカスタマイズできます</string>
     <string name="set_launch_enable">起動アニメーションを表示</string>
     <string name="set_launch_enable_desc">コールドスタート時に表示。タップでスキップ</string>
-    <string name="set_launch_background">背景色</string>
-    <string name="set_launch_color_theme">テーマに合わせる</string>
-    <string name="set_launch_color_black">ブラック</string>
-    <string name="set_launch_color_white">ホワイト</string>
-    <string name="set_launch_color_pink">ピンク</string>
-    <string name="set_launch_color_lavender">ラベンダー</string>
-    <string name="set_launch_color_sky">スカイブルー</string>
-    <string name="set_launch_custom_color">カスタムカラー（#RRGGBB）</string>
-    <string name="set_launch_custom_hint">#FFB6D9</string>
-    <string name="set_launch_apply_color">適用</string>
-    <string name="set_launch_invalid_color">色の形式が正しくありません。#RRGGBB を入力してください</string>
     <string name="set_launch_alpha">背景の不透明度</string>
     <string name="set_launch_alpha_desc">0% 透明、100% 不透明</string>
     <string name="set_launch_duration">アニメーション時間</string>
     <string name="set_launch_duration_value">%1$d 秒</string>
     <string name="set_launch_note">不透明度が 100% 未満のとき、背面ページが透けて見えます。タップでスキップできます。</string>
     <string name="set_floating_lyric_title">フローティング歌詞</string>
-    <string name="set_floating_lyric_desc">再生ページ右上のメニューから表示。長押しで移動、サイズと色はここで調整</string>
     <string name="set_floating_lyric_enabled">再生ページにフローティング歌詞を表示</string>
     <string name="set_floating_lyric_enabled_desc">再生ページ右上のメニューからも切り替え可能</string>
     <string name="set_floating_lyric_size">フローティング歌詞の文字サイズ</string>
@@ -317,8 +292,6 @@
     <string name="set_floating_lyric_apply">色を適用</string>
     <string name="set_floating_lyric_position_hint">再生ページでフローティング歌詞を長押しすると移動できます。位置は自動保存されます</string>
     <string name="set_floating_lyric_reset_position">フローティング歌詞の位置をリセット</string>
-    <string name="set_nav_hide_anime">アニメを隠す</string>
-    <string name="set_nav_hide_anime_desc">下部ナビの「アニメ」を隠す</string>
     <string name="set_about_qq_group">バグ報告 QQ グループ</string>
     <string name="set_src_kuwo">Kuwo ミュージック</string>
     <string name="set_src_youtube">YouTube</string>
@@ -333,15 +306,8 @@
     <string name="set_launch_media_pick">起動素材を選ぶ</string>
     <string name="set_launch_media_remove">デフォルト素材を使う</string>
     <string name="set_nav_style_title">ボトムバーのスタイル</string>
-    <string name="set_nav_style_desc">ボトムナビゲーションの見た目を選択します。リキッドグラスバーは背後のコンテンツをリアルタイムにぼかし・屈折させます</string>
     <string name="set_liquid_glass_nav_title">リキッドグラス ボトムバー</string>
     <string name="set_liquid_glass_nav_desc">標準のボトムナビゲーションを浮遊するカプセル型ガラスバーに置き換えます（レンズ屈折は Android 13 以上）</string>
-    <string-array name="refresh_states">
-        <item>引き下げて更新</item>
-        <item>離して更新</item>
-        <item>更新中</item>
-        <item>更新完了</item>
-    </string-array>
 
     <!-- 外部アプリ上のフローティング歌詞（NeriPlayer から移植） -->
     <string name="ext_float_title">外部アプリ上に歌詞を表示</string>

@@ -2,7 +2,6 @@
 <!-- 日本語。ここに無いキーは values/（中国語）へフォールバック。 -->
 <resources>
     <!-- 页头 -->
-    <string name="lt_back">戻る</string>
     <string name="lt_title">一緒に聴く</string>
     <string name="lt_debug">デバッグ</string>
     <string name="lt_op_failed">操作に失敗しました</string>

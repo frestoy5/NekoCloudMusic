@@ -7,7 +7,6 @@ import android.os.Bundle
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
-import okhttp3.OkHttpClient
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.net.KugouVipManager
 import top.aryun.cloudmusic.core.net.NetworkSettings
@@ -53,20 +52,12 @@ class YzliyinApp : Application() {
         registerActivityLifecycleCallbacks(ListenTogetherLifecycleCallbacks())
     }
 
-    /**
-     * Coil 单例：给图片请求加一个拦截器，按「图片加速」把 Bangumi 图片改写到
-     * wsrv.nl；直连模式不改 URL。代理也会随 OkHttp 默认 ProxySelector 一起生效。
-     */
+    /** Coil 单例：使用 OkHttp 拉取图片，代理随 OkHttp 默认 ProxySelector 一起生效。 */
     private fun installImageLoader() {
-        val client = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                chain.proceed(NetworkSettings.rewriteImageRequest(chain.request()))
-            }
-            .build()
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context)
                 .components {
-                    add(OkHttpNetworkFetcherFactory(callFactory = { client }))
+                    add(OkHttpNetworkFetcherFactory())
                 }
                 .build()
         }

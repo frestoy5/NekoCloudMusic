@@ -3,7 +3,6 @@
 <resources>
     <!-- タイトルバー -->
     <string name="ltd_title">一緒に聴くデバッグ</string>
-    <string name="ltd_back">戻る</string>
 
     <!-- ステータス（接続 / 役割 / ルーム状態） -->
     <string name="ltd_conn_disconnected">未接続</string>

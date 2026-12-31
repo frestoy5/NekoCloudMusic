@@ -4,14 +4,12 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -30,10 +27,7 @@ import androidx.compose.material3.CardDefaults
 import top.aryun.cloudmusic.ui.widgets.FilledIconButton
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
 import top.aryun.cloudmusic.ui.widgets.FilledTonalIconButton
-import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.Icon
-import top.aryun.cloudmusic.ui.widgets.IconButton
-import top.yukonga.miuix.kmp.basic.Card as MiCard
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -48,15 +42,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.async
@@ -65,7 +56,6 @@ import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.model.Playlist
 import top.aryun.cloudmusic.core.model.Song
-import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.KuwoApi
 import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NetworkStatus
@@ -84,25 +74,14 @@ import top.aryun.cloudmusic.core.cache.rememberPageCache
 import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
 private fun LazyListScope.homeSection(content: @Composable () -> Unit) {
-    item {
-        if (AppTheme.miuix) {
-            MiCard(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                insideMargin = PaddingValues(top = 4.dp, bottom = 16.dp),
-            ) { content() }
-        } else content()
-    }
+    item { content() }
 }
 
 @Composable
 private fun HomeCoverRow(defaultWidth: Dp, content: LazyListScope.(Dp) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val spacing = if (AppTheme.miuix) 16.dp else 12.dp
-        val width = if (AppTheme.miuix) {
-            val available = maxWidth - 32.dp
-            val columns = ((available + spacing) / 120.dp).roundToInt().coerceIn(2, 5)
-            ((available + spacing) / columns - spacing).coerceAtLeast(1.dp)
-        } else defaultWidth
+        val spacing = 12.dp
+        val width = defaultWidth
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(spacing),
@@ -120,7 +99,6 @@ private fun HomeCover(
     playlist: Playlist? = null,
     onClick: () -> Unit,
 ) {
-    val miuix = AppTheme.miuix
     val link = playlist?.let { artworkLink(it, url, onClick) }
     Column(Modifier.width(width).clickable(onClick = link?.onClick ?: onClick)) {
         AsyncImage(
@@ -130,13 +108,13 @@ private fun HomeCover(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f)
                 .then(link?.modifier ?: Modifier)
-                .clip(if (miuix) RoundedCornerShape(14.dp) else MaterialTheme.shapes.large),
+                .clip(MaterialTheme.shapes.large),
         )
         Spacer(Modifier.height(6.dp))
         Text(
             title,
             style = MaterialTheme.typography.bodySmall,
-            minLines = if (miuix) lines else 1,
+            minLines = 1,
             maxLines = lines,
             overflow = TextOverflow.Ellipsis,
         )
@@ -214,7 +192,6 @@ fun HomeScreen(nav: NavController) {
         scope.launch { PlayerController.playQueue(context, songs, index) }
     }
 
-    val miuix = AppTheme.miuix
     var hotWord by remember { mutableStateOf<String?>(null) }
     val feed: LazyListScope.() -> Unit = {
         if (dailySongs.isNotEmpty()) {
@@ -234,11 +211,11 @@ fun HomeScreen(nav: NavController) {
                     items(hots, key = { it }) { word ->
                         FilledTonalButton(
                             onClick = { hotWord = word },
-                            contentPadding = if (miuix) PaddingValues(horizontal = 14.dp, vertical = 6.dp) else null,
+                            contentPadding = null,
                             content = {
                                 Text(
                                     word,
-                                    style = if (miuix) MaterialTheme.typography.bodyMedium else LocalTextStyle.current,
+                                    style = LocalTextStyle.current,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -292,7 +269,7 @@ fun HomeScreen(nav: NavController) {
 
         songSection(R.string.home_hot_rank, hotSongs, R.string.home_hot_rank_note)
         songSection(R.string.home_new_songs, fresh)
-        playlistSection(R.string.home_rec_playlists, playlists, showEmpty = !miuix)
+        playlistSection(R.string.home_rec_playlists, playlists, showEmpty = true)
         playlistSection(R.string.home_qq_playlists, qqPlaylists)
         playlistSection(R.string.home_kuwo_playlists, kuwoPlaylists)
         playlistSection(R.string.home_migu_playlists, miguPlaylists)
@@ -323,15 +300,14 @@ fun HomeScreen(nav: NavController) {
                     contentDescription = stringResource(R.string.home_refresh_desc),
                 )
             }
-            if (miuix) IconButton(onClick = refresh::refresh, content = refreshIcon)
-            else FilledTonalIconButton(onClick = refresh::refresh, content = refreshIcon)
+            FilledTonalIconButton(onClick = refresh::refresh, content = refreshIcon)
         },
     ) {
         RefreshList(
             refresh = refresh,
             contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (miuix) 12.dp else 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             content = feed,
         )
     }
@@ -364,7 +340,7 @@ private fun DailyHomeCard(
             Column(
                 Modifier
                     .size(64.dp)
-                    .clip(if (AppTheme.miuix) RoundedCornerShape(18.dp) else MaterialShapes.Cookie12Sided.toShape())
+                    .clip(MaterialShapes.Cookie12Sided.toShape())
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,

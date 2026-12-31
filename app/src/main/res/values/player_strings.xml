@@ -58,14 +58,12 @@
     <string name="pl_score">歌谱</string>
     <string name="pl_sound_effect">音效</string>
     <string name="pl_sleep_timer">定时关闭</string>
-    <string name="pl_interface_settings">界面设置</string>
     <string name="pl_cast_output">投屏与输出</string>
     <string name="pl_mv_search_title">搜索 MV</string>
     <string name="pl_mv_search_empty">没有找到相关视频</string>
     <string name="pl_album_not_found">没有找到相关专辑</string>
     <string name="pl_sleep_timer_minutes">%1$d 分钟后关闭</string>
     <string name="pl_sleep_timer_off">关闭定时</string>
-    <string name="pl_sleep_timer_active">已设置定时：%1$d 分钟后关闭</string>
     <string name="pl_cast_title">投屏与输出</string>
     <string name="pl_output_current">当前输出：%1$s</string>
     <string name="pl_output_settings">系统音频输出设置</string>
@@ -86,19 +84,11 @@
     <string name="pl_dlna_stop_failed">停止投屏失败：%1$s</string>
     <string name="pl_dlna_stop_done">已停止投屏</string>
     <string name="pl_dlna_note">设备需与手机连接同一 WiFi；B站 / YouTube 等需要请求头的链接可能无法播放。</string>
-    <string name="pl_cast_unavailable">当前版本暂不支持 DLNA 投屏</string>
 
     <!-- B 站投稿：打开方式 -->
-    <string name="pl_open_post_title">打开投稿</string>
-    <string name="pl_open_post_msg">跳到 B 站 App 观看，还是直接在本应用里播这条投稿？</string>
-    <string name="pl_open_in_bili_app">B 站 App</string>
-    <string name="pl_play_in_app">在应用内播放</string>
-    <string name="pl_view_post">查看投稿</string>
     <string name="pl_no_bili_app">未检测到能打开 B 站页面的应用</string>
 
     <!-- 进度条下方胶囊按钮 -->
-    <string name="pl_back_to_cover">返回封面</string>
-    <string name="pl_view_lyrics">查看歌词</string>
 
     <!-- 播放控制（无障碍描述） -->
     <string name="pl_shuffle">随机播放</string>
@@ -165,7 +155,6 @@
     <string name="pl_line_count">共 %1$s 行</string>
 
     <!-- 歌词样式弹窗 -->
-    <string name="pl_font_size">字体大小</string>
     <string name="pl_lyric_font_size">歌词字号</string>
     <string name="pl_lyric_alignment">对齐方式</string>
     <string name="pl_lyric_align_left">左对齐</string>

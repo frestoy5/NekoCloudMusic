@@ -3,17 +3,6 @@ package top.aryun.cloudmusic.ui.screen
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.safeDrawingPadding
-import top.aryun.cloudmusic.ui.components.MiuixPageScaffold
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.runtime.SideEffect
-import androidx.core.view.WindowCompat
-import androidx.compose.ui.window.DialogProperties
-import top.aryun.cloudmusic.ui.theme.AppTheme
-import top.yukonga.miuix.kmp.basic.SearchBar as MiSearchBar
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.InputField as MiInputField
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.imePadding
@@ -52,7 +41,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -176,14 +164,12 @@ internal fun MainSearchPage(
     val state = rememberContainedSearchBarState()
     val field = rememberTextFieldState()
     val scope = rememberCoroutineScope()
-    val miuix = AppTheme.miuix
-    var miExpanded by rememberSaveable { mutableStateOf(false) }
-    val expanded = if (miuix) miExpanded else state.currentValue == SearchBarValue.Expanded
+    val expanded = state.currentValue == SearchBarValue.Expanded
     LaunchedEffect(hotWord) {
         if (hotWord != null) {
             field.setTextAndPlaceCursorAtEnd(hotWord)
             try {
-                if (miuix) miExpanded = true else state.animateToExpanded()
+                state.animateToExpanded()
             } finally {
                 onWordConsumed()
             }
@@ -192,47 +178,33 @@ internal fun MainSearchPage(
     LaunchedEffect(expanded) {
         if (!expanded && hotWord == null) field.setTextAndPlaceCursorAtEnd("")
     }
-    if (miuix) {
-        MiuixPageScaffold(
-            title = stringResource(title),
-            navigationIcon = {},
-            actions = {
-                IconButton(onClick = { miExpanded = true }) {
-                    Icon(Icons.Filled.Search, stringResource(R.string.app_search_hint))
-                }
-                actions()
+    Column(Modifier.fillMaxSize()) {
+        AppBarWithSearch(
+            state = state,
+            inputField = {
+                SearchBarDefaults.InputField(
+                    textFieldState = field,
+                    searchBarState = state,
+                    onSearch = { scope.launch { state.animateToExpanded() } },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = {
+                        Text(stringResource(R.string.app_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
+                            Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
+                        }
+                    },
+                )
             },
-            belowTitle = tabs,
-        ) { content() }
-    } else {
-        Column(Modifier.fillMaxSize()) {
-            AppBarWithSearch(
-                state = state,
-                inputField = {
-                    SearchBarDefaults.InputField(
-                        textFieldState = field,
-                        searchBarState = state,
-                        onSearch = { scope.launch { state.animateToExpanded() } },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = {
-                            Text(stringResource(R.string.app_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        },
-                        trailingIcon = {
-                            IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
-                                Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
-                            }
-                        },
-                    )
-                },
-                actions = actions,
-            )
-            tabs()
-            content()
-        }
+            actions = actions,
+        )
+        tabs()
+        content()
     }
     if (expanded) {
         PageCacheHost("search") {
-            SearchOverlay(nav, state, field, hotWord = hotWord, close = { miExpanded = false })
+            SearchOverlay(nav, state, field, hotWord = hotWord, close = {})
         }
     }
 }
@@ -752,11 +724,7 @@ private fun SearchOverlay(
             // 歌曲/歌单/歌手/专辑页签：网易云保留完整分类，咪咕目前提供歌曲与歌单
             val showCatalogTabs = !customMode && !allSources &&
                 (source == Source.NETEASE || source == Source.MIGU)
-            if (AppTheme.miuix) {
-                if (showCatalogTabs) ChoiceStrip(
-                    tabs.map { stringResource(it.label) }, tab, { tab = it }, Modifier.padding(horizontal = 16.dp),
-                )
-            } else PrimaryTabRow(selectedTabIndex = if (showCatalogTabs) tab else 0) {
+            PrimaryTabRow(selectedTabIndex = if (showCatalogTabs) tab else 0) {
                 if (showCatalogTabs) {
                     tabs.forEachIndexed { i, tabItem ->
                         Tab(
@@ -929,47 +897,6 @@ private fun SearchOverlay(
                 results()
             }
         }
-    } else if (AppTheme.miuix) {
-        Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            val view = LocalView.current
-            val light = !AppTheme.isDark()
-            SideEffect {
-                val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
-                WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = light
-                    isAppearanceLightNavigationBars = light
-                }
-            }
-            MiSearchBar(
-                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding(),
-                expanded = true,
-                onExpandedChange = { if (!it) close() },
-                inputField = {
-                    MiInputField(
-                        query = query,
-                        label = stringResource(R.string.app_search_hint),
-                        onQueryChange = {
-                            field.setTextAndPlaceCursorAtEnd(it)
-                            if (it.isEmpty()) submitted = ""
-                        },
-                        onSearch = ::submit,
-                        expanded = true,
-                        onExpandedChange = { if (!it) close() },
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        leadingIcon = {
-                            IconButton(onClick = close) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.srch_back))
-                            }
-                        },
-                    )
-                },
-                outsideEndAction = {
-                    IconButton(onClick = { submit(query) }, enabled = query.isNotBlank()) {
-                        Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
-                    }
-                },
-            ) { Column(Modifier.fillMaxSize()) { results() } }
-        }
     } else if (LocalWideLayout.current) {
         ExpandedDockedSearchBarWithGap(state, inputField) { Column { results() } }
     } else {
@@ -1093,17 +1020,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.emptyItem() {
 @Composable
 private fun HistoryChip(text: String, onClick: () -> Unit, onRemove: () -> Unit) {
     val shape = RoundedCornerShape(50)
-    val miuix = AppTheme.miuix
     Box(
         Modifier
             .clip(shape)
-            .then(
-                if (miuix) {
-                    Modifier.background(MiuixTheme.colorScheme.secondaryContainer)
-                } else {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-                },
-            )
+            .then(Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape))
             .combinedClickable(onClick = onClick, onLongClick = onRemove)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
@@ -1111,7 +1031,7 @@ private fun HistoryChip(text: String, onClick: () -> Unit, onRemove: () -> Unit)
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
-            color = if (miuix) MiuixTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

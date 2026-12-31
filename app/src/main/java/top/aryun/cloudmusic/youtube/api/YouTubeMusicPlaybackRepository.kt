@@ -4968,22 +4968,6 @@ class YouTubeMusicPlaybackRepository(
         }
     }
 
-    private fun findRequired(source: String, vararg patterns: String): String {
-        return findOptional(source, *patterns).ifBlank {
-            throw IOException("YouTube bootstrap parse failed: ${patterns.firstOrNull().orEmpty()}")
-        }
-    }
-
-    private fun findOptional(source: String, vararg patterns: String): String {
-        patterns.forEach { pattern ->
-            val match = Regex(pattern).find(source)?.groupValues?.getOrNull(1)
-            if (!match.isNullOrBlank()) {
-                return match
-            }
-        }
-        return ""
-    }
-
     private fun parseDataSyncId(dataSyncId: String): Pair<String, String> {
         if (dataSyncId.isBlank()) {
             return "" to ""

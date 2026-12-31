@@ -5,7 +5,6 @@
 -->
 <resources>
     <!-- 页头 -->
-    <string name="lt_back">返回</string>
     <string name="lt_title">一起听</string>
     <string name="lt_debug">调试</string>
     <string name="lt_op_failed">操作失败</string>

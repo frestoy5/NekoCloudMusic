@@ -10,7 +10,6 @@
     <string name="lgn_title_bili">Bilibili sign in</string>
     <string name="lgn_title_youtube">YouTube sign in</string>
     <string name="lgn_title_qr">Sign in with QR code</string>
-    <string name="lgn_back">Back</string>
 
     <!-- Web sign-in (NetEase / YouTube) -->
     <string name="lgn_netease_web_hint">Complete your NetEase Cloud Music sign-in on the page below</string>
@@ -65,7 +64,6 @@
 
     <!-- ===================== Library.kt (library) ===================== -->
 
-    <string name="lib_title">History</string>
     <string name="lib_refresh">Refresh</string>
 
     <!-- Library sub-tabs -->
@@ -92,13 +90,10 @@
     <string name="lib_dropped">Removed %1$s invalid entries (files were evicted from the cache)</string>
 
     <!-- Recent: long-press a track to download -->
-    <string name="lib_dl_start">Downloading “%1$s”…</string>
-    <string name="lib_dl_done">“%1$s” saved to this device</string>
     <string name="lib_dl_exists">This track is already stored locally</string>
     <string name="lib_selected_count">%1$s selected</string>
     <string name="lib_select_all">Select all</string>
     <string name="lib_select_clear">Clear selection</string>
-    <string name="lib_dl_button">Download</string>
     <string name="lib_dl_button_count">Download %1$s</string>
     <string name="lib_downloading">Downloading…</string>
     <string name="lib_dl_batch_start">Downloading %1$s tracks…</string>
@@ -113,7 +108,6 @@
     <string name="lib_scan_done">Found %1$s on-device tracks</string>
     <string name="lib_scan_empty">No audio files found on this device</string>
     <string name="lib_scan_denied">The Music and audio permission is required to scan device tracks</string>
-    <string name="lib_scan_fail">Scan failed: %1$s</string>
     <string name="lib_remove_entry">Remove from On-device</string>
 
     <!-- Per-source playlist tabs -->
@@ -126,7 +120,6 @@
     <string name="lib_my_playlists">My playlists</string>
     <string name="lib_kugou_empty">Sign in to Kugou Concept to view your playlists</string>
     <string name="lib_bili_empty">Sign in to Bilibili — let’s cheer together</string>
-    <string name="lib_bili_folders">Favorite folders</string>
     <string name="lib_bili_created">Created folders</string>
     <string name="lib_bili_subscribed">Subscribed folders</string>
     <string name="lib_go_login">Go to sign in</string>
@@ -140,7 +133,6 @@
     <string name="min_netease_status_vip">%1$s · Black VIP</string>
     <string name="min_netease_status">%1$s · NetEase account</string>
     <string name="min_netease_offline">Not signed in (sign in to sync playlists and play premium songs)</string>
-    <string name="min_kugou_status">%1$s · Kugou Concept account</string>
     <string name="min_kugou_offline">Not signed in (sign in to Kugou Concept to claim membership and sync favorites)</string>
     <string name="min_bili_status">%1$s · Audio track of played videos</string>
     <string name="min_bili_offline">Not signed in (sign in to sync favorite folders and favorites)</string>
@@ -149,9 +141,6 @@
     <string name="min_kuwo_offline">Not signed in (sign in to sync Kuwo Music playlists and use account quality)</string>
     <string name="min_switch_account">Switch account</string>
     <string name="min_sign_out">Sign out</string>
-    <string name="min_web_login">Web sign-in</string>
-    <string name="min_captcha">Verification code</string>
-    <string name="min_qr_login">Sign in with QR code</string>
     <string name="min_likes">Favorites</string>
     <string name="min_kugou_likes_missing">No favorites playlist found in your Kugou account</string>
     <string name="min_no_folder">No favorite folders available</string>
@@ -163,8 +152,6 @@
     <string name="lgn_bili_web_hint">Complete Bilibili sign-in below; if QR is unavailable, choose phone sign-in on the page</string>
     <string name="lgn_qq_web_hint">Complete QQ Music sign-in below; the QQ cookie is saved automatically when detected</string>
     <string name="lgn_kuwo_web_hint">Complete Kuwo Music sign-in below; the account cookie is saved automatically when detected</string>
-    <string name="min_kugou_status_vip">%1$s · Concept VIP</string>
-    <string name="min_kugou_status_tvip">%1$s · Listen VIP (not Concept)</string>
     <string name="min_kugou_vip_expiry">Expires %1$s</string>
     <string name="min_kugou_vip_no_expiry">Expiry unknown</string>
     <string name="min_login">Sign in</string>
@@ -203,10 +190,6 @@
     <string name="lib_youtube_empty_in">No YouTube Music playlists yet</string>
     <string name="lgn_title_migu">Migu Music sign in</string>
     <string name="lgn_migu_web_hint">Finish Migu Music sign-in below; login cookies are saved automatically</string>
-    <string name="lib_tab_migu">Migu</string>
-    <string name="lib_migu_empty">Sign in to Migu Music</string>
-    <string name="lib_migu_empty_in">No Migu Music playlists yet</string>
-    <string name="min_migu_offline">Not signed in to Migu Music</string>
     <string name="set_sec_membership_title">Membership</string>
     <string name="set_sec_membership_desc">Kugou Concept VIP entry</string>
     <string name="lgn_tab_qr">QR sign in</string>
@@ -246,24 +229,20 @@
     <string name="lib_local_export_all">Export all</string>
     <string name="lib_local_import_success">Imported %1$d songs and %2$d playlists</string>
     <string name="lib_local_import_invalid">This is not a valid yfbd file</string>
-    <string name="lib_local_import_failed">Import failed</string>
     <string name="lib_local_export_success">Exported</string>
     <string name="lib_local_export_failed">Export failed</string>
     <string name="lib_local_favorite_added">Saved to local favorites</string>
     <string name="lib_local_favorite_removed">Removed from local favorites</string>
     <string name="lib_local_playlist_added">Added to "%1$s"</string>
     <string name="lib_local_playlist_created">Created playlist "%1$s"</string>
-    <string name="lib_local_playlist_deleted">Playlist deleted</string>
     <string name="lib_local_add_to_playlist">Add to playlist</string>
     <string name="lib_local_remove">Remove</string>
-    <string name="lib_local_play">Play</string>
     <string name="lib_local_play_all">Play all</string>
     <string name="lib_local_picker_title">Choose a playlist</string>
     <string name="lib_local_picker_new">New playlist and add</string>
     <string name="lib_local_picker_create_and_add">Create and add</string>
     <string name="lib_local_picker_add_existing">Add to an existing playlist</string>
     <string name="lib_local_no_favorites">Local favorites are empty; save songs from the player first</string>
-    <string name="lib_local_playlist_added_count">Added %1$d songs</string>
     <string name="lib_local_add">Add</string>
     <string name="lib_local_playlist_not_found">The playlist does not exist or was deleted</string>
     <string name="lgn_web_done">Done</string>

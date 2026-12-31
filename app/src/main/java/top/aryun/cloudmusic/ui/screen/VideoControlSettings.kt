@@ -21,7 +21,7 @@ import top.aryun.cloudmusic.ui.components.SettingBlockItem
 /** B 站视频播放手势、预览、自动画中画与超分设置；不再挂在番剧设置入口下。 */
 @Composable
 internal fun VideoControlSettings() {
-    val store = AppGraph.bangumiStore
+    val store = AppGraph.videoControls
     val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
     val gestureSeek = remember(settingsRev) { store.gestureSeek }
     val longPressSpeed = remember(settingsRev) { store.longPressSpeed }

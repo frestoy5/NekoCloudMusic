@@ -32,7 +32,6 @@
     <string name="app_durmath_wrong">答案不对，再算一次</string>
     <string name="app_durmath_ok">开始播放</string>
     <string name="app_durmath_cancel">取消播放</string>
-    <string name="app_tab_dynamics">动态</string>
     <string name="app_open_drawer">打开导航菜单</string>
     <string name="app_search_hint">搜索音乐</string>
     <string name="history_star">标星</string>
@@ -48,7 +47,6 @@
     <string name="mem_special">特别关注</string>
     <string name="mem_quiet">悄悄关注</string>
     <string name="mem_edit_profile">编辑资料</string>
-    <string name="mem_unblock">移除黑名单</string>
     <string name="mem_more">更多</string>
     <string name="mem_all_seasons">全部合集/列表</string>
     <string name="mem_video_unit">视频</string>
@@ -57,7 +55,6 @@
     <string name="mem_most_played">最多播放</string>
     <string name="mem_charge_desc">人为TA充电</string>
     <string name="mem_follow_them_too">也关注了TA</string>
-    <string name="mem_not_live_go">TA现在并没有直播，去TA直播间</string>
     <string name="mem_search_hint">搜索TA的视频</string>
     <string name="mem_share_up">分享UP主</string>
     <string name="mem_copy_link">复制主页链接</string>

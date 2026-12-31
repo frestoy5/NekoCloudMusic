@@ -175,22 +175,7 @@ private fun BrowserScreen(initialUrl: String, close: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = close) { Icon(Icons.Rounded.Close, stringResource(R.string.acc_close)) }
-                if (top.aryun.cloudmusic.ui.theme.AppTheme.miuix) {
-                    top.yukonga.miuix.kmp.basic.TextField(
-                        value = if (editing) address else TextFieldValue(url),
-                        onValueChange = { address = it },
-                        label = stringResource(R.string.browser_address),
-                        useLabelAsPlaceholder = true,
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                        keyboardActions = KeyboardActions(onGo = { navigate(address.text) }),
-                        modifier = Modifier.weight(1f).onFocusChanged {
-                            if (it.isFocused && !editing) address = TextFieldValue(url, TextRange(0, url.length))
-                            editing = it.isFocused
-                        },
-                    )
-                } else OutlinedTextField(
+                OutlinedTextField(
                     value = if (editing) address else TextFieldValue(url),
                     onValueChange = { address = it },
                     singleLine = true,

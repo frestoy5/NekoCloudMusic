@@ -35,7 +35,6 @@ import top.aryun.cloudmusic.listentogether.control.buildListenTogetherForwardedC
 import top.aryun.cloudmusic.listentogether.control.controlledPlaybackCommandTypes
 import top.aryun.cloudmusic.listentogether.control.controllerHeartbeatRecoveryTypes
 import top.aryun.cloudmusic.listentogether.control.nextListenTogetherEventId
-import top.aryun.cloudmusic.listentogether.control.passivePositionUpdateTypes
 import top.aryun.cloudmusic.listentogether.control.requestControlEventTypes
 import top.aryun.cloudmusic.listentogether.control.trackBoundRequestControlEventTypes
 import top.aryun.cloudmusic.listentogether.invite.resolveListenTogetherBaseUrl
@@ -81,7 +80,6 @@ import top.aryun.cloudmusic.listentogether.protocol.ListenTogetherConnectionStat
 import top.aryun.cloudmusic.listentogether.protocol.ListenTogetherControlResponse
 import top.aryun.cloudmusic.listentogether.protocol.ListenTogetherEvent
 import top.aryun.cloudmusic.listentogether.protocol.ListenTogetherInitialSnapshot
-import top.aryun.cloudmusic.listentogether.protocol.ListenTogetherPlaybackState
 import top.aryun.cloudmusic.listentogether.protocol.ListenTogetherRoomResponse
 import top.aryun.cloudmusic.listentogether.protocol.ListenTogetherRoomSettings
 import top.aryun.cloudmusic.listentogether.protocol.ListenTogetherRoomState

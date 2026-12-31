@@ -11,10 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import top.aryun.cloudmusic.ui.components.SwipeAction
 import top.aryun.cloudmusic.ui.components.SwipeActionRow
 import android.content.Intent
-import android.net.Uri
-import android.text.format.Formatter
 import android.widget.Toast
-import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -31,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -40,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayCircle
@@ -88,7 +83,6 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KuwoApi
-import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
@@ -102,11 +96,8 @@ import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.LoginPromptCard
 import top.aryun.cloudmusic.ui.components.PlayAllButton
 import top.aryun.cloudmusic.ui.components.RefreshPage
-import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.components.SectionHeader
 import top.aryun.cloudmusic.ui.components.SongRow
-import java.io.File
-import top.aryun.cloudmusic.ui.components.WaveProgress
 import top.aryun.cloudmusic.core.cache.rememberPageCache
 import top.aryun.cloudmusic.ui.components.rememberPageRefresh
 
@@ -824,7 +815,7 @@ private fun SongPane(
     LazyColumn(
         Modifier.fillMaxSize(),
         state = list,
-        contentPadding = PaddingValues(top = miuixTopPadding() + 8.dp, bottom = 220.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
     ) {
         item {
             if (selecting && selectionBar != null) {
@@ -1037,7 +1028,7 @@ private fun SourcePane(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = miuixTopPadding() + 8.dp, bottom = 220.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
     ) {
         topContent?.invoke(this)
         if (!loggedIn) {

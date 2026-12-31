@@ -8,23 +8,14 @@
     <!-- BiliApi.kt -->
     <string name="net_qr_expired">二维码已过期，请刷新</string>
     <string name="net_bili_default_name">B 站账号</string>
-    <string name="net_quad_like">点赞</string>
-    <string name="net_quad_unlike">取消点赞</string>
-    <string name="net_quad_coin">投币</string>
-    <string name="net_quad_favorite">收藏</string>
-    <string name="net_quad_unfavorite">取消收藏</string>
     <string name="net_not_favorited">该稿件当前未收藏</string>
-    <string name="net_quad_repost">转发到动态</string>
     <string name="net_no_fav_folder">没有可用的收藏夹</string>
-    <string name="net_no_dynamic_repost">该投稿没有动态，无法转发</string>
-    <string name="net_failed">失败</string>
     <string name="net_missing_up_mid">缺少 UP 主 ID</string>
     <string name="net_missing_video_id">缺少稿件 ID</string>
 
     <!-- BiliClient.kt -->
     <string name="net_risk_blocked_request">请求被风控拦截(-412)，请稍后再试</string>
     <string name="net_risk_blocked_action">操作被风控拦截(-412)，请稍后再试</string>
-    <string name="net_repost">转发</string>
     <string name="net_bili_empty_response">B 站返回空响应</string>
     <string name="net_bili_invalid_json">B 站响应不是合法 JSON</string>
     <string name="net_bili_endpoint_failed">%1$s 失败：code=%2$s, message=%3$s</string>
@@ -52,9 +43,7 @@
     <string name="net_invalid_song_id">歌曲 id 无效</string>
     <string name="net_captcha_send_failed">验证码发送失败</string>
     <string name="net_captcha_sent">验证码已发送</string>
-    <string name="net_captcha_incorrect">验证码错误</string>
     <string name="net_login_failed">登录失败</string>
-    <string name="net_login_no_cookie">登录未返回有效 Cookie，请改用网页登录</string>
     <string name="net_kugou_code_send_fail">验证码发送失败</string>
     <string name="net_kugou_code_sent">验证码已发送</string>
     <string name="net_kugou_login_fail">酷狗概念版登录失败</string>

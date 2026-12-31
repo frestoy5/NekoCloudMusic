@@ -12,11 +12,6 @@
     <string name="home_refresh_batch">Refresh</string>
     <string name="home_loading">Loading…</string>
     <string name="home_offline_retry">No network connection. Pull down to retry later</string>
-    <string name="home_not_connected">Offline</string>
-    <string name="home_checking">Checking…</string>
-    <string name="home_latency">%1$sms</string>
-    <string name="home_continue_title">Continue listening</string>
-    <string name="home_continue_subtitle">Pick up where you left off</string>
     <string name="home_daily_subtitle">%1$s songs picked for today</string>
 
     <!-- Search (Search.kt) -->
@@ -53,7 +48,6 @@
     <string name="art_load_songs_fail">Could not load songs</string>
     <string name="art_load_albums_fail">Could not load albums</string>
     <string name="art_fallback_title">Artist</string>
-    <string name="art_back">Back</string>
     <string name="art_play_all">Play all</string>
     <string name="art_tab_songs">Popular songs</string>
     <string name="art_tab_albums">Albums %1$s</string>
@@ -66,7 +60,6 @@
     <string name="alb_missing_id">Missing album ID</string>
     <string name="alb_load_fail">Could not load album</string>
     <string name="alb_fallback_title">Album</string>
-    <string name="alb_back">Back</string>
     <string name="alb_play_all">Play all</string>
     <string name="alb_count_unit">%1$s songs</string>
 
@@ -74,7 +67,6 @@
     <string name="cmt_load_fail">Could not load comments</string>
     <string name="cmt_missing_id">Missing song ID</string>
     <string name="cmt_title">Comments</string>
-    <string name="cmt_back">Back</string>
     <string name="cmt_loading">Loading…</string>
     <string name="cmt_empty">No comments yet — be the first</string>
     <string name="cmt_prev">Previous</string>
@@ -102,8 +94,6 @@
     <string name="pld_dl_done">Download complete: %1$s succeeded</string>
     <string name="pld_dl_fail">, %1$s failed (%2$s)</string>
     <string name="pld_selected">%1$s selected</string>
-    <string name="pld_exit_select">Exit selection</string>
-    <string name="pld_back">Back</string>
     <string name="pld_unselect_all">Clear selection</string>
     <string name="pld_select_all">Select all</string>
     <string name="pld_downloading">Downloading…</string>

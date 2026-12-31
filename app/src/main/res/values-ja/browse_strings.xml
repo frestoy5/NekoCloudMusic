@@ -12,11 +12,6 @@
     <string name="home_refresh_batch">更新</string>
     <string name="home_loading">読み込み中…</string>
     <string name="home_offline_retry">ネットワークに接続できません。しばらくしてから下にスワイプして再試行してください</string>
-    <string name="home_not_connected">未接続</string>
-    <string name="home_checking">確認中…</string>
-    <string name="home_latency">%1$sms</string>
-    <string name="home_continue_title">再生を続ける</string>
-    <string name="home_continue_subtitle">前回の続きから</string>
     <string name="home_daily_subtitle">今日のおすすめ %1$s 曲</string>
 
     <!-- 搜索 Search.kt -->
@@ -53,7 +48,6 @@
     <string name="art_load_songs_fail">楽曲の読み込みに失敗しました</string>
     <string name="art_load_albums_fail">アルバムの読み込みに失敗しました</string>
     <string name="art_fallback_title">アーティスト</string>
-    <string name="art_back">戻る</string>
     <string name="art_play_all">すべて再生</string>
     <string name="art_tab_songs">人気楽曲</string>
     <string name="art_tab_albums">アルバム %1$s</string>
@@ -66,7 +60,6 @@
     <string name="alb_missing_id">アルバム ID がありません</string>
     <string name="alb_load_fail">アルバムの読み込みに失敗しました</string>
     <string name="alb_fallback_title">アルバム</string>
-    <string name="alb_back">戻る</string>
     <string name="alb_play_all">すべて再生</string>
     <string name="alb_count_unit">%1$s曲</string>
 
@@ -74,7 +67,6 @@
     <string name="cmt_load_fail">コメントの読み込みに失敗しました</string>
     <string name="cmt_missing_id">曲 ID がありません</string>
     <string name="cmt_title">コメント</string>
-    <string name="cmt_back">戻る</string>
     <string name="cmt_loading">読み込み中…</string>
     <string name="cmt_empty">まだコメントがありません。最初のコメントをどうぞ</string>
     <string name="cmt_prev">前のページ</string>
@@ -102,8 +94,6 @@
     <string name="pld_dl_done">ダウンロード完了：%1$s曲成功</string>
     <string name="pld_dl_fail">、%1$s曲失敗（%2$s）</string>
     <string name="pld_selected">%1$s曲を選択中</string>
-    <string name="pld_exit_select">選択を終了</string>
-    <string name="pld_back">戻る</string>
     <string name="pld_unselect_all">選択を解除</string>
     <string name="pld_select_all">すべて選択</string>
     <string name="pld_downloading">ダウンロード中…</string>

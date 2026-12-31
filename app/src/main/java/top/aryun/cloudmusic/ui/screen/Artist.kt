@@ -21,8 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
-import top.aryun.cloudmusic.ui.theme.AppTheme
-import top.aryun.cloudmusic.ui.components.ChoiceStrip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -108,10 +106,7 @@ fun ArtistScreen(nav: NavController, id: String) {
             }
         },
         belowTitle = {
-            if (AppTheme.miuix) ChoiceStrip(
-                listOf(stringResource(R.string.art_tab_songs), stringResource(R.string.art_tab_albums, albums.size)),
-                tab, { tab = it }, Modifier.padding(horizontal = 16.dp),
-            ) else PrimaryTabRow(
+            PrimaryTabRow(
                 selectedTabIndex = tab,
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {

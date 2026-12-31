@@ -2,7 +2,6 @@
 <!-- English. Any key missing here falls back to Chinese (values/) rather than showing blank. -->
 <resources>
     <!-- Page header -->
-    <string name="lt_back">Back</string>
     <string name="lt_title">Listen Together</string>
     <string name="lt_debug">Debug</string>
     <string name="lt_op_failed">Something went wrong</string>

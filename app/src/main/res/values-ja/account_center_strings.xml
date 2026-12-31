@@ -2,10 +2,7 @@
 <resources>
     <string name="acc_title">マイページ</string>
     <string name="acc_login_required">Kugou にログインすると、リスニングレベル、会員、アカウントサービスを確認できます。</string>
-    <string name="acc_level_title">リスニングレベル</string>
-    <string name="acc_listen_time">累計再生 %1$s</string>
     <string name="acc_level_progress">Lv.%1$d · %2$d / %3$d</string>
-    <string name="acc_no_grade">レベルデータがありません</string>
     <string name="acc_vip_title">会員</string>
     <string name="acc_vip_active">有効</string>
     <string name="acc_vip_inactive">未加入</string>
@@ -31,7 +28,6 @@
     <string name="acc_blacklist_song">曲</string>
     <string name="acc_blacklist_singer">アーティスト</string>
     <string name="acc_blacklist_count">全 %1$d 件</string>
-    <string name="acc_preference_empty">嗜好設定がありません</string>
     <string name="acc_pref_mode">おすすめモード</string>
     <string name="acc_pref_gender">性別</string>
     <string name="acc_pref_age">年齢層</string>
@@ -53,7 +49,6 @@
     <string name="acc_level_short">LV</string>
     <string name="acc_sync_cloud">クラウド再生時間を同期</string>
     <string name="acc_syncing">同期中…</string>
-    <string name="acc_sync_failed">クラウド再生時間の同期に失敗しました</string>
     <string name="acc_user_id">ID %1$s</string>
     <string name="acc_duration_days">%1$d日%2$d時間%3$d分</string>
     <string name="acc_duration_hours">%1$d時間%2$d分</string>

@@ -10,7 +10,6 @@
     <string name="lgn_title_bili">bilibili ログイン</string>
     <string name="lgn_title_youtube">YouTube ログイン</string>
     <string name="lgn_title_qr">QRコードでログイン</string>
-    <string name="lgn_back">戻る</string>
 
     <!-- 网页登录（网易云 / YouTube） -->
     <string name="lgn_netease_web_hint">下のページで NetEase Music のログインを完了してください</string>
@@ -65,7 +64,6 @@
 
     <!-- ===================== Library.kt（曲库） ===================== -->
 
-    <string name="lib_title">履歴</string>
     <string name="lib_refresh">更新</string>
 
     <!-- 曲库子标签 -->
@@ -92,13 +90,10 @@
     <string name="lib_dropped">無効になった %1$s 件のレコードを削除しました（ファイルはキャッシュから排除されました）</string>
 
     <!-- 最近：曲を長押ししてダウンロード -->
-    <string name="lib_dl_start">「%1$s」をダウンロード中…</string>
-    <string name="lib_dl_done">「%1$s」を端末に保存しました</string>
     <string name="lib_dl_exists">この曲はすでに端末にあります</string>
     <string name="lib_selected_count">%1$s 曲を選択中</string>
     <string name="lib_select_all">すべて選択</string>
     <string name="lib_select_clear">選択を解除</string>
-    <string name="lib_dl_button">ダウンロード</string>
     <string name="lib_dl_button_count">%1$s 曲をダウンロード</string>
     <string name="lib_downloading">ダウンロード中…</string>
     <string name="lib_dl_batch_start">%1$s 曲のダウンロードを開始…</string>
@@ -113,7 +108,6 @@
     <string name="lib_scan_done">%1$s 曲をスキャンしました</string>
     <string name="lib_scan_empty">端末に音声ファイルが見つかりませんでした</string>
     <string name="lib_scan_denied">曲のスキャンには「音楽とオーディオ」の権限が必要です</string>
-    <string name="lib_scan_fail">スキャンに失敗しました：%1$s</string>
     <string name="lib_remove_entry">ローカルから削除</string>
 
     <!-- 各源歌单标签页 -->
@@ -126,7 +120,6 @@
     <string name="lib_my_playlists">マイプレイリスト</string>
     <string name="lib_kugou_empty">Kugou コンセプト版にログインしてプレイリストを見る</string>
     <string name="lib_bili_empty">bilibili にログインして一緒に乾杯</string>
-    <string name="lib_bili_folders">お気に入りフォルダ</string>
     <string name="lib_bili_created">作成したお気に入りフォルダ</string>
     <string name="lib_bili_subscribed">購読したお気に入りフォルダ</string>
     <string name="lib_go_login">ログインする</string>
@@ -140,7 +133,6 @@
     <string name="min_netease_status_vip">%1$s · 黒膠VIP</string>
     <string name="min_netease_status">%1$s · NetEase Music アカウント</string>
     <string name="min_netease_offline">未ログイン（ログインするとプレイリストの同期や会員曲の再生ができます）</string>
-    <string name="min_kugou_status">%1$s · Kugou コンセプト版アカウント</string>
     <string name="min_kugou_offline">未ログイン（Kugou コンセプト版にログインすると会員を受け取り、「お気に入り」を同期できます）</string>
     <string name="min_bili_status">%1$s · 再生した動画の音声トラック</string>
     <string name="min_bili_offline">未ログイン（ログインするとお気に入りフォルダと「お気に入り」を同期できます）</string>
@@ -149,9 +141,6 @@
     <string name="min_kuwo_offline">未ログイン（ログインすると酷我ミュージックのプレイリスト同期とアカウント画質が使えます）</string>
     <string name="min_switch_account">アカウント切替</string>
     <string name="min_sign_out">ログアウト</string>
-    <string name="min_web_login">ウェブログイン</string>
-    <string name="min_captcha">認証コード</string>
-    <string name="min_qr_login">QRコードでログイン</string>
     <string name="min_likes">お気に入り</string>
     <string name="min_kugou_likes_missing">Kugou Music アカウントに「お気に入り」プレイリストが見つかりません</string>
     <string name="min_no_folder">利用できるお気に入りフォルダが見つかりません</string>
@@ -163,8 +152,6 @@
     <string name="lgn_bili_web_hint">下のページで Bilibili のログインを完了してください。QR が使えない場合はページで電話番号ログインを選択できます</string>
     <string name="lgn_qq_web_hint">下のページで QQ ミュージックにログインしてください。QQ のログイン Cookie を検出すると自動保存します</string>
     <string name="lgn_kuwo_web_hint">下のページで酷我ミュージックにログインしてください。アカウント Cookie を検出すると自動保存します</string>
-    <string name="min_kugou_status_vip">%1$s · コンセプト VIP</string>
-    <string name="min_kugou_status_tvip">%1$s · 聴き放題 VIP（コンセプト版ではありません）</string>
     <string name="min_kugou_vip_expiry">%1$s まで有効</string>
     <string name="min_kugou_vip_no_expiry">有効期限不明</string>
     <string name="min_login">ログイン</string>
@@ -203,10 +190,6 @@
     <string name="lib_youtube_empty_in">YouTube Music のプレイリストはまだありません</string>
     <string name="lgn_title_migu">咪咕ミュージック ログイン</string>
     <string name="lgn_migu_web_hint">下のページで咪咕ミュージックにログインしてください。ログイン Cookie を検出したら自動保存します</string>
-    <string name="lib_tab_migu">咪咕</string>
-    <string name="lib_migu_empty">咪咕ミュージックにログイン</string>
-    <string name="lib_migu_empty_in">咪咕ミュージックのプレイリストはまだありません</string>
-    <string name="min_migu_offline">咪咕ミュージック未ログイン</string>
     <string name="set_sec_membership_title">メンバーシップを受け取る</string>
     <string name="set_sec_membership_desc">酷狗コンセプト版のメンバーシップ入口</string>
     <string name="lgn_tab_qr">QR ログイン</string>
@@ -246,24 +229,20 @@
     <string name="lib_local_export_all">すべて書き出す</string>
     <string name="lib_local_import_success">%1$d 曲と %2$d 個のプレイリストを読み込みました</string>
     <string name="lib_local_import_invalid">有効な yfbd ファイルではありません</string>
-    <string name="lib_local_import_failed">読み込みに失敗しました</string>
     <string name="lib_local_export_success">書き出しました</string>
     <string name="lib_local_export_failed">書き出しに失敗しました</string>
     <string name="lib_local_favorite_added">ローカルお気に入りに保存しました</string>
     <string name="lib_local_favorite_removed">ローカルお気に入りから削除しました</string>
     <string name="lib_local_playlist_added">「%1$s」に追加しました</string>
     <string name="lib_local_playlist_created">プレイリスト「%1$s」を作成しました</string>
-    <string name="lib_local_playlist_deleted">プレイリストを削除しました</string>
     <string name="lib_local_add_to_playlist">プレイリストに追加</string>
     <string name="lib_local_remove">削除</string>
-    <string name="lib_local_play">再生</string>
     <string name="lib_local_play_all">すべて再生</string>
     <string name="lib_local_picker_title">プレイリストを選択</string>
     <string name="lib_local_picker_new">新しいプレイリストに追加</string>
     <string name="lib_local_picker_create_and_add">作成して追加</string>
     <string name="lib_local_picker_add_existing">既存のプレイリストに追加</string>
     <string name="lib_local_no_favorites">ローカルお気に入りが空です。先に再生ページで保存してください</string>
-    <string name="lib_local_playlist_added_count">%1$d 曲を追加しました</string>
     <string name="lib_local_add">追加</string>
     <string name="lib_local_playlist_not_found">プレイリストが存在しないか、削除されています</string>
     <string name="lgn_web_done">完了</string>

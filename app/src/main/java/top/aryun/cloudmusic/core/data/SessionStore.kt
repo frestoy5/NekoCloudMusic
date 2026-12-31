@@ -623,66 +623,6 @@ class SessionStore(context: Context) {
         get() = prefs.getString(KEY_SCREEN_ORIENTATION, "auto") ?: "auto"
         set(value) = prefs.edit { putString(KEY_SCREEN_ORIENTATION, value) }
 
-    // ---------- 直播间播放/弹幕偏好（PiliPlus 同款设置项） ----------
-    /** 直播画面上的飘屏弹幕开关；聊天列表不受它影响。 */
-    var liveDanmakuEnabled: Boolean
-        get() = prefs.getBoolean(KEY_LIVE_DANMAKU_ENABLED, true)
-        set(value) = prefs.edit { putBoolean(KEY_LIVE_DANMAKU_ENABLED, value) }
-
-    /** 飘屏弹幕不透明度 0.2 ~ 1。 */
-    var liveDanmakuOpacity: Float
-        get() = prefs.getFloat(KEY_LIVE_DANMAKU_OPACITY, 1f).coerceIn(0.2f, 1f)
-        set(value) = prefs.edit { putFloat(KEY_LIVE_DANMAKU_OPACITY, value.coerceIn(0.2f, 1f)) }
-
-    /** 飘屏弹幕字号倍数 0.7 ~ 1.6。 */
-    var liveDanmakuFontScale: Float
-        get() = prefs.getFloat(KEY_LIVE_DANMAKU_FONT_SCALE, 1f).coerceIn(0.7f, 1.6f)
-        set(value) = prefs.edit {
-            putFloat(KEY_LIVE_DANMAKU_FONT_SCALE, value.coerceIn(0.7f, 1.6f))
-        }
-
-    /** 飘屏弹幕占用画面高度比例 0.2 ~ 0.8。 */
-    var liveDanmakuShowArea: Float
-        get() = prefs.getFloat(KEY_LIVE_DANMAKU_AREA, 0.5f).coerceIn(0.2f, 0.8f)
-        set(value) = prefs.edit {
-            putFloat(KEY_LIVE_DANMAKU_AREA, value.coerceIn(0.2f, 0.8f))
-        }
-
-    /** 飘屏弹幕速度倍数 0.6 ~ 1.8（数值越大越快）。 */
-    var liveDanmakuSpeed: Float
-        get() = prefs.getFloat(KEY_LIVE_DANMAKU_SPEED, 1f).coerceIn(0.6f, 1.8f)
-        set(value) = prefs.edit {
-            putFloat(KEY_LIVE_DANMAKU_SPEED, value.coerceIn(0.6f, 1.8f))
-        }
-
-    /** 屏蔽彩色弹幕（只保留白色弹幕飘过画面）。 */
-    var liveBlockColorful: Boolean
-        get() = prefs.getBoolean(KEY_LIVE_BLOCK_COLORFUL, false)
-        set(value) = prefs.edit { putBoolean(KEY_LIVE_BLOCK_COLORFUL, value) }
-
-    /** 按类型屏蔽飘屏弹幕。 */
-    var liveBlockScroll: Boolean
-        get() = prefs.getBoolean(KEY_LIVE_BLOCK_SCROLL, false)
-        set(value) = prefs.edit { putBoolean(KEY_LIVE_BLOCK_SCROLL, value) }
-
-    var liveBlockTop: Boolean
-        get() = prefs.getBoolean(KEY_LIVE_BLOCK_TOP, false)
-        set(value) = prefs.edit { putBoolean(KEY_LIVE_BLOCK_TOP, value) }
-
-    var liveBlockBottom: Boolean
-        get() = prefs.getBoolean(KEY_LIVE_BLOCK_BOTTOM, false)
-        set(value) = prefs.edit { putBoolean(KEY_LIVE_BLOCK_BOTTOM, value) }
-
-    /** 直播退到后台是否继续播放（默认关，省流量也省电）。 */
-    var liveBackgroundPlay: Boolean
-        get() = prefs.getBoolean(KEY_LIVE_BACKGROUND_PLAY, false)
-        set(value) = prefs.edit { putBoolean(KEY_LIVE_BACKGROUND_PLAY, value) }
-
-    /** 直播仅播放音频（仍保留画面区域，方便随时切回）。 */
-    var liveOnlyAudio: Boolean
-        get() = prefs.getBoolean(KEY_LIVE_ONLY_AUDIO, false)
-        set(value) = prefs.edit { putBoolean(KEY_LIVE_ONLY_AUDIO, value) }
-
     /**
      * 界面大小：整套界面尺寸的倍数（1f 为默认）。
      * 在 Compose 根上缩放 Density 实现，dp 全部按倍数走，系统字体设置不受影响。
@@ -715,41 +655,6 @@ class SessionStore(context: Context) {
         set(value) {
             prefs.edit { putBoolean(KEY_PROXY_PROMPT_ENABLED, value) }
             proxyPromptRevision.value++
-        }
-
-    var hideNavHome: Boolean
-        get() = prefs.getBoolean(KEY_HIDE_NAV_HOME, false)
-        set(value) {
-            prefs.edit { putBoolean(KEY_HIDE_NAV_HOME, value) }
-            navSettingsRevision.value++
-        }
-
-    var hideNavAnime: Boolean
-        get() = prefs.getBoolean(KEY_HIDE_NAV_ANIME, false)
-        set(value) {
-            prefs.edit { putBoolean(KEY_HIDE_NAV_ANIME, value) }
-            navSettingsRevision.value += 1
-        }
-
-    var hideNavDynamic: Boolean
-        get() = prefs.getBoolean(KEY_HIDE_NAV_DYNAMIC, false)
-        set(value) {
-            prefs.edit { putBoolean(KEY_HIDE_NAV_DYNAMIC, value) }
-            navSettingsRevision.value++
-        }
-
-    var hideNavLibrary: Boolean
-        get() = prefs.getBoolean(KEY_HIDE_NAV_LIBRARY, false)
-        set(value) {
-            prefs.edit { putBoolean(KEY_HIDE_NAV_LIBRARY, value) }
-            navSettingsRevision.value++
-        }
-
-    var hideNavSettings: Boolean
-        get() = prefs.getBoolean(KEY_HIDE_NAV_SETTINGS, false)
-        set(value) {
-            prefs.edit { putBoolean(KEY_HIDE_NAV_SETTINGS, value) }
-            navSettingsRevision.value++
         }
 
     /**
@@ -1323,17 +1228,6 @@ class SessionStore(context: Context) {
 
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_SCREEN_ORIENTATION = "screen_orientation"
-        private const val KEY_LIVE_DANMAKU_ENABLED = "live_danmaku_enabled"
-        private const val KEY_LIVE_DANMAKU_OPACITY = "live_danmaku_opacity"
-        private const val KEY_LIVE_DANMAKU_FONT_SCALE = "live_danmaku_font_scale"
-        private const val KEY_LIVE_DANMAKU_AREA = "live_danmaku_show_area"
-        private const val KEY_LIVE_DANMAKU_SPEED = "live_danmaku_speed"
-        private const val KEY_LIVE_BLOCK_COLORFUL = "live_block_colorful"
-        private const val KEY_LIVE_BLOCK_SCROLL = "live_block_scroll"
-        private const val KEY_LIVE_BLOCK_TOP = "live_block_top"
-        private const val KEY_LIVE_BLOCK_BOTTOM = "live_block_bottom"
-        private const val KEY_LIVE_BACKGROUND_PLAY = "live_background_play"
-        private const val KEY_LIVE_ONLY_AUDIO = "live_only_audio"
 
         // ---------- Hook（Xposed 拓展） ----------
         private const val KEY_HOOK_SETTINGS_ENTRY = "hook_settings_entry"
@@ -1382,11 +1276,6 @@ class SessionStore(context: Context) {
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_AGREEMENT_ACCEPTED = "agreement_accepted"
         private const val KEY_PROXY_PROMPT_ENABLED = "proxy_prompt_enabled"
-        private const val KEY_HIDE_NAV_HOME = "hide_nav_home"
-        private const val KEY_HIDE_NAV_ANIME = "hide_nav_anime"
-        private const val KEY_HIDE_NAV_DYNAMIC = "hide_nav_dynamic"
-        private const val KEY_HIDE_NAV_LIBRARY = "hide_nav_library"
-        private const val KEY_HIDE_NAV_SETTINGS = "hide_nav_settings"
         private const val KEY_LIQUID_GLASS_NAV = "liquid_glass_nav"
         private const val KEY_KUGOU_AUTO_CLAIM_VIP = "kugou_auto_claim_vip"
         private const val KEY_KUGOU_VIP_LAST_RUN_KEY = "kugou_vip_last_run_key"

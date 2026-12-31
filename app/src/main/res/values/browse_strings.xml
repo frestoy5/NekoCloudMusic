@@ -16,11 +16,6 @@
     <string name="home_refresh_batch">换一批</string>
     <string name="home_loading">加载中…</string>
     <string name="home_offline_retry">网络不可达，请稍后下拉重试</string>
-    <string name="home_not_connected">未连接</string>
-    <string name="home_checking">检测中…</string>
-    <string name="home_latency">%1$sms</string>
-    <string name="home_continue_title">继续播放</string>
-    <string name="home_continue_subtitle">上一首听到的歌曲</string>
     <string name="home_daily_subtitle">今天为你推荐 %1$s 首</string>
 
     <!-- 搜索 Search.kt -->
@@ -57,7 +52,6 @@
     <string name="art_load_songs_fail">加载歌曲失败</string>
     <string name="art_load_albums_fail">加载专辑失败</string>
     <string name="art_fallback_title">歌手</string>
-    <string name="art_back">返回</string>
     <string name="art_play_all">播放全部</string>
     <string name="art_tab_songs">热门歌曲</string>
     <string name="art_tab_albums">专辑 %1$s</string>
@@ -70,7 +64,6 @@
     <string name="alb_missing_id">缺少专辑 ID</string>
     <string name="alb_load_fail">加载专辑失败</string>
     <string name="alb_fallback_title">专辑</string>
-    <string name="alb_back">返回</string>
     <string name="alb_play_all">播放全部</string>
     <string name="alb_count_unit">%1$s 首</string>
 
@@ -78,7 +71,6 @@
     <string name="cmt_load_fail">加载评论失败</string>
     <string name="cmt_missing_id">缺少歌曲 ID</string>
     <string name="cmt_title">评论</string>
-    <string name="cmt_back">返回</string>
     <string name="cmt_loading">加载中…</string>
     <string name="cmt_empty">还没有评论，来抢沙发</string>
     <string name="cmt_prev">上一页</string>
@@ -106,8 +98,6 @@
     <string name="pld_dl_done">下载完成：成功 %1$s 首</string>
     <string name="pld_dl_fail">，失败 %1$s 首（%2$s）</string>
     <string name="pld_selected">已选 %1$s 首</string>
-    <string name="pld_exit_select">退出多选</string>
-    <string name="pld_back">返回</string>
     <string name="pld_unselect_all">取消全选</string>
     <string name="pld_select_all">全选</string>
     <string name="pld_downloading">下载中…</string>

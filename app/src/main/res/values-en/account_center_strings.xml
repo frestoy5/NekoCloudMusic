@@ -2,10 +2,7 @@
 <resources>
     <string name="acc_title">Me</string>
     <string name="acc_login_required">Sign in to Kugou to see your listening level, membership and account services.</string>
-    <string name="acc_level_title">Listening level</string>
-    <string name="acc_listen_time">Listened %1$s</string>
     <string name="acc_level_progress">Lv.%1$d · %2$d / %3$d</string>
-    <string name="acc_no_grade">No level data yet</string>
     <string name="acc_vip_title">Membership</string>
     <string name="acc_vip_active">Active</string>
     <string name="acc_vip_inactive">Not active</string>
@@ -31,7 +28,6 @@
     <string name="acc_blacklist_song">Songs</string>
     <string name="acc_blacklist_singer">Artists</string>
     <string name="acc_blacklist_count">%1$d items</string>
-    <string name="acc_preference_empty">No preferences set</string>
     <string name="acc_pref_mode">Recommendation mode</string>
     <string name="acc_pref_gender">Gender</string>
     <string name="acc_pref_age">Age group</string>
@@ -53,7 +49,6 @@
     <string name="acc_level_short">LV</string>
     <string name="acc_sync_cloud">Sync cloud duration</string>
     <string name="acc_syncing">Syncing…</string>
-    <string name="acc_sync_failed">Failed to sync cloud duration</string>
     <string name="acc_user_id">ID %1$s</string>
     <string name="acc_duration_days">%1$dd %2$dh %3$dm</string>
     <string name="acc_duration_hours">%1$dh %2$dm</string>

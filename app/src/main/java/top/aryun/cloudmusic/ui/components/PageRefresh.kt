@@ -5,14 +5,12 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -22,10 +20,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import top.aryun.cloudmusic.ui.theme.AppTheme
-import top.aryun.cloudmusic.R
-import androidx.compose.ui.res.stringArrayResource
-import top.yukonga.miuix.kmp.basic.PullToRefresh
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -138,7 +132,7 @@ internal fun RefreshPage(
     ExpressiveRefreshBox(
         isRefreshing = refresh.refreshing,
         onRefresh = refresh::refresh,
-        modifier = modifier.fillMaxSize().padding(top = if (AppTheme.miuix) 0.dp else topPadding),
+        modifier = modifier.fillMaxSize().padding(top = topPadding),
         enabled = enabled && !refresh.initialLoading,
     ) {
         // 空态和错误页没有可滚动子项，仍要把未消费的下拉距离交给父层。
@@ -162,22 +156,6 @@ internal fun ExpressiveRefreshBox(
     enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    if (AppTheme.miuix) {
-        val bar = LocalMiuixTopBar.current
-        if (enabled || isRefreshing) {
-            PullToRefresh(
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                modifier = modifier,
-                contentPadding = bar?.padding ?: PaddingValues(0.dp),
-                topAppBarScrollBehavior = bar?.scroll,
-                refreshTexts = stringArrayResource(R.array.refresh_states).toList(),
-            ) {
-                Box(Modifier.fillMaxSize(), content = content)
-            }
-        } else Box(modifier.miuixPageScroll(), content = content)
-        return
-    }
     val pull = rememberPullToRefreshState()
     PullToRefreshBox(
         modifier = modifier,
@@ -203,7 +181,7 @@ internal fun RefreshList(
     enabled: Boolean = true,
     state: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    topPadding: Dp = miuixTopPadding(),
+    topPadding: Dp = 0.dp,
     showInitialLoader: Boolean = refresh.initialLoading,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
@@ -213,7 +191,7 @@ internal fun RefreshList(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = state,
-            contentPadding = if (AppTheme.miuix) contentPadding + PaddingValues(top = topPadding) else contentPadding,
+            contentPadding = contentPadding,
             verticalArrangement = verticalArrangement,
             horizontalAlignment = horizontalAlignment,
             content = content,
@@ -226,10 +204,6 @@ internal fun RefreshList(
 @Composable
 internal fun ManualRefreshIndicator(refreshing: Boolean, modifier: Modifier = Modifier) {
     val pull = rememberPullToRefreshState()
-    if (AppTheme.miuix) {
-        if (refreshing) InlineLoader(modifier)
-        return
-    }
     LaunchedEffect(refreshing) {
         if (refreshing) pull.animateToThreshold() else pull.animateToHidden()
     }

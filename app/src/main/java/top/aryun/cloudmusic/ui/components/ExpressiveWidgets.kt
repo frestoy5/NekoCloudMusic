@@ -31,32 +31,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.font.FontWeight
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
-import top.aryun.cloudmusic.ui.theme.AppTheme
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 
 @Composable
 fun PageLoader(modifier: Modifier = Modifier) {
-    if (AppTheme.miuix) InfiniteProgressIndicator(modifier, size = 36.dp)
-    else ContainedLoadingIndicator(modifier = modifier.size(56.dp))
+    ContainedLoadingIndicator(modifier = modifier.size(56.dp))
 }
 
 @Composable
 fun InlineLoader(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
-    if (AppTheme.miuix) InfiniteProgressIndicator(modifier, color)
-    else LoadingIndicator(modifier = modifier, color = color)
+    LoadingIndicator(modifier = modifier, color = color)
 }
 
 @Composable
@@ -66,10 +54,6 @@ fun WaveProgress(
     moving: Boolean = true,
 ) {
     // 重新创建绘制节点，拖动结束时即使 progress 没变也要恢复波形。
-    if (AppTheme.miuix) {
-        LinearProgressIndicator(modifier, progress())
-        return
-    }
     key(moving) {
         LinearWavyProgressIndicator(
             progress = progress,
@@ -90,31 +74,6 @@ fun ChoiceStrip(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     if (labels.isEmpty()) return
-    if (AppTheme.miuix) {
-        val measurer = rememberTextMeasurer()
-        val density = LocalDensity.current
-        val style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Bold)
-        val minWidth = remember(labels, style, density, measurer) {
-            val widest = labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
-            with(density) { (widest.toDp() + 20.dp).coerceIn(64.dp, 220.dp) }
-        }
-        val palette = MiuixTheme.colorScheme
-        val inCard = LocalInMiuixCard.current
-        TabRowWithContour(
-            labels, selectedIndex.coerceIn(labels.indices),
-            { if (it != selectedIndex) onSelect(it) }, modifier,
-            colors = TabRowDefaults.tabRowColors(
-                backgroundColor = if (inCard) palette.surface else palette.surfaceContainer,
-                selectedBackgroundColor = if (inCard) palette.surfaceContainer else palette.tertiaryContainer,
-                selectedContentColor = if (inCard) palette.onSurface else lerp(palette.primary, palette.onSurface, 0.32f),
-            ),
-            height = (42.dp * density.fontScale).coerceAtLeast(42.dp),
-            minWidth = minWidth,
-            maxWidth = 220.dp,
-            itemSpacing = 2.dp,
-        )
-        return
-    }
     val scope = rememberCoroutineScope()
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),

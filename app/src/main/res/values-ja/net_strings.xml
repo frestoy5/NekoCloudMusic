@@ -7,23 +7,14 @@
     <!-- BiliApi.kt -->
     <string name="net_qr_expired">QRコードの有効期限が切れました。更新してください</string>
     <string name="net_bili_default_name">bilibili</string>
-    <string name="net_quad_like">いいね</string>
-    <string name="net_quad_unlike">いいねを取り消す</string>
-    <string name="net_quad_coin">コイン</string>
-    <string name="net_quad_favorite">お気に入り</string>
-    <string name="net_quad_unfavorite">お気に入りを解除</string>
     <string name="net_not_favorited">この動画はお気に入りに登録されていません</string>
-    <string name="net_quad_repost">タイムラインへシェア</string>
     <string name="net_no_fav_folder">使用できるお気に入りフォルダがありません</string>
-    <string name="net_no_dynamic_repost">この投稿にはシェアできるタイムライン投稿がありません</string>
-    <string name="net_failed">失敗</string>
     <string name="net_missing_up_mid">UP主 ID がありません</string>
     <string name="net_missing_video_id">動画 ID がありません</string>
 
     <!-- BiliClient.kt -->
     <string name="net_risk_blocked_request">リスク制限によりブロックされました（-412）。もう一度お試しください</string>
     <string name="net_risk_blocked_action">リスク制限によりブロックされました（-412）。もう一度お試しください</string>
-    <string name="net_repost">シェア</string>
     <string name="net_bili_empty_response">Bilibili から空の応答が返されました</string>
     <string name="net_bili_invalid_json">Bilibili の応答が有効な JSON ではありません</string>
     <string name="net_bili_endpoint_failed">%1$s に失敗：code=%2$s、message=%3$s</string>
@@ -51,9 +42,7 @@
     <string name="net_invalid_song_id">曲の id が無効です</string>
     <string name="net_captcha_send_failed">認証コードの送信に失敗しました</string>
     <string name="net_captcha_sent">認証コードを送信しました</string>
-    <string name="net_captcha_incorrect">認証コードが正しくありません</string>
     <string name="net_login_failed">ログインに失敗しました</string>
-    <string name="net_login_no_cookie">ログインに有効な Cookie が返されませんでした。Web ログインをお試しください</string>
     <string name="net_kugou_code_send_fail">認証コードを送信できませんでした</string>
     <string name="net_kugou_code_sent">認証コードを送信しました</string>
     <string name="net_kugou_login_fail">Kugou コンセプト版のログインに失敗しました</string>

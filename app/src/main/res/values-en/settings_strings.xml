@@ -2,11 +2,9 @@
 <!-- English. Any key missing here falls back to Chinese (values/) rather than showing blank. -->
 <resources>
     <!-- Page-wide -->
-    <string name="set_settings_title">Settings</string>
     <string name="set_back">Back</string>
     <string name="set_auto">Auto</string>
     <string name="set_percent">%1$s%%</string>
-    <string name="set_unit_seconds">%1$s s</string>
     <string name="set_ok">OK</string>
     <string name="set_cancel">Cancel</string>
 
@@ -54,7 +52,6 @@
 
     <!-- Hook: System Settings -->
     <string name="set_hook_system_settings_title">System Settings</string>
-    <string name="set_hook_system_settings_desc">Inject this app\'s entry on the System Settings home page (requires the System Settings scope in LSPosed)</string>
     <string name="set_hook_settings_entry">System Settings entry</string>
     <string name="set_hook_settings_entry_summary">Show this app\'s entry on the System Settings home page</string>
     <string name="set_hook_settings_entry_same_group">Use the same section</string>
@@ -70,7 +67,6 @@
 
     <!-- Hook: Xposed -->
     <string name="set_hook_xposed_title">Xposed</string>
-    <string name="set_hook_xposed_desc">After installing, enable NekoMusicA in LSPosed and add the System Settings scope, then reopen System Settings to see the entry</string>
     <string name="set_hook_recommended_app">Suggested app: %1$s</string>
 
     <!-- Section: about -->
@@ -113,7 +109,6 @@
 
     <!-- Quality -->
     <string name="set_quality_playback_title">Playback quality</string>
-    <string name="set_quality_playback_desc">Member-only songs follow your account benefits; non-members automatically drop to an available quality. Netease, Kugou, QQ, Kuwo, Bilibili and YouTube fetch links at the chosen quality and fall back automatically if unavailable</string>
     <string name="set_quality_tip_switching">Quality switched to %1$s, refetching the link…</string>
     <string name="set_quality_tip_done">%1$s quality switched to %2$s</string>
     <string name="set_src_netease">NetEase Cloud Music</string>
@@ -161,14 +156,12 @@
 
     <!-- Sound effects -->
     <string name="set_effect_title">Sound effects</string>
-    <string name="set_effect_desc">Bass boost applies per source and only affects songs from that source (may not work on some devices)</string>
     <string name="set_effect_netease_desc">Boosts the bass when playing NetEase songs</string>
     <string name="set_effect_kugou_desc">Boosts the bass when playing Kugou songs</string>
     <string name="set_effect_bilibili_desc">Boosts the bass when playing Bilibili audio</string>
     <string name="set_audio_effects_title">Sound effects &amp; equalizer</string>
     <string name="set_audio_effects_desc">Sound profiles, 10-band EQ presets, a custom equalizer, bass boost, surround and reverb; some devices may not support all effects.</string>
     <string name="set_audio_effects_open">Open sound effects &amp; equalizer</string>
-    <string name="set_eq_title">Equalizer</string>
     <string name="set_eq_enabled">Enable equalizer</string>
     <string name="set_eq_enabled_desc">Adjust each band using the preset below</string>
     <string name="set_eq_preset">Equalizer preset</string>
@@ -182,7 +175,6 @@
     <string name="set_reverb_medium">Medium room</string>
     <string name="set_reverb_large">Large room</string>
     <string name="set_audio_effects_reset">Reset to defaults</string>
-    <string name="eq_preset_normal">Normal</string>
     <string name="eq_preset_pop">Pop</string>
     <string name="eq_preset_rock">Rock</string>
     <string name="eq_preset_jazz">Jazz</string>
@@ -194,12 +186,10 @@
 
     <!-- Lyrics -->
     <string name="set_lyric_style_title">Lyric style</string>
-    <string name="set_lyric_style_desc">Font size is continuously adjustable. Changes apply immediately and can also be made from the player menu or the Lyrics button</string>
     <string name="set_lyric_wave">Wave</string>
     <string name="set_lyric_glow">Glow</string>
     <string name="set_restore_default">Reset to default</string>
     <string name="set_lyric_animation_title">Lyric animation</string>
-    <string name="set_lyric_animation_desc">Active line zoom, dimmed other lines and smooth line transitions</string>
     <string name="set_lyric_animate_title">Line-by-line animation</string>
     <string name="set_lyric_animate_desc">Smoothly enlarge the active line and dim other lines when lyrics change</string>
     <string name="set_lyric_nonactive_alpha">Inactive line opacity</string>
@@ -252,21 +242,25 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Fixed the source filter row overlapping Search history and Clear on the Search page
-2. Added small bordered boxes around the Search history title and Clear button
-3. Added a Custom Sources entry to the right of Migu in Search; it auto-detects enabled LX / MusicFree sources, searches them, and resolves results through the matching source first
-4. Fixed the Search tab becoming blank after returning from the full-screen search
-5. Renamed the app to NekoMusicA and moved to version A3.6.0; future release tags and APK names use the A prefix
-6. Reordered the bottom bar to Home / Search / Library / Settings, renamed History to Library, removed the Home drawer, and changed the Home top-right action to Refresh
-7. Removed anime, the anime schedule, the feed, live rooms, followed-anime, anime downloads, and their settings
-8. Removed Migu Music from Library and Migu sign-in from Settings → Accounts
-9. Added a settings search for quality, theme, icons, custom sources, and other settings
-10. Removed the data sources, platform list, and open-source license card from About; kept the full license files and added a browser entry below the agreement
-11. The player card now hides on the Welcome and Software Terms pages; the agreement now reads “Welcome to NekoMusicA” followed by numbered clauses
-12. Removed the Miuix style and the Sakura, Gold, Vinyl, and Cassette icons from Settings → Theme
-13. Increased the number of songs and playlists on Home for continued scrolling
-14. Fixed custom source compatibility: failing background update checks no longer break initialization, and LX fields such as songId, strMediaMid, albumMid, types, and _types are now supplied
-15. Added/improved animations for Library tabs, settings subpages, About cards, and page transitions</string>
+    <string name="set_changelog_body">1. Removed leftover backend code for deleted features: live, feed, anime APIs and models, plus live danmaku parsing
+2. Removed unreachable network settings, unused live/navigation preferences, and dead components
+3. Removed the Miuix dependency, all Miuix branches, icon mapping, and page-motion code
+4. Removed 600 unused strings plus unused colors, arrays, and icon resources
+5. Fixed the source filter row overlapping Search history and Clear on the Search page
+6. Added small bordered boxes around the Search history title and Clear button
+7. Added a Custom Sources entry to the right of Migu in Search; it auto-detects enabled LX / MusicFree sources, searches them, and resolves results through the matching source first
+8. Fixed the Search tab becoming blank after returning from the full-screen search
+9. Renamed the app to NekoMusicA and moved to version A3.6.0; future release tags and APK names use the A prefix
+10. Reordered the bottom bar to Home / Search / Library / Settings, renamed History to Library, removed the Home drawer, and changed the Home top-right action to Refresh
+11. Removed anime, the anime schedule, the feed, live rooms, followed-anime, anime downloads, and their settings
+12. Removed Migu Music from Library and Migu sign-in from Settings → Accounts
+13. Added a settings search for quality, theme, icons, custom sources, and other settings
+14. Removed the data sources, platform list, and open-source license card from About; kept the full license files and added a browser entry below the agreement
+15. The player card now hides on the Welcome and Software Terms pages; the agreement now reads “Welcome to NekoMusicA” followed by numbered clauses
+16. Removed the Miuix style and the Sakura, Gold, Vinyl, and Cassette icons from Settings → Theme
+17. Increased the number of songs and playlists on Home for continued scrolling
+18. Fixed custom source compatibility: failing background update checks no longer break initialization, and LX fields such as songId, strMediaMid, albumMid, types, and _types are now supplied
+19. Added/improved animations for Library tabs, settings subpages, About cards, and page transitions</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
@@ -280,35 +274,16 @@
     <string name="log_share_title">Share logs</string>
 
     <!-- Bottom navigation cleanup -->
-    <string name="set_nav_clean_title">Declutter bottom bar</string>
-    <string name="set_nav_clean_desc">Hide less-used bottom tabs and keep the bar tidy. Changes apply immediately.</string>
-    <string name="set_nav_hide_home">Hide Home</string>
-    <string name="set_nav_hide_home_desc">Do not show Home in the bottom navigation</string>
-    <string name="set_nav_hide_dynamic">Hide Feed</string>
-    <string name="set_nav_hide_dynamic_desc">Do not show Feed in the bottom navigation</string>
 
     <string name="set_launch_title">Launch animation</string>
-    <string name="set_launch_desc">Show a picture, GIF or video at launch, with customizable opacity, duration and media</string>
     <string name="set_launch_enable">Show launch animation</string>
     <string name="set_launch_enable_desc">Shown on cold start; tap to skip</string>
-    <string name="set_launch_background">Background color</string>
-    <string name="set_launch_color_theme">Follow theme</string>
-    <string name="set_launch_color_black">Black</string>
-    <string name="set_launch_color_white">White</string>
-    <string name="set_launch_color_pink">Pink</string>
-    <string name="set_launch_color_lavender">Lavender</string>
-    <string name="set_launch_color_sky">Sky blue</string>
-    <string name="set_launch_custom_color">Custom color (#RRGGBB)</string>
-    <string name="set_launch_custom_hint">#FFB6D9</string>
-    <string name="set_launch_apply_color">Apply</string>
-    <string name="set_launch_invalid_color">Invalid color; use #RRGGBB</string>
     <string name="set_launch_alpha">Background opacity</string>
     <string name="set_launch_alpha_desc">0% transparent, 100% opaque</string>
     <string name="set_launch_duration">Animation duration</string>
     <string name="set_launch_duration_value">%1$d s</string>
     <string name="set_launch_note">When opacity is below 100%, the page behind shows through; tap to skip.</string>
     <string name="set_floating_lyric_title">Floating lyrics</string>
-    <string name="set_floating_lyric_desc">Open from the player menu; long-press the floating lyric to drag it; adjust size and color here</string>
     <string name="set_floating_lyric_enabled">Show floating lyrics in the player</string>
     <string name="set_floating_lyric_enabled_desc">Can also be toggled from the player three-dot menu</string>
     <string name="set_floating_lyric_size">Floating lyric size</string>
@@ -317,8 +292,6 @@
     <string name="set_floating_lyric_apply">Apply color</string>
     <string name="set_floating_lyric_position_hint">Long-press the floating lyric in the player to drag it; position is saved automatically</string>
     <string name="set_floating_lyric_reset_position">Reset floating lyric position</string>
-    <string name="set_nav_hide_anime">Hide anime</string>
-    <string name="set_nav_hide_anime_desc">Hide Anime from the bottom navigation</string>
     <string name="set_about_qq_group">Bug report QQ group</string>
     <string name="set_src_kuwo">Kuwo Music</string>
     <string name="set_src_youtube">YouTube</string>
@@ -333,15 +306,8 @@
     <string name="set_launch_media_pick">Choose launch media</string>
     <string name="set_launch_media_remove">Use default media</string>
     <string name="set_nav_style_title">Bottom bar style</string>
-    <string name="set_nav_style_desc">Choose how the bottom navigation looks. The Liquid Glass bar samples the content behind it for blur and refraction in real time</string>
     <string name="set_liquid_glass_nav_title">Liquid Glass bottom bar</string>
     <string name="set_liquid_glass_nav_desc">Replace the standard bottom navigation with a floating capsule glass bar (lens refraction requires Android 13+)</string>
-    <string-array name="refresh_states">
-        <item>Pull to refresh</item>
-        <item>Release to refresh</item>
-        <item>Refreshing…</item>
-        <item>Refresh complete</item>
-    </string-array>
 
     <!-- Floating lyrics over other apps (ported from NeriPlayer) -->
     <string name="ext_float_title">Floating lyrics over other apps</string>

@@ -1,7 +1,6 @@
 package top.aryun.cloudmusic.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,8 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -31,18 +28,14 @@ import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
 import top.aryun.cloudmusic.ui.widgets.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import top.aryun.cloudmusic.ui.widgets.FilterChip
 import top.aryun.cloudmusic.ui.theme.Icon
 import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
 import top.aryun.cloudmusic.ui.widgets.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import top.aryun.cloudmusic.ui.widgets.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -79,7 +72,6 @@ import top.aryun.cloudmusic.core.net.KugouPreference
 import top.aryun.cloudmusic.core.net.KugouVipProduct
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
-import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBaseWidget
@@ -87,7 +79,6 @@ import top.aryun.cloudmusic.ui.components.SettingBlockItem
 import top.aryun.cloudmusic.ui.components.SettingNavWidget
 import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.WaveProgress
-import top.aryun.cloudmusic.ui.components.formatDuration
 import top.aryun.cloudmusic.ui.components.labelText
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -166,7 +157,6 @@ fun AccountCenterScreen(nav: NavController) {
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(top = miuixTopPadding()),
             ) {
                 if (!loggedIn) {
                     SegmentedGroup {
@@ -364,87 +354,6 @@ private fun listenDurationText(seconds: Long): String {
         days > 0L -> stringResource(R.string.acc_duration_days, days.toInt(), hours.toInt(), minutes.toInt())
         hours > 0L -> stringResource(R.string.acc_duration_hours, hours.toInt(), minutes.toInt())
         else -> stringResource(R.string.acc_duration_minutes, minutes.toInt())
-    }
-}
-
-@Composable
-private fun ProfileCard(name: String, avatar: String) {
-    SegmentedGroup {
-        item(key = "profile") {
-            SettingBlockItem(contentPadding = PaddingValues(20.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    if (avatar.isNotBlank()) {
-                        AsyncImage(
-                            model = avatar,
-                            contentDescription = name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape),
-                        )
-                    } else {
-                        Icon(
-                            Icons.Filled.AccountCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(64.dp),
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            name.ifBlank { stringResource(R.string.src_kugou) },
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            stringResource(R.string.src_kugou),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GradeCard(grade: KugouGradeInfo?) {
-    SegmentedGroup(title = stringResource(R.string.acc_level_title)) {
-        item(key = "grade") {
-            SettingBlockItem(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                when {
-                    grade == null || (grade.level <= 0 && grade.nextGradePoint <= 0) -> {
-                        Text(
-                            stringResource(R.string.acc_no_grade),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    else -> {
-                        val progress = if (grade.nextGradePoint > 0) {
-                            (grade.currentPoint.toFloat() / grade.nextGradePoint.toFloat()).coerceIn(0f, 1f)
-                        } else 0f
-                        Text(
-                            stringResource(R.string.acc_level_progress, grade.level, grade.currentPoint, grade.nextGradePoint),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        WaveProgress(
-                            progress = { progress },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text(
-                            stringResource(R.string.acc_listen_time, formatDuration(grade.listenSeconds * 1000L)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 

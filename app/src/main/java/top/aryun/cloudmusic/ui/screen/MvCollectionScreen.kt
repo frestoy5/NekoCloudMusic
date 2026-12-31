@@ -1,11 +1,9 @@
 package top.aryun.cloudmusic.ui.screen
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,17 +15,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import top.aryun.cloudmusic.ui.theme.Icon
 import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
@@ -37,7 +31,6 @@ import top.aryun.cloudmusic.core.data.MvFavorites
 import top.aryun.cloudmusic.core.model.MvFavorite
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.ExpressivePageScaffold
-import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.components.RefreshPage
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SegmentedListItemBox
@@ -70,7 +63,7 @@ fun MvCollectionScreen(nav: NavController) {
             topPadding = scaffoldPadding.calculateTopPadding(),
         ) {
             if (items.isEmpty()) {
-                Column(Modifier.fillMaxSize().padding(top = miuixTopPadding())) {
+                Column(Modifier.fillMaxSize()) {
                     SegmentedGroup {
                         item(key = "empty") {
                             SettingBlockItem(
@@ -83,7 +76,7 @@ fun MvCollectionScreen(nav: NavController) {
             } else {
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = miuixTopPadding() + 8.dp, bottom = 140.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 140.dp),
                 ) {
                     itemsIndexed(items, key = { _, it -> it.bvid }) { index, mv ->
                         SegmentedListItemBox(position = index, count = items.size) {

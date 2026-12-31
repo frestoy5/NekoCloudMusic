@@ -2,10 +2,7 @@
 <resources>
     <string name="acc_title">我的</string>
     <string name="acc_login_required">登录酷狗后查看听歌等级、会员和账号服务。</string>
-    <string name="acc_level_title">听歌等级</string>
-    <string name="acc_listen_time">累计听歌 %1$s</string>
     <string name="acc_level_progress">Lv.%1$d · %2$d / %3$d</string>
-    <string name="acc_no_grade">暂无等级数据</string>
     <string name="acc_vip_title">会员</string>
     <string name="acc_vip_active">已开通</string>
     <string name="acc_vip_inactive">未开通</string>
@@ -31,7 +28,6 @@
     <string name="acc_blacklist_song">歌曲</string>
     <string name="acc_blacklist_singer">歌手</string>
     <string name="acc_blacklist_count">共 %1$d 条</string>
-    <string name="acc_preference_empty">暂无偏好设置</string>
     <string name="acc_pref_mode">推荐模式</string>
     <string name="acc_pref_gender">性别</string>
     <string name="acc_pref_age">年龄段</string>
@@ -53,7 +49,6 @@
     <string name="acc_level_short">LV</string>
     <string name="acc_sync_cloud">同步云端时长</string>
     <string name="acc_syncing">同步中…</string>
-    <string name="acc_sync_failed">同步云端时长失败</string>
     <string name="acc_user_id">ID %1$s</string>
     <string name="acc_duration_days">%1$d天%2$d小时%3$d分</string>
     <string name="acc_duration_hours">%1$d小时%2$d分</string>

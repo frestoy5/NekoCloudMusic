@@ -54,14 +54,12 @@
     <string name="pl_score">Lyrics</string>
     <string name="pl_sound_effect">Sound effects</string>
     <string name="pl_sleep_timer">Sleep timer</string>
-    <string name="pl_interface_settings">Interface settings</string>
     <string name="pl_cast_output">Cast &amp; output</string>
     <string name="pl_mv_search_title">Search MV</string>
     <string name="pl_mv_search_empty">No matching videos found</string>
     <string name="pl_album_not_found">No matching album found</string>
     <string name="pl_sleep_timer_minutes">Stop after %1$d minutes</string>
     <string name="pl_sleep_timer_off">Cancel timer</string>
-    <string name="pl_sleep_timer_active">Timer active: stops in %1$d minutes</string>
     <string name="pl_cast_title">Cast &amp; output</string>
     <string name="pl_output_current">Current output: %1$s</string>
     <string name="pl_output_settings">System audio output settings</string>
@@ -82,19 +80,11 @@ Make sure the device is on the same Wi-Fi and supports DLNA</string>
     <string name="pl_dlna_stop_failed">Stop failed: %1$s</string>
     <string name="pl_dlna_stop_done">Casting stopped</string>
     <string name="pl_dlna_note">The device must be on the same Wi-Fi; links that require headers, such as bilibili / YouTube, may not play.</string>
-    <string name="pl_cast_unavailable">DLNA casting is not supported in this version</string>
 
     <!-- Bilibili video: how to open -->
-    <string name="pl_open_post_title">Open video</string>
-    <string name="pl_open_post_msg">Open it in the Bilibili app, or play it here?</string>
-    <string name="pl_open_in_bili_app">Bilibili app</string>
-    <string name="pl_play_in_app">Play in app</string>
-    <string name="pl_view_post">View video</string>
     <string name="pl_no_bili_app">No app found that can open Bilibili pages</string>
 
     <!-- Capsule buttons under the progress bar -->
-    <string name="pl_back_to_cover">Back to cover</string>
-    <string name="pl_view_lyrics">View lyrics</string>
 
     <!-- Playback controls (accessibility descriptions) -->
     <string name="pl_shuffle">Shuffle</string>
@@ -161,7 +151,6 @@ Make sure the device is on the same Wi-Fi and supports DLNA</string>
     <string name="pl_line_count">%1$s lines</string>
 
     <!-- Lyric style dialog -->
-    <string name="pl_font_size">Font size</string>
     <string name="pl_lyric_font_size">Lyric font size</string>
     <string name="pl_lyric_alignment">Alignment</string>
     <string name="pl_lyric_align_left">Left</string>

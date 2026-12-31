@@ -67,7 +67,6 @@ import top.aryun.cloudmusic.ui.artworkLink
 import top.aryun.cloudmusic.ui.artworkPreview
 import top.aryun.cloudmusic.ui.artworkTarget
 import top.aryun.cloudmusic.ui.components.SongRow
-import top.aryun.cloudmusic.ui.components.miuixTopPadding
 import top.aryun.cloudmusic.ui.theme.Icon
 import top.aryun.cloudmusic.ui.widgets.AlertDialog
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
@@ -157,7 +156,7 @@ internal fun LocalFavoritesPane(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = miuixTopPadding() + 8.dp, bottom = 220.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 220.dp),
     ) {
         item(key = "localActions") {
             FlowRow(

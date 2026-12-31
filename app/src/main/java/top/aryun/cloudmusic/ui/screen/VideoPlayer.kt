@@ -72,7 +72,7 @@ internal fun VideoPlayer(
     onVisibilityChange: (Boolean) -> Unit,
     overlay: @Composable () -> Unit = {},
 ) = key(player) {
-    val store = AppGraph.bangumiStore
+    val store = AppGraph.videoControls
     val revision by store.settingsRevision.collectAsStateWithLifecycle()
     val holdRate = remember(revision) { store.holdSpeed.takeIf { store.longPressSpeed } }
     val swipe = remember(revision) { store.gestureSeek } && !embedded

@@ -12,7 +12,6 @@ import top.aryun.cloudmusic.listentogether.playback.indexOfTrack
 import top.aryun.cloudmusic.listentogether.playback.isShareableForListenTogether
 import top.aryun.cloudmusic.listentogether.playback.currentTrack
 import top.aryun.cloudmusic.listentogether.playback.mergeCurrentTrack
-import top.aryun.cloudmusic.listentogether.playback.normalizedDirectStreamUrl
 import top.aryun.cloudmusic.listentogether.playback.sameTrackAs
 import top.aryun.cloudmusic.listentogether.playback.toShareableQueueSnapshot
 import top.aryun.cloudmusic.listentogether.playback.wrapListenTogetherSingleTrackRepeatPosition

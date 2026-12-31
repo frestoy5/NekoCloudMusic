@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 import top.aryun.cloudmusic.core.data.SessionStore
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.youtube.api.YouTubeMusicClient
