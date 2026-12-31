@@ -9,12 +9,19 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import top.aryun.cloudmusic.ui.theme.HoloActionBarDark
+import top.aryun.cloudmusic.ui.theme.HoloActionBarLight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -262,6 +269,88 @@ private val topLevelTabs = listOf(
     TopTab(Routes.LIBRARY, R.string.app_tab_library, Icons.Rounded.LibraryMusic),
     TopTab(Routes.SETTINGS, R.string.app_tab_settings, Icons.Rounded.Settings),
 )
+
+/** Android 4 风格底部页签栏：深/浅灰底 + 顶部 Holo 蓝指示线。 */
+@Composable
+private fun HoloBottomBar(
+    selectedRoute: String?,
+    tabs: List<TopTab>,
+    onSelect: (TopTab) -> Unit,
+) {
+    val dark = AppTheme.isDark()
+    val background = if (dark) HoloActionBarDark else HoloActionBarLight
+    val foreground = if (dark) Color(0xFFBDBDBD) else Color(0xFF444444)
+    val selectedColor = MaterialTheme.colorScheme.primary
+    Column(Modifier.fillMaxWidth().background(background).navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(56.dp)) {
+            tabs.forEach { tab ->
+                val selected = tab.route == selectedRoute
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().clickable { onSelect(tab) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(if (selected) selectedColor else Color.Transparent))
+                    Spacer(Modifier.height(4.dp))
+                    Icon(
+                        imageVector = tab.icon,
+                        contentDescription = stringResource(tab.label),
+                        modifier = Modifier.size(24.dp),
+                        tint = if (selected) selectedColor else foreground,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(tab.label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (selected) selectedColor else foreground,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Android 4 风格宽屏侧边页签栏。 */
+@Composable
+private fun HoloRail(
+    selectedRoute: String?,
+    tabs: List<TopTab>,
+    modifier: Modifier = Modifier,
+    onSelect: (TopTab) -> Unit,
+) {
+    val dark = AppTheme.isDark()
+    val background = if (dark) HoloActionBarDark else HoloActionBarLight
+    val foreground = if (dark) Color(0xFFBDBDBD) else Color(0xFF444444)
+    val selectedColor = MaterialTheme.colorScheme.primary
+    Column(
+        modifier.fillMaxHeight().width(RAIL_WIDTH_DP.dp).background(background)
+            .statusBarsPadding().navigationBarsPadding(),
+    ) {
+        tabs.forEach { tab ->
+            val selected = tab.route == selectedRoute
+            Column(
+                Modifier.fillMaxWidth().height(72.dp).clickable { onSelect(tab) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = tab.icon,
+                    contentDescription = stringResource(tab.label),
+                    modifier = Modifier.size(24.dp),
+                    tint = if (selected) selectedColor else foreground,
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = stringResource(tab.label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selected) selectedColor else foreground,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
 
 /** 宽屏阈值（Material medium 窗口下限）：达到即换侧边导航并给内容限宽。 */
 private const val WIDE_SCREEN_MIN_DP = 600
@@ -571,7 +660,7 @@ fun App() {
     val dockScroll = remember(backStackEntry, selectedTab, threshold) { DockScroll(threshold) }
     val behindPlayer = if (playerSheet.visible) Modifier.clearAndSetSemantics { } else Modifier
     val tabDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-    val useGlass = glassNavBar && showBar && !isWide
+    val useGlass = !AppTheme.android4 && glassNavBar && showBar && !isWide
     // 保持采样层身份稳定，换肤时只重绘层内的底色，避免丢失已有的布局坐标。
     val glassBackdrop = if (useGlass && android.os.Build.VERSION.SDK_INT >= 31) {
         rememberLayerBackdrop()
@@ -789,20 +878,28 @@ fun App() {
 
                 // 宽屏：侧边导航栏盖在左侧（NavHost 已按 railVisible 让出左边距）
                 if (railVisible) {
-                    NavigationRail(Modifier.align(Alignment.CenterStart).fillMaxHeight()) {
-                        Spacer(Modifier.height(8.dp))
-                        visibleTopTabs.forEach { tab ->
-                            NavigationRailItem(
-                                selected = route == tab.route,
-                                onClick = {
-                                    nav.navigate(tab.route) {
-                                        popUpTo(nav.graph.startDestinationId) { inclusive = false }
-                                        launchSingleTop = true
-                                    }
-                                },
-                                icon = { Icon(tab.icon, contentDescription = stringResource(tab.label)) },
-                                label = { Text(stringResource(tab.label)) },
-                            )
+                    if (AppTheme.android4) {
+                        HoloRail(
+                            selectedRoute = route,
+                            tabs = visibleTopTabs,
+                            modifier = Modifier.align(Alignment.CenterStart),
+                        ) { selectTab(it) }
+                    } else {
+                        NavigationRail(Modifier.align(Alignment.CenterStart).fillMaxHeight()) {
+                            Spacer(Modifier.height(8.dp))
+                            visibleTopTabs.forEach { tab ->
+                                NavigationRailItem(
+                                    selected = route == tab.route,
+                                    onClick = {
+                                        nav.navigate(tab.route) {
+                                            popUpTo(nav.graph.startDestinationId) { inclusive = false }
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    icon = { Icon(tab.icon, contentDescription = stringResource(tab.label)) },
+                                    label = { Text(stringResource(tab.label)) },
+                                )
+                            }
                         }
                     }
                 }
@@ -822,7 +919,7 @@ fun App() {
             if (showBar || showMini) {
                 PlayerDock(
                     scroll = dockScroll,
-                    tab = selectedTab?.let { GlassTab(it.icon, stringResource(it.label)) },
+                    tab = if (AppTheme.android4) null else selectedTab?.let { GlassTab(it.icon, stringResource(it.label)) },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
@@ -859,7 +956,13 @@ fun App() {
                 ) {
                     // 宽屏由左侧导航栏负责顶层切换，底栏只在手机形态下出现
                     if (showBar && !isWide) {
-                        if (useGlass) {
+                        if (AppTheme.android4) {
+                            HoloBottomBar(
+                                selectedRoute = route,
+                                tabs = visibleTopTabs,
+                                onSelect = { selectTab(it) },
+                            )
+                        } else if (useGlass) {
                             // 液态玻璃底栏：悬浮胶囊，采样 glassBackdrop 里的页面内容
                             LiquidGlassBottomBar(
                                 backdrop = glassBackdrop,

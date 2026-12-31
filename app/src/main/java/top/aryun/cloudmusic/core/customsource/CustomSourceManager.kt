@@ -257,7 +257,6 @@ class CustomSourceManager(context: Context) {
             Source.QQ -> "tx"
             Source.KUGOU -> "kg"
             Source.KUWO -> "kw"
-            Source.MIGU -> "mg"
             else -> return null
         }
         val capability = source.sources[lxSource] ?: return null
@@ -464,7 +463,7 @@ internal fun parseMusicFreeSong(item: JsonObject, source: CustomSource): Song? {
     val durationMs = if (duration in 1L..9_999L) duration * 1000L else duration
     val detected = source.platformSource()
     val resultSource = when (detected) {
-        Source.NETEASE, Source.QQ, Source.KUGOU, Source.KUWO, Source.MIGU -> detected
+        Source.NETEASE, Source.QQ, Source.KUGOU, Source.KUWO -> detected
         else -> Source.NETEASE
     }
     return Song(

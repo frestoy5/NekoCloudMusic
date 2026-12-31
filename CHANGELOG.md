@@ -1,9 +1,10 @@
 # NekoMusicA 更新日志
 
-> 覆盖 CloudMusic 2.8.0 到 NekoMusicA A3.6.3。每个版本的单独文件在 `docs/`；GitHub Releases 的每个 tag 也保留了对应版本的更新日志。
+> 覆盖 CloudMusic 2.8.0 到 NekoMusicA A3.7.0。每个版本的单独文件在 `docs/`；GitHub Releases 的每个 tag 也保留了对应版本的更新日志。
 
 | 版本 | 日期 | 说明 |
 | --- | --- | --- |
+| [A3.7.0](#a370) | 2026-12-31 | 设置→主题新增界面切换（新版 MD3E / 旧版 Android 4 Holo UI）；全面删除咪咕、旧图标与别名、许可文件、B 站视频手势设置 |
 | [A3.6.3](#a363) | 2026-12-31 | 清理已删除功能的残留后端/偏好/资源，彻底移除 Miuix 分支与依赖 |
 | [A3.6.2](#a362) | 2026-12-31 | 修复搜索历史/音源条重叠，历史与清除加小方框，新增自定义音源搜索并自动识别已装音源 |
 | [A3.6.1](#a361) | 2026-12-31 | 修复底栏搜索返回后空白页 |
@@ -33,6 +34,30 @@
 
 ---
 
+
+<a id="a370"></a>
+
+## NekoMusicA A3.7.0 更新日志
+
+**版本号**：A3.7.0（3700000）
+**日期**：2026-12-31
+**包名**：`top.aryun.cloudmusic`（可覆盖升级，保留数据）
+
+- 设置 → 主题新增「界面切换」：新版（MD3E，Material 3 Expressive）与旧版（Android 4 Holo 风格）可即时切换。
+- 旧版界面：Holo 配色、方角控件、ActionBar 与页签、底部/侧边标签栏、Holo 开关/复选框/单选按钮、方角封面。
+- 全面删除咪咕音乐：搜索源、首页推荐、登录、Cookie 导入、播放解析、登录态与 API。
+- 删除樱/黑金/黑胶/磁带旧图标、Manifest alias 与对应资源。
+- 删除 B 站视频手势设置项（默认手势保留）。
+- 按需求删除 `LICENSE` 与 `assets/licenses/` 旧许可文件。
+- 清理未使用的资源与代码。
+
+## 安装包
+
+- 文件：`NekoMusicA-A3.7.0-release.apk`
+- 大小：28,747,854 字节
+- SHA-256：`55a225819fad421f27620c6a5635baa0de7659f068a1ec031f9005642aa6cf4a`
+- 已通过 `testReleaseUnitTest`、`assembleRelease`、`lintVitalRelease` 和 v2 签名校验。
+- 本地副本：`/sdcard/Download/DSH-Go/NekoMusicA-A3.7.0-release.apk`
 
 <a id="a363"></a>
 

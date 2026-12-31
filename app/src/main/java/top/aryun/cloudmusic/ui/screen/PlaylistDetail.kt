@@ -65,7 +65,6 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KuwoApi
-import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
@@ -126,7 +125,6 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                 Source.NETEASE -> NeteaseApi.playlistDetail(id)
                 Source.QQ -> QQApi.playlistDetail(id)
                 Source.KUWO -> KuwoApi.playlistDetail(id)
-                Source.MIGU -> MiguApi.playlistDetail(id)
                 Source.KUGOU -> KugouApi.findPlaylist(id)
                 Source.BILIBILI -> BiliApi.folderInfo(id)
                 Source.YOUTUBE -> YouTubeApi.playlistDetail(id)
@@ -176,7 +174,6 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
                 Source.NETEASE -> NeteaseApi.playlistTracks(id, page = p, pageSize = pageSize)
                 Source.QQ -> QQApi.playlistTracks(id)
                 Source.KUWO -> KuwoApi.playlistTracks(id, page = p, pageSize = pageSize)
-                Source.MIGU -> MiguApi.playlistTracks(id, page = p, pageSize = pageSize)
                 Source.KUGOU -> KugouApi.playlistTracks(id, page = p, pageSize = pageSize)
                 Source.BILIBILI -> BiliApi.folderTracks(id, page = p, pageSize = 20)
                 Source.YOUTUBE -> YouTubeApi.playlistTracks(id, page = p, pageSize = 20)

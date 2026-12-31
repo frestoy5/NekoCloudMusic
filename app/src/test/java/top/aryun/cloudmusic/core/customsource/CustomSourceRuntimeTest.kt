@@ -145,7 +145,7 @@ class CustomSourceRuntimeTest {
         assertEquals(Source.QQ, lxSourceKeyToSource("tx"))
         assertEquals(Source.KUGOU, lxSourceKeyToSource("kg"))
         assertEquals(Source.KUWO, lxSourceKeyToSource("kw"))
-        assertEquals(Source.MIGU, lxSourceKeyToSource("mg"))
+        assertNull(lxSourceKeyToSource("mg"))
         assertNull(lxSourceKeyToSource("local"))
 
         val id = "a".repeat(64)

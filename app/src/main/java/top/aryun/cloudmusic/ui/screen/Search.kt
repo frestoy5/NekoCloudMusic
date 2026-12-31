@@ -3,6 +3,14 @@ package top.aryun.cloudmusic.ui.screen
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
+import top.aryun.cloudmusic.ui.components.HoloActionBar
+import top.aryun.cloudmusic.ui.theme.AppTheme
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.imePadding
@@ -96,7 +104,6 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KuwoApi
-import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
@@ -145,7 +152,6 @@ private suspend fun searchSongsOn(source: Source, term: String): List<Song> = wh
     Source.KUGOU -> KugouApi.searchSongs(term).items
     Source.BILIBILI -> BiliApi.searchSongs(term).items
     Source.YOUTUBE -> YouTubeApi.searchSongs(term).items
-    Source.MIGU -> MiguApi.searchSongs(term).items
     Source.LOCAL -> emptyList()
 }
 
@@ -178,33 +184,52 @@ internal fun MainSearchPage(
     LaunchedEffect(expanded) {
         if (!expanded && hotWord == null) field.setTextAndPlaceCursorAtEnd("")
     }
-    Column(Modifier.fillMaxSize()) {
-        AppBarWithSearch(
-            state = state,
-            inputField = {
-                SearchBarDefaults.InputField(
-                    textFieldState = field,
-                    searchBarState = state,
-                    onSearch = { scope.launch { state.animateToExpanded() } },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text(stringResource(R.string.app_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
-                            Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
-                        }
-                    },
-                )
-            },
-            actions = actions,
-        )
-        tabs()
-        content()
+    if (AppTheme.android4) {
+        Column(Modifier.fillMaxSize()) {
+            HoloActionBar(
+                title = stringResource(title),
+                actions = {
+                    IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
+                        Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
+                    }
+                    actions()
+                },
+            )
+            tabs()
+            content()
+        }
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            AppBarWithSearch(
+                state = state,
+                inputField = {
+                    SearchBarDefaults.InputField(
+                        textFieldState = field,
+                        searchBarState = state,
+                        onSearch = { scope.launch { state.animateToExpanded() } },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = {
+                            Text(stringResource(R.string.app_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
+                                Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
+                            }
+                        },
+                    )
+                },
+                actions = actions,
+            )
+            tabs()
+            content()
+        }
     }
     if (expanded) {
         PageCacheHost("search") {
-            SearchOverlay(nav, state, field, hotWord = hotWord, close = {})
+            SearchOverlay(
+                nav, state, field, hotWord = hotWord,
+                close = { scope.launch { state.animateToCollapsed() } },
+            )
         }
     }
 }
@@ -276,7 +301,7 @@ private fun SearchOverlay(
     var history by remember { mutableStateOf(AppGraph.store.searchHistory()) }
     var error by cache.state<String?>("catalogError", submitted, tab, source, allSources) { null }
     var submitCount by remember { mutableIntStateOf(0) }
-    val tabs = if (!allSources && source == Source.MIGU) catalogTabs.take(2) else catalogTabs
+    val tabs = catalogTabs
 
     LaunchedEffect(enabledCustomSources.isEmpty()) {
         if (enabledCustomSources.isEmpty()) customMode = false
@@ -436,15 +461,11 @@ private fun SearchOverlay(
         }
         error = null
         if (customMode || submitted.isBlank() || tab == 0 || allSources ||
-            (source != Source.NETEASE && source != Source.MIGU)
+            source != Source.NETEASE
         ) return@rememberPageRefresh
         runCatching {
             when (tab) {
-                1 -> playlists = if (source == Source.MIGU) {
-                    MiguApi.searchPlaylists(submitted).items
-                } else {
-                    NeteaseApi.searchPlaylists(submitted).items
-                }
+                1 -> playlists = NeteaseApi.searchPlaylists(submitted).items
                 2 -> artists = NeteaseApi.searchArtists(submitted).items
                 else -> albums = NeteaseApi.searchAlbums(submitted).items
             }
@@ -721,9 +742,8 @@ private fun SearchOverlay(
                 }
             }
         } else {
-            // 歌曲/歌单/歌手/专辑页签：网易云保留完整分类，咪咕目前提供歌曲与歌单
-            val showCatalogTabs = !customMode && !allSources &&
-                (source == Source.NETEASE || source == Source.MIGU)
+            // 歌曲/歌单/歌手/专辑页签：目前只有网易云提供完整分类
+            val showCatalogTabs = !customMode && !allSources && source == Source.NETEASE
             PrimaryTabRow(selectedTabIndex = if (showCatalogTabs) tab else 0) {
                 if (showCatalogTabs) {
                     tabs.forEachIndexed { i, tabItem ->
@@ -880,7 +900,65 @@ private fun SearchOverlay(
         }
     }
     if (movingSearchArtwork()) return
-    if (standalone) {
+    if (AppTheme.android4) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .safeDrawingPadding()
+                .imePadding(),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = close) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.srch_back))
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = {
+                        field.setTextAndPlaceCursorAtEnd(it)
+                        if (it.isEmpty()) submitted = ""
+                    },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submit(query) }),
+                    modifier = Modifier.weight(1f),
+                    decorationBox = { inner ->
+                        Column(Modifier.fillMaxWidth()) {
+                            Box(Modifier.fillMaxWidth().height(42.dp), contentAlignment = Alignment.CenterStart) {
+                                if (query.isEmpty()) {
+                                    Text(
+                                        stringResource(R.string.srch_hint),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                inner()
+                            }
+                            Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.primary))
+                        }
+                    },
+                )
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = {
+                        field.setTextAndPlaceCursorAtEnd("")
+                        submitted = ""
+                    }) {
+                        Icon(Icons.Filled.Close, stringResource(R.string.srch_clear))
+                    }
+                }
+                IconButton(onClick = { submit(query) }, enabled = query.isNotBlank()) {
+                    Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
+                }
+            }
+            Column(Modifier.fillMaxWidth().weight(1f)) { results() }
+        }
+    } else if (standalone) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -1019,7 +1097,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.emptyItem() {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HistoryChip(text: String, onClick: () -> Unit, onRemove: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(if (AppTheme.android4) 0.dp else 50.dp)
     Box(
         Modifier
             .clip(shape)

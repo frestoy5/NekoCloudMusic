@@ -76,7 +76,6 @@ import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
-import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.NeteaseQrLoginClient
 import top.aryun.cloudmusic.core.net.NeteaseQrLoginSession
@@ -151,7 +150,7 @@ private fun Modifier.loginPadding(insets: PaddingValues): Modifier = padding(ins
 private fun loginTabsFor(source: Source): List<LoginTab> = when (source) {
     Source.NETEASE, Source.KUGOU -> listOf(LoginTab.PHONE, LoginTab.QR, LoginTab.WEB, LoginTab.COOKIE)
     Source.BILIBILI -> listOf(LoginTab.PHONE, LoginTab.QR, LoginTab.COOKIE)
-    Source.QQ, Source.KUWO, Source.MIGU -> listOf(LoginTab.WEB, LoginTab.COOKIE)
+    Source.QQ, Source.KUWO -> listOf(LoginTab.WEB, LoginTab.COOKIE)
     Source.YOUTUBE -> listOf(LoginTab.WEB)
     Source.LOCAL -> emptyList()
 }
@@ -168,7 +167,6 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
         Source.KUGOU -> stringResource(R.string.lgn_title_kugou)
         Source.BILIBILI -> stringResource(R.string.lgn_title_bili)
         Source.YOUTUBE -> stringResource(R.string.lgn_title_youtube)
-        Source.MIGU -> stringResource(R.string.lgn_title_migu)
         Source.LOCAL -> stringResource(R.string.lgn_sign_in)
     }
     val selectedTab = tabs.getOrNull(tab) ?: LoginTab.WEB
@@ -230,7 +228,6 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
                     Source.YOUTUBE -> YouTubeLoginContent(nav)
                     Source.QQ -> QQWebLoginContent(nav)
                     Source.KUWO -> KuwoWebLoginContent(nav)
-                    Source.MIGU -> MiguWebLoginContent(nav)
                     Source.LOCAL -> Unit
                 }
             }
@@ -406,65 +403,6 @@ private fun KugouWebLoginContent(nav: NavController) {
             )
         }
         runCatching { KugouApi.refreshProfile() }
-    }
-}
-
-// ================= 网页登录（咪咕音乐） =================
-
-private const val MIGU_LOGIN_URL =
-    "https://passport.migu.cn/login?sourceid=100001&display=web&logintype=1&hideps=1&hideqrc=0&hidetitle=0"
-private const val MIGU_MOBILE_UA =
-    "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 " +
-        "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
-private val MIGU_COOKIE_URLS = listOf(
-    "https://music.migu.cn",
-    "https://m.music.migu.cn",
-    "https://passport.migu.cn",
-)
-
-@Composable
-private fun MiguWebLoginContent(nav: NavController) {
-    WebLoginContent(
-        nav = nav,
-        startUrl = MIGU_LOGIN_URL,
-        cookieUrls = MIGU_COOKIE_URLS,
-        clearKeys = listOf(
-            "pacmtoken",
-            "migu_music_token",
-            "mg_auth_utoken",
-            "mg_auth_pacmtoken",
-            "mg_auth_sid",
-            "mg_auth_uid",
-            "mg_auth_msisdn",
-            "mg_auth_pid",
-            "migu-utoken-sessionid",
-        ),
-        requiredKey = "pacmtoken",
-        required = { cookies ->
-            !cookies["pacmtoken"].isNullOrBlank() ||
-                !cookies["mg_auth_pacmtoken"].isNullOrBlank() ||
-                !cookies["mg_auth_utoken"].isNullOrBlank() ||
-                !cookies["migu_music_token"].isNullOrBlank()
-        },
-        hint = stringResource(R.string.lgn_migu_web_hint),
-        desktopUa = false,
-        mobileUa = MIGU_MOBILE_UA,
-        clearDomains = listOf(
-            null,
-            ".migu.cn",
-            "migu.cn",
-            ".music.migu.cn",
-            "music.migu.cn",
-            ".passport.migu.cn",
-            "passport.migu.cn",
-        ),
-    ) { cookies ->
-        AppGraph.store.saveCookies(Source.MIGU, cookies)
-        val name = cookies["mg_auth_msisdn"].orEmpty().ifBlank {
-            cookies["mg_auth_uid"].orEmpty()
-        }
-        if (name.isNotBlank()) AppGraph.store.saveDisplayName(Source.MIGU, name)
-        MiguApi.refreshProfile()
     }
 }
 

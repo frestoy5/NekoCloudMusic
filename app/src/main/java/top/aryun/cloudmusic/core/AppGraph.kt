@@ -2,7 +2,6 @@ package top.aryun.cloudmusic.core
 
 import android.content.Context
 import okhttp3.OkHttpClient
-import top.aryun.cloudmusic.core.video.VideoControlStore
 import top.aryun.cloudmusic.core.data.SessionStore
 import top.aryun.cloudmusic.core.customsource.CustomSourceManager
 import top.aryun.cloudmusic.core.model.Source
@@ -38,10 +37,6 @@ object AppGraph {
     lateinit var bilibili: BiliClient
         private set
 
-    /** 番剧追番与番剧设置。 */
-    lateinit var videoControls: VideoControlStore
-        private set
-
     /** 用户导入的 LX / MusicFree 自定义音源。 */
     lateinit var customSources: CustomSourceManager
         private set
@@ -71,7 +66,6 @@ object AppGraph {
         val app = context.applicationContext
         applicationContext = app
         store = SessionStore(app)
-        videoControls = VideoControlStore(app)
         customSources = CustomSourceManager(app)
         netease = NeteaseClient().apply { setPersistedCookies(store.neteaseCookieMap()) }
         kugou = KugouClient(app).apply { seed(store.cookieMap(Source.KUGOU)) }

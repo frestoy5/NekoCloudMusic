@@ -30,3 +30,11 @@ val DaySurfaceHigh = Color(0xFFF0F2F8)
 val DayOutline = Color(0xFFE2E5EE)
 val DayOnBackground = Color(0xFF14161C)
 val DayOnSurfaceVariant = Color(0xFF5E6472)
+
+// Android 4（Holo）强调色与 ActionBar 底色
+val HoloBlue = Color(0xFF33B5E5)
+val HoloPurple = Color(0xFFAA66CC)
+val HoloGreen = Color(0xFF99CC00)
+val HoloRed = Color(0xFFFF4444)
+val HoloActionBarDark = Color(0xFF212121)
+val HoloActionBarLight = Color(0xFFE5E5E5)

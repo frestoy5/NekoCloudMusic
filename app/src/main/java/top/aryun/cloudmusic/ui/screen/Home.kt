@@ -27,6 +27,7 @@ import androidx.compose.material3.CardDefaults
 import top.aryun.cloudmusic.ui.widgets.FilledIconButton
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
 import top.aryun.cloudmusic.ui.widgets.FilledTonalIconButton
+import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.LocalTextStyle
@@ -57,7 +58,6 @@ import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.model.Playlist
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.net.KuwoApi
-import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NetworkStatus
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
@@ -144,7 +144,6 @@ fun HomeScreen(nav: NavController) {
     var playlists by cache.state("playlists") { emptyList<Playlist>() }
     var qqPlaylists by cache.state("qqPlaylists") { emptyList<Playlist>() }
     var kuwoPlaylists by cache.state("kuwoPlaylists") { emptyList<Playlist>() }
-    var miguPlaylists by cache.state("miguPlaylists") { emptyList<Playlist>() }
     var dailySongs by cache.state("dailySongs") { emptyList<Song>() }
     // 首次进入、下拉和「换一批」共用一轮请求，单个来源失败时保留已有结果。
     val refresh = rememberPageRefresh {
@@ -166,9 +165,6 @@ fun HomeScreen(nav: NavController) {
             val kw = async {
                 runCatching { KuwoApi.recommendedPlaylists(limit = 24) }.getOrDefault(emptyList())
             }
-            val mg = async {
-                runCatching { MiguApi.recommendedPlaylists(limit = 24) }.getOrDefault(emptyList())
-            }
             val d = async {
                 if (AppGraph.store.isNeteaseLoggedIn) {
                     runCatching { NeteaseApi.dailyRecommendedSongs() }.getOrDefault(emptyList())
@@ -182,7 +178,6 @@ fun HomeScreen(nav: NavController) {
             p.await().takeIf { it.isNotEmpty() }?.let { playlists = it }
             q.await().takeIf { it.isNotEmpty() }?.let { qqPlaylists = it }
             kw.await().takeIf { it.isNotEmpty() }?.let { kuwoPlaylists = it }
-            mg.await().takeIf { it.isNotEmpty() }?.let { miguPlaylists = it }
             d.await().takeIf { it.isNotEmpty() }?.let { dailySongs = it }
         }
     }
@@ -272,10 +267,9 @@ fun HomeScreen(nav: NavController) {
         playlistSection(R.string.home_rec_playlists, playlists, showEmpty = true)
         playlistSection(R.string.home_qq_playlists, qqPlaylists)
         playlistSection(R.string.home_kuwo_playlists, kuwoPlaylists)
-        playlistSection(R.string.home_migu_playlists, miguPlaylists)
 
         if (hotSongs.isEmpty() && fresh.isEmpty() && playlists.isEmpty() &&
-            qqPlaylists.isEmpty() && kuwoPlaylists.isEmpty() && miguPlaylists.isEmpty()
+            qqPlaylists.isEmpty() && kuwoPlaylists.isEmpty()
         ) {
             item {
                 Text(
@@ -323,7 +317,7 @@ private fun DailyHomeCard(
 ) {
     Card(
         onClick = onOpen,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(if (AppTheme.android4) 0.dp else 28.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
         ),
@@ -340,7 +334,7 @@ private fun DailyHomeCard(
             Column(
                 Modifier
                     .size(64.dp)
-                    .clip(MaterialShapes.Cookie12Sided.toShape())
+                    .clip(if (AppTheme.android4) RoundedCornerShape(0.dp) else MaterialShapes.Cookie12Sided.toShape())
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,

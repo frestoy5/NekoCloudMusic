@@ -3,10 +3,6 @@
     <string name="set_sec_cleanup_title">クリーンアップ</string>
     <string name="set_sec_cleanup_desc">ボトムバーの整理と項目非表示</string>
     <string name="bangumi_retry">再試行</string>
-    <string name="bangumi_settings_gesture_seek">ジェスチャーシーク</string>
-    <string name="bangumi_settings_gesture_seek_desc">左右スワイプで移動</string>
-    <string name="bangumi_settings_long_press_speed">長押し倍速</string>
-    <string name="bangumi_settings_long_press_speed_desc">長押しで一時的に加速</string>
 
 
 

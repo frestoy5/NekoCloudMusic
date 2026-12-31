@@ -1,5 +1,4 @@
 // Adapted from Mei (https://github.com/ljyh223/Mei), Apache-2.0.
-// See app/src/main/assets/licenses/CUSTOM_SOURCE_NOTICE.txt.
 package top.aryun.cloudmusic.core.customsource
 
 import kotlinx.coroutines.suspendCancellableCoroutine

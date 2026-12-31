@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -37,7 +36,6 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 import top.aryun.cloudmusic.R
-import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.ui.components.InlineLoader
 import top.aryun.cloudmusic.ui.components.formatDuration
 import top.aryun.cloudmusic.util.PictureInPictureState
@@ -72,12 +70,10 @@ internal fun VideoPlayer(
     onVisibilityChange: (Boolean) -> Unit,
     overlay: @Composable () -> Unit = {},
 ) = key(player) {
-    val store = AppGraph.videoControls
-    val revision by store.settingsRevision.collectAsStateWithLifecycle()
-    val holdRate = remember(revision) { store.holdSpeed.takeIf { store.longPressSpeed } }
-    val swipe = remember(revision) { store.gestureSeek } && !embedded
-    val previews = remember(revision) { store.seekPreview }
-    val autoPip = remember(revision) { store.autoPip }
+    val holdRate: Float? = 2f
+    val swipe = !embedded
+    val previews = true
+    val autoPip = false
     val inPip = PictureInPictureState.isInPip
     var bounds by remember { mutableStateOf<Rect?>(null) }
     var videoSize by remember { mutableStateOf(player.displaySize()) }

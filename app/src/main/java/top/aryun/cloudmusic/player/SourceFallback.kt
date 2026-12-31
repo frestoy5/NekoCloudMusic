@@ -6,7 +6,6 @@ import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KuwoApi
-import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
@@ -85,7 +84,6 @@ internal object SourceFallback {
             Source.BILIBILI,
             Source.QQ,
             Source.KUWO,
-            Source.MIGU,
         )
         val start = all.indexOf(source).coerceAtLeast(0)
         return (1 until all.size).map { all[(start + it) % all.size] }
@@ -151,7 +149,6 @@ internal object SourceFallback {
         Source.YOUTUBE -> YouTubeApi.searchSongs(query).items
         Source.QQ -> QQApi.searchSongs(query).items
         Source.KUWO -> KuwoApi.searchSongs(query).items
-        Source.MIGU -> MiguApi.searchSongs(query).items
         // 本机音乐只能播本地文件，没有可检索的远端曲库
         Source.LOCAL -> emptyList()
     }

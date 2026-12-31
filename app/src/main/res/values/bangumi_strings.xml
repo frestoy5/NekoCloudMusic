@@ -3,10 +3,6 @@
     <string name="set_sec_cleanup_title">净化</string>
     <string name="set_sec_cleanup_desc">底栏净化与隐藏入口</string>
     <string name="bangumi_retry">重试</string>
-    <string name="bangumi_settings_gesture_seek">手势快进</string>
-    <string name="bangumi_settings_gesture_seek_desc">左右滑动调整进度</string>
-    <string name="bangumi_settings_long_press_speed">长按倍速</string>
-    <string name="bangumi_settings_long_press_speed_desc">长按播放器临时加速</string>
 
 
 

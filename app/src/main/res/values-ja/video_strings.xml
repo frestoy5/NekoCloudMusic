@@ -1,12 +1,4 @@
 <resources>
-    <string name="video_settings">動画再生</string>
-    <string name="video_hold_speed">長押し中の再生速度</string>
-    <string name="video_preview">シークプレビュー</string>
-    <string name="video_preview_desc">シーク中に付近の映像を表示します。通信量が増える場合があります。</string>
-    <string name="video_auto_pip">自動ピクチャーインピクチャー</string>
-    <string name="video_auto_pip_desc">再生中にホームに戻ると小窓で再生します</string>
-    <string name="video_upscale">動画の超解像</string>
-    <string name="video_upscale_desc">低解像度の動画を GPU で最大 2 倍に拡大し、輪郭を補正します。次の読み込みから適用され、消費電力が増えます。</string>
     <string name="video_pip_failed">PiP を開始できません。システムの権限を確認してください。</string>
     <string name="video_upscale_failed">超解像を利用できないため元の解像度で再生します。</string>
     <string name="video_back">10 秒戻る</string>

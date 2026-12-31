@@ -188,8 +188,6 @@
     <string name="lib_qq_empty_in">No QQ Music playlists yet</string>
     <string name="lib_youtube_empty">Sign in to YouTube to view your playlists</string>
     <string name="lib_youtube_empty_in">No YouTube Music playlists yet</string>
-    <string name="lgn_title_migu">Migu Music sign in</string>
-    <string name="lgn_migu_web_hint">Finish Migu Music sign-in below; login cookies are saved automatically</string>
     <string name="set_sec_membership_title">Membership</string>
     <string name="set_sec_membership_desc">Kugou Concept VIP entry</string>
     <string name="lgn_tab_qr">QR sign in</string>

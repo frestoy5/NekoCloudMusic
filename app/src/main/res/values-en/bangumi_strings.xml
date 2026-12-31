@@ -3,10 +3,6 @@
     <string name="set_sec_cleanup_title">Cleanup</string>
     <string name="set_sec_cleanup_desc">Bottom bar cleanup and hidden tabs</string>
     <string name="bangumi_retry">Retry</string>
-    <string name="bangumi_settings_gesture_seek">Gesture seek</string>
-    <string name="bangumi_settings_gesture_seek_desc">Swipe horizontally to seek</string>
-    <string name="bangumi_settings_long_press_speed">Long press speed</string>
-    <string name="bangumi_settings_long_press_speed_desc">Hold the player to speed up</string>
 
 
 

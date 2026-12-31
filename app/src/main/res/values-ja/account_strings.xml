@@ -188,8 +188,6 @@
     <string name="lib_qq_empty_in">QQ ミュージックのプレイリストはまだありません</string>
     <string name="lib_youtube_empty">YouTube にログインしてプレイリストを見る</string>
     <string name="lib_youtube_empty_in">YouTube Music のプレイリストはまだありません</string>
-    <string name="lgn_title_migu">咪咕ミュージック ログイン</string>
-    <string name="lgn_migu_web_hint">下のページで咪咕ミュージックにログインしてください。ログイン Cookie を検出したら自動保存します</string>
     <string name="set_sec_membership_title">メンバーシップを受け取る</string>
     <string name="set_sec_membership_desc">酷狗コンセプト版のメンバーシップ入口</string>
     <string name="lgn_tab_qr">QR ログイン</string>

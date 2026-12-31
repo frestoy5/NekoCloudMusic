@@ -2,6 +2,30 @@
 
 package top.aryun.cloudmusic.ui.widgets
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon as M3Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import top.aryun.cloudmusic.ui.theme.AppTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -142,16 +166,106 @@ internal fun Switch(
     colors: SwitchColors = SwitchDefaults.colors(),
     thumbContent: (@Composable () -> Unit)? = null,
 ) {
+    if (AppTheme.android4) {
+        val scheme = MaterialTheme.colorScheme
+        val dark = AppTheme.isDark()
+        val trackColor = if (checked) scheme.primary else if (dark) Color(0xFF3A3A3A) else Color(0xFFBDBDBD)
+        val thumbColor = if (checked) Color.White else if (dark) Color(0xFF9E9E9E) else Color(0xFFF5F5F5)
+        val offset by animateDpAsState(if (checked) 34.dp else 0.dp, label = "holoSwitchThumb")
+        val toggleModifier = if (onCheckedChange != null) {
+            Modifier.toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+        } else {
+            Modifier
+        }
+        Box(
+            modifier.width(60.dp).height(26.dp).then(toggleModifier).background(trackColor),
+        ) {
+            if (checked) {
+                Text(
+                    "ON",
+                    Modifier.align(Alignment.CenterStart).padding(start = 6.dp),
+                    color = scheme.onPrimary,
+                    fontSize = 10.sp,
+                )
+            } else {
+                Text(
+                    "OFF",
+                    Modifier.align(Alignment.CenterEnd).padding(end = 6.dp),
+                    color = scheme.onSurfaceVariant,
+                    fontSize = 10.sp,
+                )
+            }
+            Box(Modifier.offset(x = offset).size(26.dp).background(thumbColor))
+        }
+        return
+    }
     androidx.compose.material3.Switch(checked, onCheckedChange, modifier, thumbContent, enabled, colors)
 }
 
 @Composable
 internal fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
+    if (AppTheme.android4) {
+        val scheme = MaterialTheme.colorScheme
+        val toggleModifier = if (onCheckedChange != null) {
+            Modifier.toggleable(
+                value = checked,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange,
+            )
+        } else {
+            Modifier
+        }
+        Box(
+            modifier.size(20.dp).then(toggleModifier)
+                .border(1.dp, if (checked) scheme.primary else scheme.onSurfaceVariant)
+                .background(if (checked) scheme.primary else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) {
+                M3Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = scheme.onPrimary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+        return
+    }
     androidx.compose.material3.Checkbox(checked, onCheckedChange, modifier)
 }
 
 @Composable
 internal fun RadioButton(selected: Boolean, onClick: (() -> Unit)?, enabled: Boolean = true) {
+    if (AppTheme.android4) {
+        val scheme = MaterialTheme.colorScheme
+        val toggleModifier = if (onClick != null) {
+            Modifier.toggleable(
+                value = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onValueChange = { if (it) onClick() },
+            )
+        } else {
+            Modifier
+        }
+        Box(
+            Modifier.size(22.dp).then(toggleModifier)
+                .border(1.dp, if (selected) scheme.primary else scheme.onSurfaceVariant, CircleShape)
+                .padding(5.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(scheme.primary))
+            }
+        }
+        return
+    }
     androidx.compose.material3.RadioButton(selected, onClick, enabled = enabled)
 }
 

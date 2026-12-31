@@ -10,5 +10,4 @@
     <string name="src_youtube">YouTube</string>
     <string name="src_local">On-device music</string>
     <string name="src_local_gone">This file is no longer on your device — scan again</string>
-    <string name="src_migu">Migu Music</string>
 </resources>

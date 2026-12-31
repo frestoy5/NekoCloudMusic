@@ -17,7 +17,6 @@ enum class Source(val id: String, val label: String) {
     BILIBILI("bilibili", "哔哩哔哩"),
     // 声明顺序用于搜索页的音源顺序；跨源兜底顺序另见 SourceFallback.order()
     YOUTUBE("youtube", "YouTube"),
-    MIGU("migu", "咪咕音乐"),
     // 本机扫描出来的音乐（MediaStore），只本地播放、不参与跨源兜底与搜索
     LOCAL("local", "本机音乐");
 

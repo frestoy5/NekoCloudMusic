@@ -31,7 +31,6 @@ import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
-import top.aryun.cloudmusic.core.net.MiguApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.ui.components.SegmentedGroup
 import top.aryun.cloudmusic.ui.components.SettingBlockItem
@@ -99,21 +98,6 @@ private fun cookieSpec(source: Source): CookieSpec = when (source) {
             AppGraph.store.saveCookies(Source.KUWO, cookies)
             val userid = cookies["userid"].orEmpty()
             if (userid.isNotBlank()) AppGraph.store.saveDisplayName(Source.KUWO, "酷我 $userid")
-        },
-    )
-    Source.MIGU -> CookieSpec(
-        requiredNames = "pacmtoken / mg_auth_pacmtoken / mg_auth_utoken / migu_music_token",
-        valid = { cookies ->
-            !cookies["pacmtoken"].isNullOrBlank() ||
-                !cookies["mg_auth_pacmtoken"].isNullOrBlank() ||
-                !cookies["mg_auth_utoken"].isNullOrBlank() ||
-                !cookies["migu_music_token"].isNullOrBlank()
-        },
-        save = { cookies ->
-            AppGraph.store.saveCookies(Source.MIGU, cookies)
-            val name = cookies["mg_auth_msisdn"].orEmpty().ifBlank { cookies["mg_auth_uid"].orEmpty() }
-            if (name.isNotBlank()) AppGraph.store.saveDisplayName(Source.MIGU, name)
-            runCatching { MiguApi.refreshProfile() }
         },
     )
     else -> CookieSpec("", { false }, {})

@@ -139,58 +139,6 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".launcher.Sakura"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_sakura"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_sakura"
-            android:targetActivity=".AppHostActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name=".launcher.Gold"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_gold"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_gold"
-            android:targetActivity=".AppHostActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name=".launcher.Vinyl"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_vinyl"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_vinyl"
-            android:targetActivity=".AppHostActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name=".launcher.Cassette"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_cassette"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_cassette"
-            android:targetActivity=".AppHostActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
             android:name=".launcher.Ink"
             android:enabled="false"
             android:exported="true"

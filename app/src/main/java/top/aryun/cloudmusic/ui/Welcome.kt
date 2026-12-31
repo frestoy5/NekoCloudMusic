@@ -484,7 +484,7 @@ private fun WelcomeIconStep() {
 
     val bitmaps by produceState<Map<AppIconPreset, ImageBitmap>>(initialValue = emptyMap()) {
         value = withContext(Dispatchers.IO) {
-            AppIconPreset.entries.filterNot { it.hiddenFromPicker }.mapNotNull { preset ->
+            AppIconPreset.entries.mapNotNull { preset ->
                 val res = if (preset.launcherIconRes != 0) preset.launcherIconRes else R.mipmap.ic_launcher
                 runCatching {
                     context.getDrawable(res)?.let { preset to drawableToBitmap(it, APP_ICON_SIZE).asImageBitmap() }
@@ -559,7 +559,7 @@ private fun WelcomeIconStep() {
                     },
                 )
             }
-            items(AppIconPreset.entries.filterNot { it.hiddenFromPicker }, key = { it.id }) { preset ->
+            items(AppIconPreset.entries, key = { it.id }) { preset ->
                 IconOptionCard(
                     selected = !customSelected && preset == appIcon,
                     label = stringResource(preset.labelRes),

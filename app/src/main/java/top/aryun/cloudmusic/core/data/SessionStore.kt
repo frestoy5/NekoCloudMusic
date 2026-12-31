@@ -50,18 +50,6 @@ class SessionStore(context: Context) {
         val json = JSONObject()
         cookies.forEach { (k, v) -> if (k.isNotBlank()) json.put(k, v) }
         prefs.edit { putString("${source.id}_cookies", json.toString()) }
-        if (source == Source.MIGU) miguLoginRevision.value++
-    }
-
-    /** 只补写咪咕 uid，不触发菜单/曲库刷新，避免在拉歌单时造成回环。 */
-    fun saveResolvedMiguUid(uid: String) {
-        if (uid.isBlank()) return
-        val map = cookieMap(Source.MIGU).toMutableMap()
-        if (map["mg_auth_uid"] == uid) return
-        map["mg_auth_uid"] = uid
-        val json = JSONObject()
-        map.forEach { (k, v) -> if (k.isNotBlank()) json.put(k, v) }
-        prefs.edit { putString("${Source.MIGU.id}_cookies", json.toString()) }
     }
 
     fun displayName(source: Source): String =
@@ -94,7 +82,6 @@ class SessionStore(context: Context) {
                 remove("${source.id}_avatar")
             }
         }
-        if (source == Source.MIGU) miguLoginRevision.value++
     }
 
     fun isLoggedIn(source: Source): Boolean = when (source) {
@@ -117,13 +104,6 @@ class SessionStore(context: Context) {
         Source.BILIBILI -> !cookieMap(source)["SESSDATA"].isNullOrBlank()
         // YouTube 登录态在 YouTubeAuthRepository 的加密存储里，不落 SessionStore cookie。
         Source.YOUTUBE -> YouTubeApi.isLoggedIn()
-        Source.MIGU -> {
-            val c = cookieMap(source)
-            !c["pacmtoken"].isNullOrBlank() ||
-                !c["mg_auth_pacmtoken"].isNullOrBlank() ||
-                !c["mg_auth_utoken"].isNullOrBlank() ||
-                !c["migu_music_token"].isNullOrBlank()
-        }
         // 本机音乐不需要任何登录态
         Source.LOCAL -> true
     }
@@ -623,6 +603,11 @@ class SessionStore(context: Context) {
         get() = prefs.getString(KEY_SCREEN_ORIENTATION, "auto") ?: "auto"
         set(value) = prefs.edit { putString(KEY_SCREEN_ORIENTATION, value) }
 
+    /** 界面风格：md3e（Material 3 Expressive，默认）或 android4（Android 4 / Holo 风格）。 */
+    var uiStyle: String
+        get() = prefs.getString(KEY_UI_STYLE, "md3e") ?: "md3e"
+        set(value) = prefs.edit { putString(KEY_UI_STYLE, value) }
+
     /**
      * 界面大小：整套界面尺寸的倍数（1f 为默认）。
      * 在 Compose 根上缩放 Density 实现，dp 全部按倍数走，系统字体设置不受影响。
@@ -642,9 +627,6 @@ class SessionStore(context: Context) {
     // ---------- 底栏净化（隐藏不常用入口） ----------
     /** 底栏入口开关改变时自增，让 App 根部的底部导航立刻重排。 */
     val navSettingsRevision = MutableStateFlow(0)
-
-    /** 咪咕登录 / 退出时自增，曲库的咪咕标签据此重新拉取用户歌单。 */
-    val miguLoginRevision = MutableStateFlow(0)
 
     /** 净化里的网络代理提示开关变更时自增。 */
     val proxyPromptRevision = MutableStateFlow(0)
@@ -1025,7 +1007,6 @@ class SessionStore(context: Context) {
             Source.KUGOU -> KEY_EFFECT_KUGOU
             Source.BILIBILI -> KEY_EFFECT_BILIBILI
             Source.YOUTUBE -> KEY_EFFECT_YOUTUBE
-            Source.MIGU -> KEY_EFFECT_MIGU
             Source.LOCAL -> KEY_EFFECT_LOCAL
         },
         audioEffect,
@@ -1132,8 +1113,7 @@ class SessionStore(context: Context) {
                     Source.KUGOU -> KEY_EFFECT_KUGOU
                     Source.BILIBILI -> KEY_EFFECT_BILIBILI
                     Source.YOUTUBE -> KEY_EFFECT_YOUTUBE
-                    Source.MIGU -> KEY_EFFECT_MIGU
-                    Source.LOCAL -> KEY_EFFECT_LOCAL
+                            Source.LOCAL -> KEY_EFFECT_LOCAL
                 },
                 enabled,
             )
@@ -1227,6 +1207,7 @@ class SessionStore(context: Context) {
         private const val DOWNLOAD_LIMIT = 500
 
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_UI_STYLE = "ui_style"
         private const val KEY_SCREEN_ORIENTATION = "screen_orientation"
 
         // ---------- Hook（Xposed 拓展） ----------
@@ -1387,7 +1368,6 @@ class SessionStore(context: Context) {
         private const val KEY_EFFECT_KUGOU = "effect_kugou"
         private const val KEY_EFFECT_BILIBILI = "effect_bilibili"
         private const val KEY_EFFECT_YOUTUBE = "effect_youtube"
-        private const val KEY_EFFECT_MIGU = "effect_migu"
         private const val KEY_EFFECT_LOCAL = "effect_local"
 
         private const val KEY_LAST_QUEUE = "last_queue"

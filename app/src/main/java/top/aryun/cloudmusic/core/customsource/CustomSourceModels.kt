@@ -54,7 +54,6 @@ internal fun lxSourceKeyToSource(key: String): Source? = when (key.lowercase(Loc
     "tx" -> Source.QQ
     "kg" -> Source.KUGOU
     "kw" -> Source.KUWO
-    "mg" -> Source.MIGU
     else -> null
 }
 
@@ -70,7 +69,6 @@ fun CustomSource.platformSource(): Source? {
         text == "tx" || text.contains("qq") -> Source.QQ
         text == "kg" || text.contains("kugou") || text.contains("酷狗") -> Source.KUGOU
         text == "kw" || text.contains("kuwo") || text.contains("酷我") -> Source.KUWO
-        text == "mg" || text.contains("migu") || text.contains("咪咕") -> Source.MIGU
         text.contains("bilibili") || text.contains("b站") -> Source.BILIBILI
         text.contains("youtube") -> Source.YOUTUBE
         else -> null

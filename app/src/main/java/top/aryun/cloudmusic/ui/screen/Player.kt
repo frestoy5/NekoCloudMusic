@@ -1821,7 +1821,6 @@ private fun CastOutputDialog(
 private fun qualityOptionsFor(source: Source): List<QualityOption> = when (source) {
     Source.QQ -> qqQualities
     Source.KUWO -> kuwoQualities
-    Source.MIGU -> emptyList()
     Source.KUGOU -> kugouQualities
     Source.BILIBILI -> biliQualities
     Source.NETEASE -> neteaseQualities
@@ -1833,7 +1832,6 @@ private fun qualityOptionsFor(source: Source): List<QualityOption> = when (sourc
 private fun currentQualityId(source: Source): String = when (source) {
     Source.QQ -> AppGraph.store.qqQuality
     Source.KUWO -> AppGraph.store.kuwoQuality
-    Source.MIGU -> ""
     Source.KUGOU -> AppGraph.store.kugouQuality
     Source.BILIBILI -> AppGraph.store.biliQuality
     Source.NETEASE -> AppGraph.store.playQuality
@@ -1861,7 +1859,6 @@ private fun applyQuality(source: Source, option: QualityOption) {
     when (source) {
         Source.QQ -> store.qqQuality = option.id
         Source.KUWO -> store.kuwoQuality = option.id
-        Source.MIGU -> Unit
         Source.KUGOU -> store.kugouQuality = option.id
         Source.BILIBILI -> store.biliQuality = option.id
         Source.NETEASE -> store.playQuality = option.id
