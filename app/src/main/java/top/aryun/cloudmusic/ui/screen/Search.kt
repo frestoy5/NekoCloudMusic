@@ -229,7 +229,18 @@ fun SearchScreen(nav: NavController) {
     val state = rememberContainedSearchBarState()
     val field = rememberTextFieldState()
     LaunchedEffect(Unit) { state.animateToExpanded() }
-    SearchOverlay(nav, state, field, hotWord = null, close = {}, standalone = true)
+    SearchOverlay(
+        nav = nav,
+        state = state,
+        field = field,
+        hotWord = null,
+        close = {
+            if (!nav.popBackStack()) {
+                nav.navigate(Routes.HOME) { popUpTo(0) }
+            }
+        },
+        standalone = true,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
@@ -413,7 +424,9 @@ private fun SearchOverlay(
             },
             leadingIcon = {
                 if (standalone) {
-                    Icon(Icons.Filled.Search, contentDescription = null)
+                    IconButton(onClick = close) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.srch_back))
+                    }
                 } else {
                     IconButton(onClick = { scope.launch { state.animateToCollapsed() } }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.srch_back))
@@ -702,7 +715,22 @@ private fun SearchOverlay(
         }
     }
     if (movingSearchArtwork()) return
-    if (AppTheme.miuix) {
+    if (standalone) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .safeDrawingPadding()
+                .imePadding(),
+        ) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                inputField()
+            }
+            Box(Modifier.fillMaxWidth().weight(1f).padding(bottom = 150.dp)) {
+                results()
+            }
+        }
+    } else if (AppTheme.miuix) {
         Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val view = LocalView.current
             val light = !AppTheme.isDark()
@@ -750,8 +778,7 @@ private fun SearchOverlay(
             Column(
                 Modifier
                     .fillMaxSize()
-                    .imePadding()
-                    .padding(bottom = if (standalone) 150.dp else 0.dp),
+                    .imePadding(),
             ) { results() }
         }
     }

@@ -252,17 +252,18 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Renamed the app to NekoMusicA and moved to version A3.6.0; future release tags and APK names use the A prefix
-2. Reordered the bottom bar to Home / Search / Library / Settings, renamed History to Library, removed the Home drawer, and changed the Home top-right action to Refresh
-3. Removed anime, the anime schedule, the feed, live rooms, followed-anime, anime downloads, and their settings
-4. Removed Migu Music from Library and Migu sign-in from Settings → Accounts
-5. Added a settings search for quality, theme, icons, custom sources, and other settings
-6. Removed the data sources, platform list, and open-source license card from About; kept the full license files and added a browser entry below the agreement
-7. The player card now hides on the Welcome and Software Terms pages; the agreement now reads “Welcome to NekoMusicA” followed by numbered clauses
-8. Removed the Miuix style and the Sakura, Gold, Vinyl, and Cassette icons from Settings → Theme
-9. Increased the number of songs and playlists on Home for continued scrolling
-10. Fixed custom source compatibility: failing background update checks no longer break initialization, and LX fields such as songId, strMediaMid, albumMid, types, and _types are now supplied
-11. Added/improved animations for Library tabs, settings subpages, About cards, and page transitions</string>
+    <string name="set_changelog_body">1. Fixed the Search tab becoming blank after returning from the full-screen search
+2. Renamed the app to NekoMusicA and moved to version A3.6.0; future release tags and APK names use the A prefix
+3. Reordered the bottom bar to Home / Search / Library / Settings, renamed History to Library, removed the Home drawer, and changed the Home top-right action to Refresh
+4. Removed anime, the anime schedule, the feed, live rooms, followed-anime, anime downloads, and their settings
+5. Removed Migu Music from Library and Migu sign-in from Settings → Accounts
+6. Added a settings search for quality, theme, icons, custom sources, and other settings
+7. Removed the data sources, platform list, and open-source license card from About; kept the full license files and added a browser entry below the agreement
+8. The player card now hides on the Welcome and Software Terms pages; the agreement now reads “Welcome to NekoMusicA” followed by numbered clauses
+9. Removed the Miuix style and the Sakura, Gold, Vinyl, and Cassette icons from Settings → Theme
+10. Increased the number of songs and playlists on Home for continued scrolling
+11. Fixed custom source compatibility: failing background update checks no longer break initialization, and LX fields such as songId, strMediaMid, albumMid, types, and _types are now supplied
+12. Added/improved animations for Library tabs, settings subpages, About cards, and page transitions</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
