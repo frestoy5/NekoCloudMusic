@@ -43,6 +43,8 @@ data class Song(
     val publishedText: String = "",
     /** 源平台自己的附加 ID（如 QQ 的数值 songid），用于兼容音源脚本。 */
     val sourceSongId: String = "",
+    /** MusicFree 搜索结果对应的自定义音源 ID；播放时优先用该音源解析。 */
+    val customSourceId: String = "",
 ) {
     /** 跨源唯一的稳定键，用于队列去重、已取链集合与列表 key。 */
     val key: String get() = source.id + ":" + id

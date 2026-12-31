@@ -5,8 +5,10 @@ import okhttp3.mockwebserver.MockWebServer
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import top.aryun.cloudmusic.core.model.Source
 import java.io.File
 
 class CustomSourceRuntimeTest {
@@ -135,6 +137,63 @@ class CustomSourceRuntimeTest {
             musicUrl("wy", buildJsonObject { put("songmid", "1") }, "128k")
         }
         assertEquals("https://example.com/wy.mp3", url)
+    }
+
+    @Test
+    fun detectsInstalledCustomSourcePlatforms() {
+        assertEquals(Source.NETEASE, lxSourceKeyToSource("wy"))
+        assertEquals(Source.QQ, lxSourceKeyToSource("tx"))
+        assertEquals(Source.KUGOU, lxSourceKeyToSource("kg"))
+        assertEquals(Source.KUWO, lxSourceKeyToSource("kw"))
+        assertEquals(Source.MIGU, lxSourceKeyToSource("mg"))
+        assertNull(lxSourceKeyToSource("local"))
+
+        val id = "a".repeat(64)
+        val mf = CustomSource(
+            id = id,
+            name = "test-platform",
+            type = "mf",
+            platform = "wy",
+            canSearch = true,
+            canResolve = true,
+        )
+        assertEquals(Source.NETEASE, mf.platformSource())
+        // Older imports did not persist `platform`, but imported the platform as `name`.
+        val legacy = CustomSource(id = id, name = "酷狗音乐", type = "mf")
+        assertEquals(Source.KUGOU, legacy.platformSource())
+        assertNull(CustomSource(id = id, name = "unknown", type = "lx").platformSource())
+    }
+
+    @Test
+    fun mapsMusicFreeSearchItemsToSongs() {
+        val source = CustomSource(
+            id = "1".repeat(64),
+            name = "test-platform",
+            type = "mf",
+            platform = "wy",
+            canSearch = true,
+            canResolve = true,
+        )
+        val item = buildJsonObject {
+            put("id", 42)
+            put("title", "Hello")
+            put("artist", buildJsonArray {
+                add("A")
+                add("B")
+            })
+            put("album", "Album")
+            put("artwork", "https://example.com/cover.jpg")
+            put("duration", 201)
+        }
+        val song = parseMusicFreeSong(item, source)!!
+        assertEquals("Hello", song.name)
+        assertEquals("A/B", song.artist)
+        assertEquals("Album", song.albumName)
+        assertEquals(201_000L, song.durationMs)
+        assertEquals(Source.NETEASE, song.source)
+        assertEquals("42", song.sourceSongId)
+        assertEquals(source.id, song.customSourceId)
+        assertEquals("mf:${source.id.take(12)}:42", song.id)
     }
 
     @Test

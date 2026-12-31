@@ -60,6 +60,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material3.ExperimentalMaterial3Api
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
 import top.aryun.cloudmusic.ui.widgets.FilledTonalIconButton
@@ -69,7 +70,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
-import top.aryun.cloudmusic.ui.widgets.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -96,6 +98,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.customsource.lxSourceKeyToSource
+import top.aryun.cloudmusic.core.customsource.platformSource
 import top.aryun.cloudmusic.core.model.Album
 import top.aryun.cloudmusic.core.model.Artist
 import top.aryun.cloudmusic.core.model.Playlist
@@ -145,6 +149,17 @@ private const val GROUP_PREVIEW = 6
  * 好让更具体的原生错误信息先浮出来，而不是被一句笼统的超时盖掉。
  */
 private const val SOURCE_SEARCH_TIMEOUT_MS = 20_000L
+
+private suspend fun searchSongsOn(source: Source, term: String): List<Song> = when (source) {
+    Source.NETEASE -> NeteaseApi.searchSongs(term).items
+    Source.QQ -> QQApi.searchSongs(term).items
+    Source.KUWO -> KuwoApi.searchSongs(term).items
+    Source.KUGOU -> KugouApi.searchSongs(term).items
+    Source.BILIBILI -> BiliApi.searchSongs(term).items
+    Source.YOUTUBE -> YouTubeApi.searchSongs(term).items
+    Source.MIGU -> MiguApi.searchSongs(term).items
+    Source.LOCAL -> emptyList()
+}
 
 /** 固定在各主页面的列表之外。热搜和输入框共用同一份搜索状态。 */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -266,6 +281,11 @@ private fun SearchOverlay(
     var allSources by rememberSaveable { mutableStateOf(true) }
     var source by rememberSaveable { mutableStateOf(Source.NETEASE) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var customMode by rememberSaveable { mutableStateOf(false) }
+    val customSources by AppGraph.customSources.sources.collectAsStateWithLifecycle()
+    val enabledCustomSources = customSources.filter { it.enabled }
+    val customSourceSignature = enabledCustomSources.joinToString("|") { it.id }
+    val customSourceNames = enabledCustomSources.joinToString("、") { it.name }
 
     // 搜索结果挂在页面缓存上，按搜索词 / 页签 / 数据源分开存：
     // 刷新键（submitted / tab / source / allSources）与 rememberPageRefresh 的键一一对应，
@@ -273,6 +293,8 @@ private fun SearchOverlay(
     val cache = rememberPageCache()
     var songsBySource by cache.state("songsBySource", submitted) { emptyMap<Source, List<Song>>() }
     var sourceErrors by cache.state("sourceErrors", submitted) { emptyMap<Source, String>() }
+    var customSongs by cache.state("customSongs", submitted, customSourceSignature) { emptyList<Song>() }
+    var customError by cache.state<String?>("customError", submitted, customSourceSignature) { null }
     var playlists by cache.state("playlists", submitted, tab, source, allSources) { emptyList<Playlist>() }
     var artists by cache.state("artists", submitted, tab, source, allSources) { emptyList<Artist>() }
     var albums by cache.state("albums", submitted, tab, source, allSources) { emptyList<Album>() }
@@ -283,6 +305,17 @@ private fun SearchOverlay(
     var error by cache.state<String?>("catalogError", submitted, tab, source, allSources) { null }
     var submitCount by remember { mutableIntStateOf(0) }
     val tabs = if (!allSources && source == Source.MIGU) catalogTabs.take(2) else catalogTabs
+
+    LaunchedEffect(enabledCustomSources.isEmpty()) {
+        if (enabledCustomSources.isEmpty()) customMode = false
+    }
+
+    LaunchedEffect(customMode) {
+        if (customMode) {
+            tab = 0
+            allSources = false
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (hotWord != null) {
@@ -295,9 +328,9 @@ private fun SearchOverlay(
         NeteaseApi.hotSearch().takeIf { it.isNotEmpty() }?.let { hotWords = it }
     }
 
-    LaunchedEffect(query, allSources, source) {
+    LaunchedEffect(query, allSources, source, customMode) {
         suggests = emptyList()
-        if (!(allSources || source == Source.NETEASE)) return@LaunchedEffect
+        if (customMode || !(allSources || source == Source.NETEASE)) return@LaunchedEffect
         if (query.isBlank() || query == submitted) return@LaunchedEffect
         kotlinx.coroutines.delay(250)
         if (query.isNotBlank() && query != submitted) {
@@ -314,29 +347,91 @@ private fun SearchOverlay(
     //     协程会一直等它，而界面上网易云/酷狗/B 站明明早就搜完了。
     //  2. 到达即渲染。原本要等所有源全部回来才整体刷新，等于让快的等慢的；
     //     现在每个源一回来就并进 songsBySource，快的先显示。
-    val songRefresh = rememberPageRefresh("songs", submitted) { manual ->
+    val customRefreshKey = if (customMode) customSourceSignature else ""
+    val songRefresh = rememberPageRefresh("songs", submitted, customMode, customRefreshKey) { manual ->
         if (!manual) {
-            songsBySource = emptyMap()
-            sourceErrors = emptyMap()
+            if (customMode) {
+                customSongs = emptyList()
+                customError = null
+            } else {
+                songsBySource = emptyMap()
+                sourceErrors = emptyMap()
+            }
         }
         if (submitted.isBlank()) return@rememberPageRefresh
         val term = submitted
+        if (customMode) {
+            customError = null
+            val builtInTargets = linkedMapOf<Source, String>()
+            enabledCustomSources.forEach { customSource ->
+                if (customSource.isLx) {
+                    customSource.sources.keys.forEach { key ->
+                        lxSourceKeyToSource(key)?.let { platform ->
+                            builtInTargets.putIfAbsent(platform, customSource.id)
+                        }
+                    }
+                } else if (customSource.isMusicFree && !customSource.canSearch && customSource.canResolve) {
+                    customSource.platformSource()?.let { platform ->
+                        builtInTargets.putIfAbsent(platform, customSource.id)
+                    }
+                }
+            }
+            val mfSources = enabledCustomSources.filter { it.isMusicFree && it.canSearch }
+            if (builtInTargets.isEmpty() && mfSources.isEmpty()) {
+                customSongs = emptyList()
+                customError = context.getString(R.string.srch_custom_unavailable)
+                return@rememberPageRefresh
+            }
+            coroutineScope {
+                val builtInJobs = builtInTargets.map { (platform, customSourceId) ->
+                    async {
+                        runCatching {
+                            val items = withTimeoutOrNull(SOURCE_SEARCH_TIMEOUT_MS) {
+                                searchSongsOn(platform, term)
+                            }
+                            if (items == null) {
+                                throw IllegalStateException(context.getString(R.string.srch_source_timeout))
+                            }
+                            if (customSourceId.isBlank()) items
+                            else items.map { it.copy(customSourceId = customSourceId) }
+                        }
+                    }
+                }
+                val mfJobs = mfSources.map { customSource ->
+                    async {
+                        runCatching {
+                            val items = withTimeoutOrNull(SOURCE_SEARCH_TIMEOUT_MS) {
+                                AppGraph.customSources.searchMusicFree(term, customSource)
+                            }
+                            if (items == null) {
+                                throw IllegalStateException(context.getString(R.string.srch_source_timeout))
+                            }
+                            items
+                        }
+                    }
+                }
+                val found = mutableListOf<Song>()
+                var firstError: String? = null
+                val collect: (Result<List<Song>>) -> Unit = { result ->
+                    result.onSuccess { found += it }.onFailure {
+                        if (firstError == null) {
+                            firstError = it.message ?: context.getString(R.string.srch_fail)
+                        }
+                    }
+                }
+                builtInJobs.forEach { collect(it.await()) }
+                mfJobs.forEach { collect(it.await()) }
+                customSongs = found.distinctBy { it.key }
+                customError = if (customSongs.isEmpty()) firstError else null
+            }
+            return@rememberPageRefresh
+        }
         coroutineScope {
             Source.online.forEach { s ->
                 async {
                     val result = runCatching {
                         val items = withTimeoutOrNull(SOURCE_SEARCH_TIMEOUT_MS) {
-                            when (s) {
-                                Source.NETEASE -> NeteaseApi.searchSongs(term).items
-                                Source.QQ -> QQApi.searchSongs(term).items
-                                Source.KUWO -> KuwoApi.searchSongs(term).items
-                                Source.KUGOU -> KugouApi.searchSongs(term).items
-                                Source.BILIBILI -> BiliApi.searchSongs(term).items
-                                Source.YOUTUBE -> YouTubeApi.searchSongs(term).items
-                                Source.MIGU -> MiguApi.searchSongs(term).items
-                                // 本机音乐不参与网络搜索，这里只是让 when 覆盖到它
-                                Source.LOCAL -> emptyList<Song>()
-                            }
+                            searchSongsOn(s, term)
                         }
                         // 超时要能落到该源自己的分组标题上，不能静默当成「没结果」——
                         // 否则用户会以为是搜不到。这里刻意不用 error()：
@@ -368,7 +463,7 @@ private fun SearchOverlay(
             albums = emptyList()
         }
         error = null
-        if (submitted.isBlank() || tab == 0 || allSources ||
+        if (customMode || submitted.isBlank() || tab == 0 || allSources ||
             (source != Source.NETEASE && source != Source.MIGU)
         ) return@rememberPageRefresh
         runCatching {
@@ -403,6 +498,7 @@ private fun SearchOverlay(
 
     /** 进入单源视图：只看某个源的完整结果。 */
     fun focus(s: Source) {
+        customMode = false
         allSources = false
         source = s
         tab = 0
@@ -450,7 +546,14 @@ private fun SearchOverlay(
             },
         )
     }
-    val listState = rememberSaveable(submitted, tab, source, allSources, saver = LazyListState.Saver) { LazyListState() }
+    val listState = rememberSaveable(
+        submitted,
+        tab,
+        source,
+        allSources,
+        customMode,
+        saver = LazyListState.Saver,
+    ) { LazyListState() }
     val results = @Composable {
         val anchor = remember(listState) {
             listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
@@ -479,24 +582,56 @@ private fun SearchOverlay(
         ChoiceStrip(
             labels = listOf(stringResource(R.string.srch_all_sources)) + sources.map { it.labelText() },
             selectedIndex = when {
+                customMode -> -1
                 allSources -> 0
                 else -> sources.indexOf(source) + 1
             },
             onSelect = { index ->
                 if (index == 0) {
-                    allSources = index == 0
+                    customMode = false
+                    allSources = true
                     tab = 0
                 } else {
                     focus(sources[index - 1])
                 }
             },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            trailing = if (enabledCustomSources.isNotEmpty()) {
+                {
+                    ToggleButton(
+                        checked = customMode,
+                        onCheckedChange = {
+                            customMode = true
+                            allSources = false
+                            tab = 0
+                        },
+                        shapes = ToggleButtonDefaults.shapes(),
+                        colors = ToggleButtonDefaults.toggleButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            checkedContainerColor = MaterialTheme.colorScheme.primary,
+                            checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.Extension,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.srch_custom_sources), maxLines = 1)
+                    }
+                }
+            } else {
+                null
+            },
         )
 
         if (submitted.isEmpty() || query != submitted) {
             RefreshList(
                 refresh = hotRefresh,
-                enabled = query.isBlank() && (allSources || source == Source.NETEASE),
+                enabled = !customMode && query.isBlank() && (allSources || source == Source.NETEASE),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
@@ -509,18 +644,40 @@ private fun SearchOverlay(
                 // 输字过程中正被猜你想搜顶着，把历史挤走反而碍事
                 if (query.isBlank() && history.isNotEmpty()) {
                     item {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                stringResource(R.string.srch_history),
-                                style = MaterialTheme.typography.titleSmall,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(
-                                onClick = {
-                                    AppGraph.store.clearSearchHistory()
-                                    history = emptyList()
-                                },
-                            ) { Text(stringResource(R.string.srch_history_clear)) }
+                        val boxShape = RoundedCornerShape(8.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(
+                                Modifier
+                                    .clip(boxShape)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, boxShape)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    stringResource(R.string.srch_history),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Box(
+                                Modifier
+                                    .clip(boxShape)
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, boxShape)
+                                    .clickable {
+                                        AppGraph.store.clearSearchHistory()
+                                        history = emptyList()
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    stringResource(R.string.srch_history_clear),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
                     item {
@@ -542,7 +699,15 @@ private fun SearchOverlay(
                     }
                 }
 
-                if ((allSources || source == Source.NETEASE) && suggests.isNotEmpty()) {
+                if (customMode) {
+                    item {
+                        Text(
+                            stringResource(R.string.srch_custom_detected, customSourceNames),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                } else if ((allSources || source == Source.NETEASE) && suggests.isNotEmpty()) {
                     item { Text(stringResource(R.string.srch_suggest), style = MaterialTheme.typography.titleSmall) }
                     items(suggests) { s ->
                         Row(
@@ -585,7 +750,8 @@ private fun SearchOverlay(
             }
         } else {
             // 歌曲/歌单/歌手/专辑页签：网易云保留完整分类，咪咕目前提供歌曲与歌单
-            val showCatalogTabs = !allSources && (source == Source.NETEASE || source == Source.MIGU)
+            val showCatalogTabs = !customMode && !allSources &&
+                (source == Source.NETEASE || source == Source.MIGU)
             if (AppTheme.miuix) {
                 if (showCatalogTabs) ChoiceStrip(
                     tabs.map { stringResource(it.label) }, tab, { tab = it }, Modifier.padding(horizontal = 16.dp),
@@ -605,7 +771,9 @@ private fun SearchOverlay(
             }
 
             // 同一关键词下刷新保留旧结果。首次聚合搜索仍按来源逐个展示。
-            val waiting = if (allSources) {
+            val waiting = if (customMode) {
+                customSongs.isEmpty() && customError == null
+            } else if (allSources) {
                 songsBySource.isEmpty() && sourceErrors.isEmpty()
             } else {
                 source !in songsBySource && source !in sourceErrors
@@ -623,6 +791,35 @@ private fun SearchOverlay(
                         item { Text(msg, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error) }
                     }
                     when {
+                        customMode -> {
+                            item(key = "custom_group_header") {
+                                CustomSourceGroupHeader(
+                                    count = customSongs.size,
+                                    error = customError,
+                                    loading = songRefresh.initialLoading &&
+                                        customSongs.isEmpty() &&
+                                        customError == null,
+                                    sourceNames = customSourceNames,
+                                )
+                            }
+                            if (customSongs.isEmpty() && customError == null && !songRefresh.initialLoading) {
+                                emptyItem()
+                            }
+                            itemsIndexed(customSongs, key = { i, song -> "custom:$i:${song.key}" }) { i, song ->
+                                SongRow(
+                                    song = song,
+                                    position = i,
+                                    showCover = true,
+                                    count = customSongs.size,
+                                    onClick = {
+                                        scope.launch {
+                                            PlayerController.playQueue(context, customSongs, i)
+                                        }
+                                    },
+                                    playing = playState.current?.key == song.key,
+                                )
+                            }
+                        }
                         tab > 0 -> when (tab) {
                             1 -> {
                                 if (playlists.isEmpty() && error == null) emptyItem()
@@ -726,7 +923,9 @@ private fun SearchOverlay(
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 inputField()
             }
-            Box(Modifier.fillMaxWidth().weight(1f).padding(bottom = 150.dp)) {
+            // results() emits the source strip and the result list; keep them in a
+            // Column. A Box would overlay the history header and the source chips.
+            Column(Modifier.fillMaxWidth().weight(1f).padding(bottom = 150.dp)) {
                 results()
             }
         }
@@ -822,6 +1021,53 @@ private fun SourceGroupHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CustomSourceGroupHeader(
+    count: Int,
+    error: String?,
+    loading: Boolean,
+    sourceNames: String,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.srch_custom_sources),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(8.dp))
+            if (loading) {
+                InlineLoader(
+                    modifier = Modifier.size(14.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    text = error ?: stringResource(R.string.srch_count_unit, count),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (error != null) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        if (sourceNames.isNotBlank()) {
+            Text(
+                stringResource(R.string.srch_custom_detected, sourceNames),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
             )
         }
     }

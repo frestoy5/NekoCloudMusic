@@ -252,18 +252,21 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Fixed the Search tab becoming blank after returning from the full-screen search
-2. Renamed the app to NekoMusicA and moved to version A3.6.0; future release tags and APK names use the A prefix
-3. Reordered the bottom bar to Home / Search / Library / Settings, renamed History to Library, removed the Home drawer, and changed the Home top-right action to Refresh
-4. Removed anime, the anime schedule, the feed, live rooms, followed-anime, anime downloads, and their settings
-5. Removed Migu Music from Library and Migu sign-in from Settings → Accounts
-6. Added a settings search for quality, theme, icons, custom sources, and other settings
-7. Removed the data sources, platform list, and open-source license card from About; kept the full license files and added a browser entry below the agreement
-8. The player card now hides on the Welcome and Software Terms pages; the agreement now reads “Welcome to NekoMusicA” followed by numbered clauses
-9. Removed the Miuix style and the Sakura, Gold, Vinyl, and Cassette icons from Settings → Theme
-10. Increased the number of songs and playlists on Home for continued scrolling
-11. Fixed custom source compatibility: failing background update checks no longer break initialization, and LX fields such as songId, strMediaMid, albumMid, types, and _types are now supplied
-12. Added/improved animations for Library tabs, settings subpages, About cards, and page transitions</string>
+    <string name="set_changelog_body">1. Fixed the source filter row overlapping Search history and Clear on the Search page
+2. Added small bordered boxes around the Search history title and Clear button
+3. Added a Custom Sources entry to the right of Migu in Search; it auto-detects enabled LX / MusicFree sources, searches them, and resolves results through the matching source first
+4. Fixed the Search tab becoming blank after returning from the full-screen search
+5. Renamed the app to NekoMusicA and moved to version A3.6.0; future release tags and APK names use the A prefix
+6. Reordered the bottom bar to Home / Search / Library / Settings, renamed History to Library, removed the Home drawer, and changed the Home top-right action to Refresh
+7. Removed anime, the anime schedule, the feed, live rooms, followed-anime, anime downloads, and their settings
+8. Removed Migu Music from Library and Migu sign-in from Settings → Accounts
+9. Added a settings search for quality, theme, icons, custom sources, and other settings
+10. Removed the data sources, platform list, and open-source license card from About; kept the full license files and added a browser entry below the agreement
+11. The player card now hides on the Welcome and Software Terms pages; the agreement now reads “Welcome to NekoMusicA” followed by numbered clauses
+12. Removed the Miuix style and the Sakura, Gold, Vinyl, and Cassette icons from Settings → Theme
+13. Increased the number of songs and playlists on Home for continued scrolling
+14. Fixed custom source compatibility: failing background update checks no longer break initialization, and LX fields such as songId, strMediaMid, albumMid, types, and _types are now supplied
+15. Added/improved animations for Library tabs, settings subpages, About cards, and page transitions</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>

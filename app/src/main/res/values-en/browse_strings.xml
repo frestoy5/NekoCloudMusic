@@ -44,6 +44,9 @@
     <string name="srch_history">Search history</string>
     <string name="home_qq_playlists">QQ Music recommendations</string>
     <string name="srch_history_clear">Clear</string>
+    <string name="srch_custom_sources">Custom sources</string>
+    <string name="srch_custom_detected">Detected: %1$s</string>
+    <string name="srch_custom_unavailable">No custom sources available for search</string>
 
     <!-- Artist (Artist.kt) -->
     <string name="art_missing_id">Missing artist ID</string>

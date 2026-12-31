@@ -161,7 +161,8 @@ class CustomSourceManager(context: Context) {
 
     private suspend fun importMusicFree(id: String, code: String, filename: String): CustomSource {
         val inspected = mfRuntime.use(code) { inspect() }
-        val name = (inspected["name"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+        val platform = (inspected["name"] as? JsonPrimitive)?.contentOrNull.orEmpty().take(128)
+        val name = platform.takeIf { it.isNotBlank() }
             ?: filename.removeSuffix(".js").take(128).ifBlank { "MusicFree 插件" }
         val canSearch = (inspected["canSearch"] as? JsonPrimitive)?.booleanOrNull ?: false
         val canResolve = (inspected["canResolve"] as? JsonPrimitive)?.booleanOrNull ?: false
@@ -176,6 +177,7 @@ class CustomSourceManager(context: Context) {
             id = id,
             name = name,
             type = "mf",
+            platform = platform,
             version = (inspected["version"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
             author = (inspected["author"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
             canSearch = canSearch,
@@ -201,7 +203,10 @@ class CustomSourceManager(context: Context) {
      * [quality] follows the app's playQuality values (standard/higher/exhigh/lossless/hires).
      */
     suspend fun resolve(song: Song, quality: String = "exhigh"): ResolveResult? {
-        val enabled = store.snapshot().filter { it.enabled }
+        val enabled = store.snapshot().filter { it.enabled }.let { list ->
+            if (song.customSourceId.isBlank()) list
+            else list.sortedBy { if (it.id == song.customSourceId) 0 else 1 }
+        }
         if (enabled.isEmpty()) return null
         for (source in enabled) {
             val url = try {
@@ -217,6 +222,34 @@ class CustomSourceManager(context: Context) {
             }
         }
         return null
+    }
+
+    /**
+     * Runs a MusicFree plugin's own search. LX sources intentionally have no search
+     * capability; the search UI discovers their declared platforms and uses the
+     * corresponding built-in search instead.
+     */
+    suspend fun searchMusicFree(query: String, source: CustomSource): List<Song> {
+        if (query.isBlank() || !source.isMusicFree || !source.canSearch) return emptyList()
+        val code = store.code(source.id)
+        return mfRuntime.use(code, source.variables) {
+            val result = call(
+                "search",
+                buildJsonArray {
+                    add(JsonPrimitive(query))
+                    add(JsonPrimitive(1))
+                    add(JsonPrimitive("music"))
+                },
+            )
+            val data = when (result) {
+                is JsonObject -> result["data"] as? JsonArray
+                is JsonArray -> result
+                else -> null
+            } ?: return@use emptyList()
+            data.mapNotNull { element ->
+                (element as? JsonObject)?.let { parseMusicFreeSong(it, source) }
+            }
+        }
     }
 
     private suspend fun resolveLx(source: CustomSource, song: Song, quality: String): String? {
@@ -413,4 +446,38 @@ class CustomSourceManager(context: Context) {
     private companion object {
         const val TAG = "CustomSource"
     }
+}
+
+/** Converts a MusicFree search item into the app's playback model. */
+internal fun parseMusicFreeSong(item: JsonObject, source: CustomSource): Song? {
+    fun text(key: String): String = when (val value = item[key]) {
+        is JsonPrimitive -> value.contentOrNull.orEmpty()
+        is JsonArray -> value.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.joinToString("/")
+        else -> ""
+    }
+
+    val title = text("title").ifBlank { text("name") }
+    if (title.isBlank()) return null
+    val rawId = text("id").ifBlank { text("url") }
+    val artist = text("artist").ifBlank { text("singer") }.ifBlank { "未知艺人" }
+    val cover = text("artwork").ifBlank { text("cover") }.ifBlank { text("pic") }
+    val duration = text("duration").toLongOrNull() ?: 0L
+    val durationMs = if (duration in 1L..9_999L) duration * 1000L else duration
+    val detected = source.platformSource()
+    val resultSource = when (detected) {
+        Source.NETEASE, Source.QQ, Source.KUGOU, Source.KUWO, Source.MIGU -> detected
+        else -> Source.NETEASE
+    }
+    return Song(
+        id = "mf:${source.id.take(12)}:${rawId.ifBlank { "$title|$artist" }}",
+        name = title,
+        artist = artist,
+        albumName = text("album").ifBlank { text("albumName") },
+        cover = cover,
+        durationMs = durationMs,
+        source = resultSource,
+        playId = rawId,
+        sourceSongId = rawId,
+        customSourceId = source.id,
+    )
 }

@@ -87,6 +87,7 @@ fun ChoiceStrip(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     if (labels.isEmpty()) return
     if (AppTheme.miuix) {
@@ -152,6 +153,6 @@ fun ChoiceStrip(
                 Text(label, maxLines = 1)
             }
         }
+        trailing?.invoke()
     }
 }
-
