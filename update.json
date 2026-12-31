@@ -3,7 +3,7 @@
   "name": "NekoMusicA A3.7.1",
   "body": "本版修复：\n1. 移除设置 → 主题的「界面切换」入口与相关文案\n2. 移除 Android 4 / Holo 界面底层代码，恢复 MD3E 界面\n3. A3.7.0 其它改动保留（咪咕、旧图标与别名、B 站视频手势设置、旧许可文件已移除；A3.6.3 的 Miuix 与死代码清理保留）",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/A3.7.1",
-  "published_at": "2026-12-31T18:00:00+08:00",
+  "published_at": "2026-12-31T18:22:52+08:00",
   "assets": [
     {
       "name": "NekoMusicA-A3.7.1-release.apk",
