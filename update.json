@@ -3,7 +3,7 @@
   "name": "NekoMusicA A3.6.3",
   "body": "本版是纯代码清理版，功能行为与 A3.6.2 一致：\n1. 删除零引用文件：直播弹幕与解析、番剧规则与模型，以及 3 个其它孤立文件\n2. 删除 B 站后端死代码：33 个 BiliApi 包装函数、43 个死方法、27 个数据模型\n3. 删除直播/隐藏导航的废弃偏好，以及番剧联网设置；视频设置重命名为 VideoControlStore\n4. 彻底移除 Miuix 依赖、全部 Miuix 分支、图标映射与页面动画代码\n5. 删除 600 个未使用字符串（三语言 1,796 条）及未用数组、颜色和图片资源\n6. 删除未使用的组件和小函数，并自动清理约 170 条未使用的 import\n说明：咪咕、旧图标迁移和许可文件按原样保留。",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/A3.6.3",
-  "published_at": "2026-12-31T15:00:00+08:00",
+  "published_at": "2026-12-31T15:14:39+08:00",
   "assets": [
     {
       "name": "NekoMusicA-A3.6.3-release.apk",
