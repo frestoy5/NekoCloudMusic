@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.MusicNote
 import top.aryun.cloudmusic.ui.widgets.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
-import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +65,7 @@ fun Cover(
     placeholder: androidx.compose.ui.graphics.painter.Painter? = null,
     onLoad: ((androidx.compose.ui.graphics.painter.Painter) -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(if (AppTheme.android4) 0.dp else corner.dp)
+    val shape = RoundedCornerShape(corner.dp)
     Box(
         modifier = modifier
             .clip(shape)
@@ -224,15 +223,7 @@ fun SongRow(
         } else {
             modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 1.dp)
         },
-        shapes = if (AppTheme.android4) {
-            ListItemDefaults.shapes(
-                shape = segmentShape,
-                pressedShape = segmentShape,
-                selectedShape = segmentShape,
-                focusedShape = segmentShape,
-                hoveredShape = segmentShape,
-            )
-        } else if (expressive) {
+        shapes = if (expressive) {
             ListItemDefaults.shapes(
                 shape = segmentShape,
                 pressedShape = RoundedCornerShape(16.dp),

@@ -343,7 +343,7 @@ private val settingsGroupTitles = listOf(
 /** 设置搜索关键词：让用户搜「歌词」「图标」「自定义音源」等子项也能定位到对应分区。 */
 private val settingSearchKeywords = mapOf(
     SettingSection.ACCOUNTS to "账号 登录 网易云 酷狗 哔哩哔哩 QQ 酷我 账号管理 退出",
-    SettingSection.THEME to "主题 外观 深色 浅色 跟随系统 语言 字体 图标 屏幕方向 播放页 播放界面 旧版 新版 底栏 导航 界面 界面切换 MD3E Android 4 Holo",
+    SettingSection.THEME to "主题 外观 深色 浅色 跟随系统 语言 字体 图标 屏幕方向 播放页 播放界面 旧版 新版 底栏 导航",
     SettingSection.QUALITY to "音质 音源 标准 高品 无损 自动",
     SettingSection.PLAYBACK to "播放 音频 缓存 后台 定时 声音",
     SettingSection.LYRICS to "歌词 翻译 双语 悬浮 桌面 颜色 对齐",
@@ -613,25 +613,6 @@ private fun ThemeSection() {
                 )
             }
         }
-        item(key = "uiStyle") {
-            SettingBlockItem(
-                title = stringResource(R.string.set_ui_style_title),
-                description = stringResource(R.string.set_ui_style_desc),
-            ) {
-                ChoiceStrip(
-                    labels = listOf(
-                        stringResource(R.string.set_ui_style_new),
-                        stringResource(R.string.set_ui_style_old),
-                    ),
-                    selectedIndex = if (AppTheme.android4) 1 else 0,
-                    onSelect = { index ->
-                        AppTheme.applyUiStyle(
-                            if (index == 0) AppTheme.UI_MD3E else AppTheme.UI_ANDROID4,
-                        )
-                    },
-                )
-            }
-        }
         item(key = "language") {
             SettingBlockItem(
                 title = stringResource(R.string.settings_language_title),
@@ -716,19 +697,17 @@ private fun ThemeSection() {
         }
     }
 
-    if (!AppTheme.android4) {
-        SegmentedGroup(title = stringResource(R.string.set_nav_style_title)) {
-            item(key = "liquidGlassNav") {
-                SwitchRow(
-                    title = R.string.set_liquid_glass_nav_title,
-                    desc = R.string.set_liquid_glass_nav_desc,
-                    checked = liquidGlassNav,
-                    textColor = textColor,
-                    icon = Icons.Rounded.Layers,
-                ) {
-                    liquidGlassNav = it
-                    store.liquidGlassBottomBar = it
-                }
+    SegmentedGroup(title = stringResource(R.string.set_nav_style_title)) {
+        item(key = "liquidGlassNav") {
+            SwitchRow(
+                title = R.string.set_liquid_glass_nav_title,
+                desc = R.string.set_liquid_glass_nav_desc,
+                checked = liquidGlassNav,
+                textColor = textColor,
+                icon = Icons.Rounded.Layers,
+            ) {
+                liquidGlassNav = it
+                store.liquidGlassBottomBar = it
             }
         }
     }

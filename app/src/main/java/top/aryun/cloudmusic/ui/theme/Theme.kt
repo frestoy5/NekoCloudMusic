@@ -49,9 +49,6 @@ object AppTheme {
     const val LIGHT = "light"
     const val DARK = "dark"
 
-    const val UI_MD3E = "md3e"
-    const val UI_ANDROID4 = "android4"
-
     /** 当前模式（Compose 可观察）。AppGraph 在 Application.onCreate 中先于界面初始化。 */
     var mode: String by mutableStateOf(AppGraph.store.themeMode)
         private set
@@ -67,12 +64,6 @@ object AppTheme {
     var fontScale: Float by mutableStateOf(AppGraph.store.fontScale)
         private set
 
-    /** 当前界面风格：md3e（新版 Material 3 Expressive）或 android4（旧版 Android 4 Holo）。 */
-    var uiStyle: String by mutableStateOf(AppGraph.store.uiStyle)
-        private set
-
-    val android4: Boolean get() = uiStyle == UI_ANDROID4
-
     fun applyMode(value: String) {
         mode = value
         AppGraph.store.themeMode = value
@@ -86,11 +77,6 @@ object AppTheme {
     fun applyFontScale(value: Float) {
         fontScale = value
         AppGraph.store.fontScale = value
-    }
-
-    fun applyUiStyle(value: String) {
-        uiStyle = value
-        AppGraph.store.uiStyle = value
     }
 
     /** 是否为深色：手动选择优先，跟随系统时取手机的深色开关。 */
@@ -157,79 +143,6 @@ private val LightColors = lightColorScheme(
     onError = Color.White,
 )
 
-
-/** Android 4（Holo）深色：黑底、深灰面板、Holo 蓝强调色。 */
-private val HoloDarkColors = darkColorScheme(
-    primary = HoloBlue,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF143E4C),
-    onPrimaryContainer = Color(0xFFB3E5FC),
-    secondary = HoloBlue,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFF2E2E2E),
-    onSecondaryContainer = Color(0xFFE6E6E6),
-    tertiary = HoloGreen,
-    onTertiary = Color(0xFF1B2400),
-    tertiaryContainer = Color(0xFF33421A),
-    onTertiaryContainer = Color(0xFFD9F2A0),
-    background = Color(0xFF000000),
-    onBackground = Color(0xFFE6E6E6),
-    surface = Color(0xFF101010),
-    onSurface = Color(0xFFE6E6E6),
-    surfaceVariant = Color(0xFF1E1E1E),
-    onSurfaceVariant = Color(0xFFB3B3B3),
-    surfaceContainerLowest = Color(0xFF000000),
-    surfaceContainerLow = Color(0xFF121212),
-    surfaceContainer = Color(0xFF1A1A1A),
-    surfaceContainerHigh = Color(0xFF222222),
-    surfaceContainerHighest = Color(0xFF2C2C2C),
-    outline = Color(0xFF4D4D4D),
-    outlineVariant = Color(0xFF3A3A3A),
-    error = HoloRed,
-    onError = Color.White,
-)
-
-/** Android 4（Holo）浅色：浅灰底、白面板、Holo 蓝强调色。 */
-private val HoloLightColors = lightColorScheme(
-    primary = HoloBlue,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFB3E5FC),
-    onPrimaryContainer = Color(0xFF00394A),
-    secondary = HoloBlue,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDADADA),
-    onSecondaryContainer = Color(0xFF1A1A1A),
-    tertiary = HoloGreen,
-    onTertiary = Color(0xFF1B2400),
-    tertiaryContainer = Color(0xFFE4F2C4),
-    onTertiaryContainer = Color(0xFF263300),
-    background = Color(0xFFF2F2F2),
-    onBackground = Color(0xFF111111),
-    surface = Color.White,
-    onSurface = Color(0xFF111111),
-    surfaceVariant = Color(0xFFE6E6E6),
-    onSurfaceVariant = Color(0xFF555555),
-    surfaceContainerLowest = Color(0xFFF7F7F7),
-    surfaceContainerLow = Color.White,
-    surfaceContainer = Color(0xFFEDEDED),
-    surfaceContainerHigh = Color(0xFFE2E2E2),
-    surfaceContainerHighest = Color(0xFFD6D6D6),
-    outline = Color(0xFF9E9E9E),
-    outlineVariant = Color(0xFFC8C8C8),
-    error = HoloRed,
-    onError = Color.White,
-)
-
-private val HoloShapes = Shapes(
-    extraSmall = RoundedCornerShape(0.dp),
-    small = RoundedCornerShape(0.dp),
-    medium = RoundedCornerShape(0.dp),
-    large = RoundedCornerShape(0.dp),
-    extraLarge = RoundedCornerShape(0.dp),
-)
-
-private val HoloTypography = Typography()
-
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(10.dp),
@@ -285,11 +198,8 @@ fun YZLiYinTheme(
         fontScale = baseDensity.fontScale * AppTheme.fontScale,
     )
 
-    val android4 = AppTheme.android4
-    // Android 4（Holo）模式使用固定 Holo 色板；新版 MD3E 沿用 Material You 动态取色。
-    val colorScheme = if (android4) {
-        if (darkTheme) HoloDarkColors else HoloLightColors
-    } else when {
+    // Material You：Android 12+ 跟随壁纸动态取色，低版本回退到标准 M3 色板
+    val colorScheme = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && darkTheme ->
             dynamicDarkColorScheme(context)
 
@@ -303,9 +213,9 @@ fun YZLiYinTheme(
     CompositionLocalProvider(LocalDensity provides appDensity) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
-            motionScheme = if (android4) MotionScheme.standard() else MotionScheme.expressive(),
-            shapes = if (android4) HoloShapes else AppShapes,
-            typography = if (android4) HoloTypography else AppTypography,
+            motionScheme = MotionScheme.expressive(),
+            shapes = AppShapes,
+            typography = AppTypography,
         ) {
             Box(Modifier.fillMaxSize()) {
                 content()

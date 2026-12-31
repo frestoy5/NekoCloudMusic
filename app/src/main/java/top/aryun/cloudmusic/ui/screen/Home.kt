@@ -27,7 +27,6 @@ import androidx.compose.material3.CardDefaults
 import top.aryun.cloudmusic.ui.widgets.FilledIconButton
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
 import top.aryun.cloudmusic.ui.widgets.FilledTonalIconButton
-import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.LocalTextStyle
@@ -317,7 +316,7 @@ private fun DailyHomeCard(
 ) {
     Card(
         onClick = onOpen,
-        shape = RoundedCornerShape(if (AppTheme.android4) 0.dp else 28.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
         ),
@@ -334,7 +333,7 @@ private fun DailyHomeCard(
             Column(
                 Modifier
                     .size(64.dp)
-                    .clip(if (AppTheme.android4) RoundedCornerShape(0.dp) else MaterialShapes.Cookie12Sided.toShape())
+                    .clip(MaterialShapes.Cookie12Sided.toShape())
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,

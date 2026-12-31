@@ -40,7 +40,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Menu
-import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.Icon
 import top.aryun.cloudmusic.ui.widgets.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -110,10 +109,8 @@ val LocalSegmentedItemShape = compositionLocalOf<Shape> { RoundedCornerShape(Seg
 /** 与 [SegmentedGroup] 一致的分段圆角（外侧 16dp、相邻连接处 5dp），供 LazyColumn 列表项使用。 */
 fun segmentedItemShape(position: Int, count: Int): RoundedCornerShape {
     val lastIndex = (count - 1).coerceAtLeast(0)
-    val corner = if (AppTheme.android4) 0.dp else SegmentCornerRadius
-    val connection = if (AppTheme.android4) 0.dp else SegmentConnectionRadius
-    val top = if (position <= 0) corner else connection
-    val bottom = if (position >= lastIndex) corner else connection
+    val top = if (position <= 0) SegmentCornerRadius else SegmentConnectionRadius
+    val bottom = if (position >= lastIndex) SegmentCornerRadius else SegmentConnectionRadius
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
@@ -177,19 +174,6 @@ fun ExpressivePageScaffold(
     belowTitle: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    if (AppTheme.android4) {
-        HoloPageScaffold(
-            title = title,
-            onBack = onBack,
-            onMenuClick = onMenuClick,
-            actions = actions,
-            modifier = modifier,
-            bottomBar = bottomBar,
-            belowTitle = belowTitle,
-            content = content,
-        )
-        return
-    }
     val topAppBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
 
@@ -347,12 +331,10 @@ fun SegmentedGroup(
                 key(item.key) {
                     val isFirst = index == 0
                     val isLast = index == allItems.lastIndex
-                    val corner = if (AppTheme.android4) 0.dp else SegmentCornerRadius
-                    val connection = if (AppTheme.android4) 0.dp else SegmentConnectionRadius
-                    val targetTop = if (isFirst) corner else connection
-                    val targetBottom = if (isLast) corner else connection
-                    // 圆角动画按参考实现只在 Android 13+ 开启动态插值；Android 4 模式直接用方角
-                    val topRadius = if (!AppTheme.android4 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val targetTop = if (isFirst) SegmentCornerRadius else SegmentConnectionRadius
+                    val targetBottom = if (isLast) SegmentCornerRadius else SegmentConnectionRadius
+                    // 圆角动画按参考实现只在 Android 13+ 开启动态插值
+                    val topRadius = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         animateDpAsState(
                             targetValue = targetTop,
                             animationSpec = spring(dampingRatio = 0.5f, stiffness = 800f),
@@ -361,7 +343,7 @@ fun SegmentedGroup(
                     } else {
                         targetTop
                     }.coerceAtLeast(0.dp)
-                    val bottomRadius = if (!AppTheme.android4 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val bottomRadius = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         animateDpAsState(
                             targetValue = targetBottom,
                             animationSpec = spring(dampingRatio = 0.5f, stiffness = 800f),
@@ -485,7 +467,7 @@ fun SettingBaseWidget(
 
     val shapes = ListItemDefaults.shapes(
         shape = baseShape,
-        pressedShape = RoundedCornerShape(if (AppTheme.android4) 0.dp else SegmentCornerRadius),
+        pressedShape = RoundedCornerShape(SegmentCornerRadius),
         selectedShape = baseShape,
         focusedShape = baseShape,
         hoveredShape = baseShape,

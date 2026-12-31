@@ -27,7 +27,6 @@ import top.aryun.cloudmusic.ui.widgets.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import top.aryun.cloudmusic.ui.widgets.FilledTonalButton
-import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -458,7 +457,7 @@ internal fun PlaylistCard(p: Playlist, modifier: Modifier = Modifier, onClick: (
                 .fillMaxWidth()
                 .aspectRatio(1.4f)
                 .then(link.modifier)
-                .clip(RoundedCornerShape(if (AppTheme.android4) 0.dp else 12.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             AsyncImage(
@@ -498,7 +497,7 @@ private fun AccountCard(
     onClick: (() -> Unit)? = null,
 ) {
     Card(
-        shape = RoundedCornerShape(if (AppTheme.android4) 0.dp else 16.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceBright,
         ),

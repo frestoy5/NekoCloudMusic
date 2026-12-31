@@ -603,11 +603,6 @@ class SessionStore(context: Context) {
         get() = prefs.getString(KEY_SCREEN_ORIENTATION, "auto") ?: "auto"
         set(value) = prefs.edit { putString(KEY_SCREEN_ORIENTATION, value) }
 
-    /** 界面风格：md3e（Material 3 Expressive，默认）或 android4（Android 4 / Holo 风格）。 */
-    var uiStyle: String
-        get() = prefs.getString(KEY_UI_STYLE, "md3e") ?: "md3e"
-        set(value) = prefs.edit { putString(KEY_UI_STYLE, value) }
-
     /**
      * 界面大小：整套界面尺寸的倍数（1f 为默认）。
      * 在 Compose 根上缩放 Density 实现，dp 全部按倍数走，系统字体设置不受影响。
@@ -1207,7 +1202,6 @@ class SessionStore(context: Context) {
         private const val DOWNLOAD_LIMIT = 500
 
         private const val KEY_THEME_MODE = "theme_mode"
-        private const val KEY_UI_STYLE = "ui_style"
         private const val KEY_SCREEN_ORIENTATION = "screen_orientation"
 
         // ---------- Hook（Xposed 拓展） ----------

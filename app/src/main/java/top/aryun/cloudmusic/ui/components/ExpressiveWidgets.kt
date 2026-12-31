@@ -3,14 +3,6 @@
 package top.aryun.cloudmusic.ui.components
 
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Alignment
-import top.aryun.cloudmusic.ui.theme.AppTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -82,42 +74,6 @@ fun ChoiceStrip(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     if (labels.isEmpty()) return
-    if (AppTheme.android4) {
-        Row(
-            modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup().height(48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            labels.forEachIndexed { index, label ->
-                val selected = index == selectedIndex
-                Box(
-                    Modifier
-                        .fillMaxHeight()
-                        .clickable { if (!selected) onSelect(index) }
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        label,
-                        maxLines = 1,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                    )
-                    if (selected) {
-                        Box(
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(3.dp)
-                                .background(MaterialTheme.colorScheme.primary),
-                        )
-                    }
-                }
-            }
-            trailing?.invoke()
-        }
-        return
-    }
     val scope = rememberCoroutineScope()
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),

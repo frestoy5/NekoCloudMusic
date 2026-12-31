@@ -3,14 +3,6 @@ package top.aryun.cloudmusic.ui.screen
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.input.ImeAction
-import top.aryun.cloudmusic.ui.components.HoloActionBar
-import top.aryun.cloudmusic.ui.theme.AppTheme
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.imePadding
@@ -184,52 +176,33 @@ internal fun MainSearchPage(
     LaunchedEffect(expanded) {
         if (!expanded && hotWord == null) field.setTextAndPlaceCursorAtEnd("")
     }
-    if (AppTheme.android4) {
-        Column(Modifier.fillMaxSize()) {
-            HoloActionBar(
-                title = stringResource(title),
-                actions = {
-                    IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
-                        Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
-                    }
-                    actions()
-                },
-            )
-            tabs()
-            content()
-        }
-    } else {
-        Column(Modifier.fillMaxSize()) {
-            AppBarWithSearch(
-                state = state,
-                inputField = {
-                    SearchBarDefaults.InputField(
-                        textFieldState = field,
-                        searchBarState = state,
-                        onSearch = { scope.launch { state.animateToExpanded() } },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = {
-                            Text(stringResource(R.string.app_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        },
-                        trailingIcon = {
-                            IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
-                                Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
-                            }
-                        },
-                    )
-                },
-                actions = actions,
-            )
-            tabs()
-            content()
-        }
+    Column(Modifier.fillMaxSize()) {
+        AppBarWithSearch(
+            state = state,
+            inputField = {
+                SearchBarDefaults.InputField(
+                    textFieldState = field,
+                    searchBarState = state,
+                    onSearch = { scope.launch { state.animateToExpanded() } },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = {
+                        Text(stringResource(R.string.app_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { scope.launch { state.animateToExpanded() } }) {
+                            Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
+                        }
+                    },
+                )
+            },
+            actions = actions,
+        )
+        tabs()
+        content()
     }
     if (expanded) {
         PageCacheHost("search") {
-            SearchOverlay(
-                nav, state, field, hotWord = hotWord,
-                close = { scope.launch { state.animateToCollapsed() } },
-            )
+            SearchOverlay(nav, state, field, hotWord = hotWord, close = {})
         }
     }
 }
@@ -900,65 +873,7 @@ private fun SearchOverlay(
         }
     }
     if (movingSearchArtwork()) return
-    if (AppTheme.android4) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .safeDrawingPadding()
-                .imePadding(),
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = close) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.srch_back))
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = {
-                        field.setTextAndPlaceCursorAtEnd(it)
-                        if (it.isEmpty()) submitted = ""
-                    },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { submit(query) }),
-                    modifier = Modifier.weight(1f),
-                    decorationBox = { inner ->
-                        Column(Modifier.fillMaxWidth()) {
-                            Box(Modifier.fillMaxWidth().height(42.dp), contentAlignment = Alignment.CenterStart) {
-                                if (query.isEmpty()) {
-                                    Text(
-                                        stringResource(R.string.srch_hint),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                inner()
-                            }
-                            Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.primary))
-                        }
-                    },
-                )
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = {
-                        field.setTextAndPlaceCursorAtEnd("")
-                        submitted = ""
-                    }) {
-                        Icon(Icons.Filled.Close, stringResource(R.string.srch_clear))
-                    }
-                }
-                IconButton(onClick = { submit(query) }, enabled = query.isNotBlank()) {
-                    Icon(Icons.Filled.Search, stringResource(R.string.srch_action))
-                }
-            }
-            Column(Modifier.fillMaxWidth().weight(1f)) { results() }
-        }
-    } else if (standalone) {
+    if (standalone) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -1097,7 +1012,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.emptyItem() {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HistoryChip(text: String, onClick: () -> Unit, onRemove: () -> Unit) {
-    val shape = RoundedCornerShape(if (AppTheme.android4) 0.dp else 50.dp)
+    val shape = RoundedCornerShape(50)
     Box(
         Modifier
             .clip(shape)
