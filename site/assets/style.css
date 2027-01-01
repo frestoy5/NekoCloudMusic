@@ -1,5 +1,5 @@
 /* =========================================================
-   音之理音 · 落地页  |  Material 3 / Google 风格设计系统
+   NekoMusicA · 落地页  |  Material 3 / Google 风格设计系统
    纯静态，无外部依赖，可直接丢任意虚拟主机
    ========================================================= */
 
@@ -584,3 +584,9 @@ html.js:not(.boot-ok) .reveal{ animation:revealFailSafe 0s 8s forwards; }
   .phone__screen{ height:500px; }
   .hero{ padding-top:44px; }
 }
+
+.footer__friends{ display:grid; gap:10px; padding-top:18px; border-top:1px solid var(--m3-outline); }
+.footer__friends b{ font-size:14px; }
+.footer__friends nav{ display:flex; flex-wrap:wrap; gap:10px 24px; }
+.footer__friends a{ font-size:13.5px; color:var(--m3-primary); text-decoration:none; border-bottom:1px solid transparent; }
+.footer__friends a:hover{ border-bottom-color:currentColor; }

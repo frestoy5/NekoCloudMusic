@@ -1,4 +1,4 @@
-/* 音之理音 · 落地页交互
+/* NekoMusicA · 落地页交互
    纯原生 JS，无依赖；所有增强均为可选——禁用 JS 时页面仍完整可读 */
 (function () {
   'use strict';
@@ -105,7 +105,7 @@
       b.classList.toggle('is-active', b.getAttribute('data-set-lang') === code);
     });
 
-    try { localStorage.setItem('yzliyin-lang', code); } catch (e) {}
+    try { localStorage.setItem('nekomusica-lang', code); } catch (e) {}
   }
 
   function firstLang() {
@@ -114,7 +114,7 @@
     if (qs && DICT[qs[1]]) return qs[1];
 
     var saved = null;
-    try { saved = localStorage.getItem('yzliyin-lang'); } catch (e) {}
+    try { saved = localStorage.getItem('nekomusica-lang'); } catch (e) {}
     if (saved && DICT[saved]) return saved;
 
     var nav = (navigator.language || 'zh').toLowerCase();

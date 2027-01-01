@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>document.documentElement.classList.remove('no-js');document.documentElement.classList.add('js');</script>
-<title>404 — 音之理音</title>
+<title>404 — NekoMusicA</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <style>
@@ -42,7 +42,7 @@
 </head>
 <body>
   <div class="box">
-    <img src="assets/logo.svg" alt="音之理音">
+    <img src="assets/logo.svg" alt="NekoMusicA">
     <h1>404</h1>
 
     <p id="msg">
@@ -51,7 +51,7 @@
 
     <div class="btns">
       <a class="btn btn--f" href="./">返回首页</a>
-      <a class="btn btn--o" href="https://github.com/frestoy5/YZLiYin" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn--o" href="https://github.com/frestoy5/NekoCloudMusic" target="_blank" rel="noopener">GitHub</a>
     </div>
 
     <p class="lang">
@@ -63,19 +63,19 @@
 
 <script>
 var T = {
-  zh:{ t:'404 — 音之理音', m:'这一页没有声音。你要找的内容可能已被移动或从未存在过——回到首页继续听吧。', b:'返回首页' },
-  en:{ t:'404 — YZLiYin', m:"This page made no sound. What you're looking for may have moved or never existed — head back to the home page and keep listening.", b:'Back to home' },
-  ja:{ t:'404 — 音之理音', m:'このページには音がありません。お探しのページは移動したか、存在しない可能性があります。ホームに戻って聴き続けましょう。', b:'ホームへ戻る' }
+  zh:{ t:'404 — NekoMusicA', m:'这一页没有声音。你要找的内容可能已被移动或从未存在过——回到首页继续听吧。', b:'返回首页' },
+  en:{ t:'404 — NekoMusicA', m:"This page made no sound. What you're looking for may have moved or never existed — head back to the home page and keep listening.", b:'Back to home' },
+  ja:{ t:'404 — NekoMusicA', m:'このページには音がありません。お探しのページは移動したか、存在しない可能性があります。ホームに戻って聴き続けましょう。', b:'ホームへ戻る' }
 };
 function setLang(code){
   var d = T[code] || T.zh;
   document.title = d.t;
   document.getElementById('msg').textContent = d.m;
   document.querySelector('.btn--f').textContent = d.b;
-  try{ localStorage.setItem('yzliyin-lang', code); }catch(e){}
+  try{ localStorage.setItem('nekomusica-lang', code); }catch(e){}
 }
 try{
-  var saved = localStorage.getItem('yzliyin-lang');
+  var saved = localStorage.getItem('nekomusica-lang');
   if(saved && T[saved]) setLang(saved);
 }catch(e){}
 </script>
