@@ -39,7 +39,7 @@ fun Song.resolvedChannelId(): String? {
         Source.KUGOU -> ListenTogetherChannels.KUGOU
         Source.BILIBILI -> ListenTogetherChannels.BILIBILI
         Source.YOUTUBE -> ListenTogetherChannels.YOUTUBE_MUSIC
-        Source.QQ, Source.KUWO -> null
+        Source.QQ, Source.KUWO, Source.QISHUI, Source.SPOTIFY -> null
         // 本机音乐没有远端身份，进不了一起听
         Source.LOCAL -> null
     }
@@ -61,6 +61,7 @@ fun Song.resolvedAudioId(): String? {
         Source.KUWO -> id.takeIf { it.isNotBlank() }
         // 本机音乐没有远端 id，进不了一起听
         Source.LOCAL -> null
+        Source.QISHUI, Source.SPOTIFY -> id.takeIf { it.isNotBlank() }
     }
 }
 
@@ -74,6 +75,7 @@ fun Song.resolvedSubAudioId(): String? {
         Source.QQ -> playSubId.takeIf { it.isNotBlank() }
         Source.KUWO -> null
         Source.LOCAL -> null
+        Source.QISHUI, Source.SPOTIFY -> null
     }
 }
 

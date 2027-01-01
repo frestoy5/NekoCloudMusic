@@ -1406,6 +1406,15 @@ private val qqQualities = listOf(
     QualityOption("hires", R.string.pl_q_hires),
 )
 
+private val qishuiQualities = listOf(
+    QualityOption("standard", R.string.pl_q_standard),
+    QualityOption("exhigh", R.string.pl_q_exhigh),
+)
+
+private val spotifyQualities = listOf(
+    QualityOption("preview", R.string.pl_q_standard),
+)
+
 private val kuwoQualities = listOf(
     QualityOption("auto", R.string.pl_q_auto),
     QualityOption("128", R.string.pl_q_128k),
@@ -1821,6 +1830,8 @@ private fun CastOutputDialog(
 private fun qualityOptionsFor(source: Source): List<QualityOption> = when (source) {
     Source.QQ -> qqQualities
     Source.KUWO -> kuwoQualities
+    Source.QISHUI -> qishuiQualities
+    Source.SPOTIFY -> spotifyQualities
     Source.KUGOU -> kugouQualities
     Source.BILIBILI -> biliQualities
     Source.NETEASE -> neteaseQualities
@@ -1832,6 +1843,8 @@ private fun qualityOptionsFor(source: Source): List<QualityOption> = when (sourc
 private fun currentQualityId(source: Source): String = when (source) {
     Source.QQ -> AppGraph.store.qqQuality
     Source.KUWO -> AppGraph.store.kuwoQuality
+    Source.QISHUI -> "exhigh"
+    Source.SPOTIFY -> "preview"
     Source.KUGOU -> AppGraph.store.kugouQuality
     Source.BILIBILI -> AppGraph.store.biliQuality
     Source.NETEASE -> AppGraph.store.playQuality
@@ -1859,6 +1872,7 @@ private fun applyQuality(source: Source, option: QualityOption) {
     when (source) {
         Source.QQ -> store.qqQuality = option.id
         Source.KUWO -> store.kuwoQuality = option.id
+        Source.QISHUI, Source.SPOTIFY -> Unit
         Source.KUGOU -> store.kugouQuality = option.id
         Source.BILIBILI -> store.biliQuality = option.id
         Source.NETEASE -> store.playQuality = option.id

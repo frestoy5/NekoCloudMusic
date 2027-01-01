@@ -245,4 +245,12 @@
     <string name="lib_local_playlist_not_found">The playlist does not exist or was deleted</string>
     <string name="lgn_web_done">Done</string>
     <string name="lgn_web_cookie_missing">No login cookie found yet; finish signing in on the page first</string>
+<string name="lgn_qishui_web_hint">Sign in to Qishui Music below; cookies are saved automatically</string>
+    <string name="lgn_spotify_hint">Create an app at developer.spotify.com, add http://127.0.0.1:8080/callback as a Redirect URI, enter your Client ID and authorize. Plays public 30-second previews only.</string>
+    <string name="lgn_spotify_client_id">Spotify Client ID</string>
+    <string name="lgn_spotify_open_browser">Open Spotify authorization</string>
+    <string name="lgn_spotify_code">Paste the code from the redirect URL</string>
+    <string name="lgn_spotify_need_client_id">Enter Client ID first</string>
+    <string name="min_qishui_offline">Not signed in to Qishui Music</string>
+    <string name="min_spotify_offline">Not signed in to Spotify</string>
 </resources>

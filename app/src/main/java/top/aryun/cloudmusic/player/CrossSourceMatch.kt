@@ -10,6 +10,8 @@ import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KuwoApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
+import top.aryun.cloudmusic.core.net.QishuiApi
+import top.aryun.cloudmusic.core.net.SpotifyApi
 import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.util.NPLogger
@@ -216,7 +218,8 @@ internal object CrossSourceMatch {
             YouTubeApi.lyric(target)
         }
 
-        Source.KUWO -> emptyList()
+        Source.KUWO, Source.QISHUI -> emptyList()
+        Source.SPOTIFY -> runCatching { SpotifyApi.lyric(song) }.getOrDefault(emptyList())
 
         Source.LOCAL -> emptyList()
     }
@@ -232,6 +235,8 @@ internal object CrossSourceMatch {
         Source.YOUTUBE -> YouTubeApi.searchSongs(query).items
         Source.QQ -> QQApi.searchSongs(query).items
         Source.KUWO -> KuwoApi.searchSongs(query).items
+        Source.QISHUI -> QishuiApi.searchSongs(query).items
+        Source.SPOTIFY -> if (SpotifyApi.isLoggedIn()) SpotifyApi.searchSongs(query).items else emptyList()
         Source.LOCAL -> emptyList()
     }
 }

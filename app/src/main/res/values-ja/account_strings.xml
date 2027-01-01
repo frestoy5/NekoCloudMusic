@@ -245,4 +245,12 @@
     <string name="lib_local_playlist_not_found">プレイリストが存在しないか、削除されています</string>
     <string name="lgn_web_done">完了</string>
     <string name="lgn_web_cookie_missing">ログイン Cookie をまだ読み取れません。先にページでログインを完了してください</string>
+<string name="lgn_qishui_web_hint">下のページで汽水音楽にログインしてください。Cookie は自動保存されます</string>
+    <string name="lgn_spotify_hint">developer.spotify.com でアプリを作成し http://127.0.0.1:8080/callback を Redirect URI に追加、Client ID を入力して認証してください。公開 30 秒プレビューのみ再生します。</string>
+    <string name="lgn_spotify_client_id">Spotify Client ID</string>
+    <string name="lgn_spotify_open_browser">Spotify 認証ページを開く</string>
+    <string name="lgn_spotify_code">リダイレクト URL の code を貼り付け</string>
+    <string name="lgn_spotify_need_client_id">先に Client ID を入力してください</string>
+    <string name="min_qishui_offline">汽水音楽に未ログイン</string>
+    <string name="min_spotify_offline">Spotify に未ログイン</string>
 </resources>

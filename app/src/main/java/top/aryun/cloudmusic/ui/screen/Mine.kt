@@ -85,6 +85,8 @@ internal fun AccountsPane(nav: NavController) {
     var qqLoggedIn by remember { mutableStateOf(store.isLoggedIn(Source.QQ)) }
     var kuwoLoggedIn by remember { mutableStateOf(store.isLoggedIn(Source.KUWO)) }
     var youtubeLoggedIn by remember { mutableStateOf(store.isLoggedIn(Source.YOUTUBE)) }
+    var qishuiLoggedIn by remember { mutableStateOf(store.isLoggedIn(Source.QISHUI)) }
+    var spotifyLoggedIn by remember { mutableStateOf(store.isLoggedIn(Source.SPOTIFY)) }
 
     var kugouName by remember { mutableStateOf(store.displayName(Source.KUGOU)) }
     var kugouAvatar by remember { mutableStateOf(store.avatar(Source.KUGOU)) }
@@ -104,6 +106,8 @@ internal fun AccountsPane(nav: NavController) {
         qqLoggedIn = store.isLoggedIn(Source.QQ)
         kuwoLoggedIn = store.isLoggedIn(Source.KUWO)
         youtubeLoggedIn = store.isLoggedIn(Source.YOUTUBE)
+        qishuiLoggedIn = store.isLoggedIn(Source.QISHUI)
+        spotifyLoggedIn = store.isLoggedIn(Source.SPOTIFY)
         qqName = store.displayName(Source.QQ)
         kuwoName = store.displayName(Source.KUWO)
 
@@ -377,6 +381,62 @@ internal fun AccountsPane(nav: NavController) {
                 } else {
                     FilledTonalButton(onClick = {
                         nav.navigate(Routes.loginSource(Source.YOUTUBE)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.min_login)) }
+                }
+            },
+        )
+
+        // ===== 汽水音乐 =====
+        AccountCard(
+            title = stringResource(R.string.src_qishui),
+            avatar = null,
+            name = null,
+            loggedIn = qishuiLoggedIn,
+            statusText = {
+                stringResource(if (qishuiLoggedIn) R.string.min_logged_in else R.string.min_qishui_offline)
+            },
+            actions = {
+                if (qishuiLoggedIn) {
+                    TextButton(onClick = {
+                        store.clearSession(Source.QISHUI)
+                        qishuiLoggedIn = false
+                        nav.navigate(Routes.loginSource(Source.QISHUI)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.min_switch_account)) }
+                    TextButton(onClick = {
+                        store.clearSession(Source.QISHUI)
+                        qishuiLoggedIn = false
+                    }) { Text(stringResource(R.string.min_sign_out), color = MaterialTheme.colorScheme.error) }
+                } else {
+                    FilledTonalButton(onClick = {
+                        nav.navigate(Routes.loginSource(Source.QISHUI)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.min_login)) }
+                }
+            },
+        )
+
+        // ===== Spotify =====
+        AccountCard(
+            title = stringResource(R.string.src_spotify),
+            avatar = null,
+            name = null,
+            loggedIn = spotifyLoggedIn,
+            statusText = {
+                stringResource(if (spotifyLoggedIn) R.string.min_logged_in else R.string.min_spotify_offline)
+            },
+            actions = {
+                if (spotifyLoggedIn) {
+                    TextButton(onClick = {
+                        AppGraph.store.clearSpotifyAuth()
+                        spotifyLoggedIn = false
+                        nav.navigate(Routes.loginSource(Source.SPOTIFY)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.min_switch_account)) }
+                    TextButton(onClick = {
+                        AppGraph.store.clearSpotifyAuth()
+                        spotifyLoggedIn = false
+                    }) { Text(stringResource(R.string.min_sign_out), color = MaterialTheme.colorScheme.error) }
+                } else {
+                    FilledTonalButton(onClick = {
+                        nav.navigate(Routes.loginSource(Source.SPOTIFY)) { launchSingleTop = true }
                     }) { Text(stringResource(R.string.min_login)) }
                 }
             },

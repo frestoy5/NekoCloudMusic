@@ -245,30 +245,31 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 移除 A3.7.0 新增的界面切换与 Android 4 旧版界面，恢复原有 MD3E 界面
-2. 全面移除咪咕音乐：搜索、首页推荐、登录、Cookie 导入与播放解析相关代码和资源
-3. 移除樱、黑金、黑胶、磁带四个旧内置图标及其桌面别名与资源
-4. 移除 B 站视频手势设置（手势默认仍启用）
-5. Miuix 移除与全项目死代码清理保持
-6. 清理已删除功能的后端残留：直播/动态/番剧接口、模型与存储，以及直播弹幕解析
-7. 移除已无入口的旧网络设置项、直播/导航隐藏偏好字段与废弃组件
-8. 移除 Miuix 依赖、全部 Miuix 分支、图标映射与页面动画代码
-9. 清理未使用的 600 个字符串及颜色、数组、图标资源
-10. 修复搜索页音源筛选条与「历史搜索」「清除」重叠的问题
-11. 历史搜索标题和清除按钮增加小方框
-12. 搜索页在咪咕右侧新增自定义音源入口；自动识别已启用的 LX / MusicFree 音源并搜索，结果优先用对应音源解析
-13. 修复底栏进入搜索后返回出现空白页的问题
-14. 软件更名为 NekoMusicA，版本改为 A3.6.0；今后更新标签与安装包统一使用 A 开头
-15. 底栏重排为 首页 / 搜索 / 曲库 / 设置，历史改为曲库；首页左上角抽屉移除，右上角改为刷新
-16. 彻底移除番剧、番剧时间表、动态、直播、追番、番剧下载入口及相关设置
-17. 移除曲库里的咪咕音乐与设置→账号里的咪咕登录
-18. 设置新增搜索，可快速查找音质、主题、图标、自定义音源等设置内容
-19. 关于页移除数据源、平台列表与开源许可卡片；保留完整开源许可文件，并在协议下方增加浏览器入口
-20. 欢迎界面与软件使用协议页自动隐藏播放卡片；协议改为“欢迎使用 NekoMusicA”+ 编号条款
-21. 设置→主题移除 Miuix 风格，以及樱、黑金、黑胶、磁带图标
-22. 首页推荐歌曲与歌单数量增加，可继续滑动浏览
-23. 自定义音源兼容性修复：后台更新检查失败不再导致初始化失败；补齐 LX 的 songId、strMediaMid、albumMid、types、_types 等字段
-24. 曲库标签、设置子页、关于卡片与页面切换加入/优化动画</string>
+    <string name="set_changelog_body">1. 设置→关于新增彩蛋
+2. 移除 A3.7.0 新增的界面切换与 Android 4 旧版界面，恢复原有 MD3E 界面
+3. 全面移除咪咕音乐：搜索、首页推荐、登录、Cookie 导入与播放解析相关代码和资源
+4. 移除樱、黑金、黑胶、磁带四个旧内置图标及其桌面别名与资源
+5. 移除 B 站视频手势设置（手势默认仍启用）
+6. Miuix 移除与全项目死代码清理保持
+7. 清理已删除功能的后端残留：直播/动态/番剧接口、模型与存储，以及直播弹幕解析
+8. 移除已无入口的旧网络设置项、直播/导航隐藏偏好字段与废弃组件
+9. 移除 Miuix 依赖、全部 Miuix 分支、图标映射与页面动画代码
+10. 清理未使用的 600 个字符串及颜色、数组、图标资源
+11. 修复搜索页音源筛选条与「历史搜索」「清除」重叠的问题
+12. 历史搜索标题和清除按钮增加小方框
+13. 搜索页在咪咕右侧新增自定义音源入口；自动识别已启用的 LX / MusicFree 音源并搜索，结果优先用对应音源解析
+14. 修复底栏进入搜索后返回出现空白页的问题
+15. 软件更名为 NekoMusicA，版本改为 A3.6.0；今后更新标签与安装包统一使用 A 开头
+16. 底栏重排为 首页 / 搜索 / 曲库 / 设置，历史改为曲库；首页左上角抽屉移除，右上角改为刷新
+17. 彻底移除番剧、番剧时间表、动态、直播、追番、番剧下载入口及相关设置
+18. 移除曲库里的咪咕音乐与设置→账号里的咪咕登录
+19. 设置新增搜索，可快速查找音质、主题、图标、自定义音源等设置内容
+20. 关于页移除数据源、平台列表与开源许可卡片；保留完整开源许可文件，并在协议下方增加浏览器入口
+21. 欢迎界面与软件使用协议页自动隐藏播放卡片；协议改为“欢迎使用 NekoMusicA”+ 编号条款
+22. 设置→主题移除 Miuix 风格，以及樱、黑金、黑胶、磁带图标
+23. 首页推荐歌曲与歌单数量增加，可继续滑动浏览
+24. 自定义音源兼容性修复：后台更新检查失败不再导致初始化失败；补齐 LX 的 songId、strMediaMid、albumMid、types、_types 等字段
+25. 曲库标签、设置子页、关于卡片与页面切换加入/优化动画</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>
@@ -416,8 +417,8 @@
     <string name="proxy_prompt_continue">继续使用</string>
     <string name="proxy_prompt_disable">关闭代理</string>
     <string name="set_delete">删除</string>
-    <string name="set_sec_custom_sources_title">自定义音源</string>
-    <string name="set_sec_custom_sources_desc">LX / MusicFree 音源</string>
+    <string name="set_sec_custom_sources_title">猫音进化</string>
+    <string name="set_sec_custom_sources_desc">Neri / LX 模组与自定义音源</string>
     <string name="custom_sources_desc">导入第三方 LX Music 或 MusicFree 脚本。脚本在独立沙箱中运行，不会读取本应用账号 Cookie；音源返回的音频版权由用户自行确认。</string>
     <string name="custom_sources_prefer_title">优先使用自定义音源</string>
     <string name="custom_sources_prefer_desc">开启后先尝试自定义音源；失败时再回退内置音源。关闭后只在内置音源失败时使用。</string>
@@ -447,4 +448,17 @@
     <string name="set_about_group_update">更新</string>
     <string name="set_about_browser_desc">在应用内打开网页浏览器</string>
     <string name="set_about_group_help">帮助与协议</string>
+<string name="catmod_desc">安装 NeriPlayer 模组或 LX 自定义音源（支持脚本与 ZIP 包）。模组运行在独立沙箱，请自行确认来源可信与音频版权。</string>
+    <string name="catmod_install_file">从文件安装</string>
+    <string name="catmod_install_paste">粘贴脚本安装</string>
+    <string name="catmod_install_action">安装</string>
+    <string name="catmod_installed">已安装模组：%1$s</string>
+    <string name="catmod_install_failed">模组安装失败</string>
+    <string name="catmod_empty">还没有安装模组</string>
+    <string name="catmod_list_title">已安装模组</string>
+    <string name="catmod_permissions">申请的权限</string>
+    <string name="catmod_settings">模组设置</string>
+    <string name="catmod_delete_title">卸载模组</string>
+    <string name="catmod_delete_desc">确定要卸载「%1$s」吗？</string>
+    <string name="set_about_easter_egg">彩蛋</string>
 </resources>

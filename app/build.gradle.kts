@@ -16,8 +16,8 @@ android {
         // versionCode 由 versionName 去点编码：3.3.0 → 3300000，
         // major*100万 + minor*10万 + patch（patch 需小于 10 万），保证版本号单调递增；
         // versionName 末尾的 beta 之类后缀只写进 name，不参与 versionCode 计算
-        versionCode = 3701000
-        versionName = "A3.7.1"
+        versionCode = 3702000
+        versionName = "A3.7.2"
         vectorDrawables.useSupportLibrary = true
     }
 

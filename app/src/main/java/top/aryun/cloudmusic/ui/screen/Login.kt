@@ -1,5 +1,12 @@
 package top.aryun.cloudmusic.ui.screen
 
+import android.content.Intent
+import android.net.Uri
+import androidx.core.net.toUri
+import androidx.compose.runtime.saveable.rememberSaveable
+import android.util.Base64
+import top.aryun.cloudmusic.core.net.SpotifyApi
+
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.webkit.CookieManager
@@ -150,7 +157,8 @@ private fun Modifier.loginPadding(insets: PaddingValues): Modifier = padding(ins
 private fun loginTabsFor(source: Source): List<LoginTab> = when (source) {
     Source.NETEASE, Source.KUGOU -> listOf(LoginTab.PHONE, LoginTab.QR, LoginTab.WEB, LoginTab.COOKIE)
     Source.BILIBILI -> listOf(LoginTab.PHONE, LoginTab.QR, LoginTab.COOKIE)
-    Source.QQ, Source.KUWO -> listOf(LoginTab.WEB, LoginTab.COOKIE)
+    Source.QQ, Source.KUWO, Source.QISHUI -> listOf(LoginTab.WEB, LoginTab.COOKIE)
+    Source.SPOTIFY -> listOf(LoginTab.WEB)
     Source.YOUTUBE -> listOf(LoginTab.WEB)
     Source.LOCAL -> emptyList()
 }
@@ -167,6 +175,8 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
         Source.KUGOU -> stringResource(R.string.lgn_title_kugou)
         Source.BILIBILI -> stringResource(R.string.lgn_title_bili)
         Source.YOUTUBE -> stringResource(R.string.lgn_title_youtube)
+        Source.QISHUI -> stringResource(R.string.src_qishui)
+        Source.SPOTIFY -> stringResource(R.string.src_spotify)
         Source.LOCAL -> stringResource(R.string.lgn_sign_in)
     }
     val selectedTab = tabs.getOrNull(tab) ?: LoginTab.WEB
@@ -228,6 +238,8 @@ fun SourceLoginScreen(nav: NavController, source: Source) {
                     Source.YOUTUBE -> YouTubeLoginContent(nav)
                     Source.QQ -> QQWebLoginContent(nav)
                     Source.KUWO -> KuwoWebLoginContent(nav)
+                    Source.QISHUI -> QishuiWebLoginContent(nav)
+                    Source.SPOTIFY -> SpotifyLoginContent(nav)
                     Source.LOCAL -> Unit
                 }
             }
@@ -1402,4 +1414,113 @@ private fun createQrBitmap(content: String, sizePx: Int): Bitmap {
     return Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).apply {
         setPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
     }
+}
+
+// ================= 汽水音乐 / Spotify 登录 =================
+
+private const val QISHUI_LOGIN_URL = "https://passport.qishui.com/"
+private const val QISHUI_MOBILE_UA =
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 " +
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+
+@Composable
+private fun QishuiWebLoginContent(nav: NavController) {
+    val store = AppGraph.store
+    WebLoginContent(
+        nav = nav,
+        startUrl = QISHUI_LOGIN_URL,
+        cookieUrls = listOf("https://api.qishui.com", "https://www.qishui.com", "https://passport.qishui.com"),
+        clearKeys = listOf("sessionid", "sso_session", "luna_token", "__sid"),
+        requiredKey = "sessionid",
+        hint = stringResource(R.string.lgn_qishui_web_hint),
+        mobileUa = QISHUI_MOBILE_UA,
+        clearDomains = listOf(null, ".qishui.com", "qishui.com", ".luna.music"),
+    ) { cookies ->
+        store.saveCookies(Source.QISHUI, cookies)
+    }
+}
+
+/** Spotify OAuth PKCE 登录：用户注册应用填入 Client ID，用系统浏览器完成授权后粘贴回调 code。 */
+@Composable
+private fun SpotifyLoginContent(nav: NavController) {
+    val context = LocalContext.current
+    val store = AppGraph.store
+    val scope = rememberCoroutineScope()
+    var clientId by remember { mutableStateOf(store.spotifyClientId) }
+    var verifier by rememberSaveable { mutableStateOf(generateCodeVerifier()) }
+    var state by rememberSaveable { mutableStateOf(generateCodeVerifier()) }
+    var code by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SettingBlockItem(description = stringResource(R.string.lgn_spotify_hint)) {
+            OutlinedTextField(
+                value = clientId,
+                onValueChange = {
+                    clientId = it
+                    store.spotifyClientId = it
+                },
+                singleLine = true,
+                label = stringResource(R.string.lgn_spotify_client_id),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = {
+                    if (clientId.isBlank()) {
+                        status = context.getString(R.string.lgn_spotify_need_client_id)
+                        return@Button
+                    }
+                    val challenge = codeChallengeS256(verifier)
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, SpotifyApi.loginUrl(clientId, state, challenge).toUri()))
+                    }.onFailure { status = it.message }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.lgn_spotify_open_browser)) }
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = code,
+                onValueChange = { code = it },
+                singleLine = true,
+                label = stringResource(R.string.lgn_spotify_code),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = {
+                    if (code.isBlank() || clientId.isBlank()) return@Button
+                    busy = true
+                    status = null
+                    scope.launch {
+                        runCatching { SpotifyApi.exchangeCode(code.trim(), verifier, clientId.trim()) }
+                            .onSuccess { ok ->
+                                status = if (ok) context.getString(R.string.lgn_login_success) else context.getString(R.string.lgn_login_fail)
+                                if (ok) nav.popBackStack()
+                            }
+                            .onFailure { status = it.message }
+                        busy = false
+                    }
+                },
+                enabled = !busy && code.isNotBlank() && clientId.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (busy) "…" else stringResource(R.string.lgn_web_done)) }
+            status?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+private fun generateCodeVerifier(): String = buildString {
+    val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+    repeat(64) { append(chars[java.util.Random().nextInt(chars.length)]) }
+}
+
+private fun codeChallengeS256(verifier: String): String {
+    val md = java.security.MessageDigest.getInstance("SHA-256")
+    return Base64.encodeToString(md.digest(verifier.toByteArray(Charsets.US_ASCII)), Base64.NO_WRAP or Base64.URL_SAFE)
+        .trimEnd('=')
 }

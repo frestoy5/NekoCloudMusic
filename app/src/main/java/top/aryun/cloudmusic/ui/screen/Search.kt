@@ -98,6 +98,8 @@ import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KuwoApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
+import top.aryun.cloudmusic.core.net.QishuiApi
+import top.aryun.cloudmusic.core.net.SpotifyApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
@@ -141,6 +143,8 @@ private suspend fun searchSongsOn(source: Source, term: String): List<Song> = wh
     Source.NETEASE -> NeteaseApi.searchSongs(term).items
     Source.QQ -> QQApi.searchSongs(term).items
     Source.KUWO -> KuwoApi.searchSongs(term).items
+    Source.QISHUI -> QishuiApi.searchSongs(term).items
+    Source.SPOTIFY -> if (SpotifyApi.isLoggedIn()) SpotifyApi.searchSongs(term).items else emptyList()
     Source.KUGOU -> KugouApi.searchSongs(term).items
     Source.BILIBILI -> BiliApi.searchSongs(term).items
     Source.YOUTUBE -> YouTubeApi.searchSongs(term).items

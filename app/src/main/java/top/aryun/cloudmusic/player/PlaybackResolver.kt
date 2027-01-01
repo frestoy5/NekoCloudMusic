@@ -10,6 +10,8 @@ import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KuwoApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
+import top.aryun.cloudmusic.core.net.QishuiApi
+import top.aryun.cloudmusic.core.net.SpotifyApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.util.AppLocale
 import top.aryun.cloudmusic.util.isDirectUrl
@@ -67,6 +69,8 @@ object PlaybackResolver {
             Source.KUWO -> KuwoApi.songUrl(song).withSource(Source.KUWO)
 
             // id 即 YouTube 的 videoId；登录与取流由移植过来的 Innertube 栈处理
+            Source.QISHUI -> QishuiApi.songUrl(song).withSource(Source.QISHUI)
+            Source.SPOTIFY -> SpotifyApi.songUrl(song).withSource(Source.SPOTIFY)
             Source.YOUTUBE -> ResolveResult(
                 url = YouTubeApi.songUrl(song.id),
                 reason = AppLocale.string(R.string.ply_err_youtube_stream),
@@ -102,7 +106,7 @@ object PlaybackResolver {
         }
         val custom = AppGraph.customSources
         val customSupported = song.source in setOf(
-            Source.NETEASE, Source.QQ, Source.KUGOU, Source.KUWO,
+            Source.NETEASE, Source.QQ, Source.KUGOU, Source.KUWO, Source.QISHUI, Source.SPOTIFY,
         )
         val hasCustom = customSupported && custom.store.snapshot().any { it.enabled }
         var customTried = false

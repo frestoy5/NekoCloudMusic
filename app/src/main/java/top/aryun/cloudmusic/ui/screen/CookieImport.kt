@@ -100,6 +100,14 @@ private fun cookieSpec(source: Source): CookieSpec = when (source) {
             if (userid.isNotBlank()) AppGraph.store.saveDisplayName(Source.KUWO, "酷我 $userid")
         },
     )
+    Source.QISHUI -> CookieSpec(
+        requiredNames = "sessionid / sso_session / luna_token / __sid",
+        valid = { cookies ->
+            !cookies["sessionid"].isNullOrBlank() || !cookies["sso_session"].isNullOrBlank() ||
+                !cookies["luna_token"].isNullOrBlank() || !cookies["__sid"].isNullOrBlank()
+        },
+        save = { cookies -> AppGraph.store.saveCookies(Source.QISHUI, cookies) },
+    )
     else -> CookieSpec("", { false }, {})
 }
 

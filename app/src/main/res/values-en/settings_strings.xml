@@ -242,30 +242,31 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Removed the UI style switch and Android 4 interface added in A3.7.0, restoring the original MD3E interface
-2. Fully removed Migu Music: search, home recommendations, login, cookie import and playback resolution code and resources
-3. Removed the four old built-in icons (Sakura, Gold, Vinyl, Cassette) and their launcher aliases and resources
-4. Removed the Bilibili video gesture settings (gestures remain enabled by default)
-5. Kept the Miuix removal and all dead-code cleanup from A3.6.3
-6. Removed leftover backend code for deleted features: live, feed, anime APIs and models, plus live danmaku parsing
-7. Removed unreachable network settings, unused live/navigation preferences, and dead components
-8. Removed the Miuix dependency, all Miuix branches, icon mapping, and page-motion code
-9. Removed 600 unused strings plus unused colors, arrays, and icon resources
-10. Fixed the source filter row overlapping Search history and Clear on the Search page
-11. Added small bordered boxes around the Search history title and Clear button
-12. Added a Custom Sources entry to the right of Migu in Search; it auto-detects enabled LX / MusicFree sources, searches them, and resolves results through the matching source first
-13. Fixed the Search tab becoming blank after returning from the full-screen search
-14. Renamed the app to NekoMusicA and moved to version A3.6.0; future release tags and APK names use the A prefix
-15. Reordered the bottom bar to Home / Search / Library / Settings, renamed History to Library, removed the Home drawer, and changed the Home top-right action to Refresh
-16. Removed anime, the anime schedule, the feed, live rooms, followed-anime, anime downloads, and their settings
-17. Removed Migu Music from Library and Migu sign-in from Settings → Accounts
-18. Added a settings search for quality, theme, icons, custom sources, and other settings
-19. Removed the data sources, platform list, and open-source license card from About; kept the full license files and added a browser entry below the agreement
-20. The player card now hides on the Welcome and Software Terms pages; the agreement now reads “Welcome to NekoMusicA” followed by numbered clauses
-21. Removed the Miuix style and the Sakura, Gold, Vinyl, and Cassette icons from Settings → Theme
-22. Increased the number of songs and playlists on Home for continued scrolling
-23. Fixed custom source compatibility: failing background update checks no longer break initialization, and LX fields such as songId, strMediaMid, albumMid, types, and _types are now supplied
-24. Added/improved animations for Library tabs, settings subpages, About cards, and page transitions</string>
+    <string name="set_changelog_body">1. Added an Easter egg in Settings → About
+2. Removed the UI style switch and Android 4 interface added in A3.7.0, restoring the original MD3E interface
+3. Fully removed Migu Music: search, home recommendations, login, cookie import and playback resolution code and resources
+4. Removed the four old built-in icons (Sakura, Gold, Vinyl, Cassette) and their launcher aliases and resources
+5. Removed the Bilibili video gesture settings (gestures remain enabled by default)
+6. Kept the Miuix removal and all dead-code cleanup from A3.6.3
+7. Removed leftover backend code for deleted features: live, feed, anime APIs and models, plus live danmaku parsing
+8. Removed unreachable network settings, unused live/navigation preferences, and dead components
+9. Removed the Miuix dependency, all Miuix branches, icon mapping, and page-motion code
+10. Removed 600 unused strings plus unused colors, arrays, and icon resources
+11. Fixed the source filter row overlapping Search history and Clear on the Search page
+12. Added small bordered boxes around the Search history title and Clear button
+13. Added a Custom Sources entry to the right of Migu in Search; it auto-detects enabled LX / MusicFree sources, searches them, and resolves results through the matching source first
+14. Fixed the Search tab becoming blank after returning from the full-screen search
+15. Renamed the app to NekoMusicA and moved to version A3.6.0; future release tags and APK names use the A prefix
+16. Reordered the bottom bar to Home / Search / Library / Settings, renamed History to Library, removed the Home drawer, and changed the Home top-right action to Refresh
+17. Removed anime, the anime schedule, the feed, live rooms, followed-anime, anime downloads, and their settings
+18. Removed Migu Music from Library and Migu sign-in from Settings → Accounts
+19. Added a settings search for quality, theme, icons, custom sources, and other settings
+20. Removed the data sources, platform list, and open-source license card from About; kept the full license files and added a browser entry below the agreement
+21. The player card now hides on the Welcome and Software Terms pages; the agreement now reads “Welcome to NekoMusicA” followed by numbered clauses
+22. Removed the Miuix style and the Sakura, Gold, Vinyl, and Cassette icons from Settings → Theme
+23. Increased the number of songs and playlists on Home for continued scrolling
+24. Fixed custom source compatibility: failing background update checks no longer break initialization, and LX fields such as songId, strMediaMid, albumMid, types, and _types are now supplied
+25. Added/improved animations for Library tabs, settings subpages, About cards, and page transitions</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
@@ -413,8 +414,8 @@
     <string name="proxy_prompt_continue">Continue</string>
     <string name="proxy_prompt_disable">Turn off proxy</string>
     <string name="set_delete">Delete</string>
-    <string name="set_sec_custom_sources_title">Custom sources</string>
-    <string name="set_sec_custom_sources_desc">LX / MusicFree sources</string>
+    <string name="set_sec_custom_sources_title">CatMod Evolution</string>
+    <string name="set_sec_custom_sources_desc">Neri / LX mods and custom sources</string>
     <string name="custom_sources_desc">Import third-party LX Music or MusicFree scripts. Scripts run in an isolated sandbox and cannot read this app’s account cookies. You are responsible for confirming the rights to audio returned by a source.</string>
     <string name="custom_sources_prefer_title">Prefer custom sources</string>
     <string name="custom_sources_prefer_desc">Try enabled custom sources first and fall back to built-in sources on failure. When off, use custom sources only after built-in sources fail.</string>
@@ -444,4 +445,17 @@
     <string name="set_about_group_update">Updates</string>
     <string name="set_about_browser_desc">Open the in-app web browser</string>
     <string name="set_about_group_help">Help &amp; terms</string>
+<string name="catmod_desc">Install NeriPlayer mods or LX custom sources (scripts and ZIP packages). Mods run in an isolated sandbox; confirm source trust and audio rights yourself.</string>
+    <string name="catmod_install_file">Install from file</string>
+    <string name="catmod_install_paste">Paste script</string>
+    <string name="catmod_install_action">Install</string>
+    <string name="catmod_installed">Installed mod: %1$s</string>
+    <string name="catmod_install_failed">Failed to install mod</string>
+    <string name="catmod_empty">No mods installed</string>
+    <string name="catmod_list_title">Installed mods</string>
+    <string name="catmod_permissions">Requested permissions</string>
+    <string name="catmod_settings">Mod settings</string>
+    <string name="catmod_delete_title">Uninstall mod</string>
+    <string name="catmod_delete_desc">Uninstall "%1$s"?</string>
+    <string name="set_about_easter_egg">Easter egg</string>
 </resources>

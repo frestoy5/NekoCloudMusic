@@ -8,6 +8,8 @@ import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.KuwoApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
+import top.aryun.cloudmusic.core.net.QishuiApi
+import top.aryun.cloudmusic.core.net.SpotifyApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.util.NPLogger
 import java.util.concurrent.ConcurrentHashMap
@@ -84,6 +86,8 @@ internal object SourceFallback {
             Source.BILIBILI,
             Source.QQ,
             Source.KUWO,
+            Source.QISHUI,
+            Source.SPOTIFY,
         )
         val start = all.indexOf(source).coerceAtLeast(0)
         return (1 until all.size).map { all[(start + it) % all.size] }
@@ -149,6 +153,8 @@ internal object SourceFallback {
         Source.YOUTUBE -> YouTubeApi.searchSongs(query).items
         Source.QQ -> QQApi.searchSongs(query).items
         Source.KUWO -> KuwoApi.searchSongs(query).items
+        Source.QISHUI -> QishuiApi.searchSongs(query).items
+        Source.SPOTIFY -> if (SpotifyApi.isLoggedIn()) SpotifyApi.searchSongs(query).items else emptyList()
         // 本机音乐只能播本地文件，没有可检索的远端曲库
         Source.LOCAL -> emptyList()
     }

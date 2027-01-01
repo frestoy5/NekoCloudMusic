@@ -1,9 +1,10 @@
 # NekoMusicA 更新日志
 
-> 覆盖 CloudMusic 2.8.0 到 NekoMusicA A3.7.1。每个版本的单独文件在 `docs/`；GitHub Releases 的每个 tag 也保留了对应版本的更新日志。
+> 覆盖 CloudMusic 2.8.0 到 NekoMusicA A3.7.2。每个版本的单独文件在 `docs/`；GitHub Releases 的每个 tag 也保留了对应版本的更新日志。
 
 | 版本 | 日期 | 说明 |
 | --- | --- | --- |
+| [A3.7.2](#a372) | 2027-01-01 | 汽水音乐与 Spotify 接入、猫音进化模组系统、彩蛋 |
 | [A3.7.1](#a371) | 2026-12-31 | 移除设置→主题界面切换与 Android 4 Holo UI，恢复 MD3E 界面 |
 | [A3.7.0](#a370) | 2026-12-31 | 设置→主题新增界面切换（新版 MD3E / 旧版 Android 4 Holo UI）；全面删除咪咕、旧图标与别名、许可文件、B 站视频手势设置 |
 | [A3.6.3](#a363) | 2026-12-31 | 清理已删除功能的残留后端/偏好/资源，彻底移除 Miuix 分支与依赖 |
@@ -35,6 +36,26 @@
 
 ---
 
+
+<a id="a372"></a>
+
+## NekoMusicA A3.7.2 更新日志
+
+**版本号**：A3.7.2（3702000）
+**日期**：2027-01-01
+**包名**：`top.aryun.cloudmusic`（可覆盖升级，保留数据）
+
+- 设置 → 账号新增汽水音乐与 Spotify 登录，两者可在搜索页与首页看到。
+- 设置 → 自定义音源更名为「猫音进化」，移植 NeriPlayer 模组清单/包解析、安装、权限与设置管理。
+- 设置 → 关于新增彩蛋。
+
+## 安装包
+
+- 文件：`NekoMusicA-A3.7.2-release.apk`
+- 大小：28,840,082 字节
+- SHA-256：`5bad3de50d2833c97716c7dc90480f135739edd96dfd41f6d64df1c4ed53216e`
+- 已通过 `testReleaseUnitTest`、`assembleRelease`、`lintVitalRelease` 和 v2 签名校验。
+- 本地副本：`/sdcard/Download/DSH-Go/NekoMusicA-A3.7.2-release.apk`
 
 <a id="a371"></a>
 

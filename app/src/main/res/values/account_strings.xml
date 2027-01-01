@@ -250,4 +250,12 @@
     <string name="lib_local_playlist_not_found">歌单不存在或已被删除</string>
     <string name="lgn_web_done">完成</string>
     <string name="lgn_web_cookie_missing">还没有读取到登录 Cookie，请先在网页完成登录</string>
+    <string name="lgn_qishui_web_hint">请在下方完成汽水音乐登录，检测到 Cookie 后自动保存</string>
+    <string name="lgn_spotify_hint">在 developer.spotify.com 创建应用并添加 http://127.0.0.1:8080/callback 为 Redirect URI，填入 Client ID 后授权登录。仅播放公开 30 秒预览。</string>
+    <string name="lgn_spotify_client_id">Spotify Client ID</string>
+    <string name="lgn_spotify_open_browser">打开 Spotify 授权页面</string>
+    <string name="lgn_spotify_code">粘贴回调地址中的 code</string>
+    <string name="lgn_spotify_need_client_id">请先填写 Client ID</string>
+    <string name="min_qishui_offline">未登录汽水音乐</string>
+    <string name="min_spotify_offline">未登录 Spotify</string>
 </resources>

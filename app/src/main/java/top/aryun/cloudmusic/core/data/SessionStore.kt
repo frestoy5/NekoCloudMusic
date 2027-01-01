@@ -12,6 +12,7 @@ import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.SongInfoEdit
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.YouTubeApi
+import top.aryun.cloudmusic.core.net.SpotifyApi
 
 /** 上次播放快照（队列、当前下标、进度毫秒）。 */
 data class PlaybackSession(val songs: List<Song>, val index: Int, val positionMs: Long)
@@ -104,6 +105,12 @@ class SessionStore(context: Context) {
         Source.BILIBILI -> !cookieMap(source)["SESSDATA"].isNullOrBlank()
         // YouTube 登录态在 YouTubeAuthRepository 的加密存储里，不落 SessionStore cookie。
         Source.YOUTUBE -> YouTubeApi.isLoggedIn()
+        Source.QISHUI -> {
+            val c = cookieMap(source)
+            !c["sessionid"].isNullOrBlank() || !c["sso_session"].isNullOrBlank() ||
+                !c["luna_token"].isNullOrBlank() || !c["__sid"].isNullOrBlank()
+        }
+        Source.SPOTIFY -> SpotifyApi.isLoggedIn()
         // 本机音乐不需要任何登录态
         Source.LOCAL -> true
     }
@@ -619,6 +626,32 @@ class SessionStore(context: Context) {
         get() = prefs.getFloat(KEY_FONT_SCALE, 1f).coerceIn(FONT_SCALE_MIN, FONT_SCALE_MAX)
         set(value) = prefs.edit { putFloat(KEY_FONT_SCALE, value.coerceIn(FONT_SCALE_MIN, FONT_SCALE_MAX)) }
 
+
+    // ---------- Spotify OAuth ----------
+    var spotifyClientId: String
+        get() = prefs.getString(KEY_SPOTIFY_CLIENT_ID, "") ?: ""
+        set(value) = prefs.edit { putString(KEY_SPOTIFY_CLIENT_ID, value.trim()) }
+
+    fun spotifyAccessToken(): String? = prefs.getString(KEY_SPOTIFY_ACCESS, null)
+    fun spotifyRefreshToken(): String? = prefs.getString(KEY_SPOTIFY_REFRESH, null)
+    fun spotifyExpiresAt(): Long = prefs.getLong(KEY_SPOTIFY_EXPIRES, 0L)
+
+    fun saveSpotifyAuth(access: String, refresh: String, expiresInSeconds: Long) {
+        prefs.edit {
+            putString(KEY_SPOTIFY_ACCESS, access)
+            if (refresh.isNotBlank()) putString(KEY_SPOTIFY_REFRESH, refresh)
+            putLong(KEY_SPOTIFY_EXPIRES, System.currentTimeMillis() + expiresInSeconds * 1000L - 60_000L)
+        }
+    }
+
+    fun clearSpotifyAuth() {
+        prefs.edit {
+            remove(KEY_SPOTIFY_ACCESS)
+            remove(KEY_SPOTIFY_REFRESH)
+            remove(KEY_SPOTIFY_EXPIRES)
+        }
+    }
+
     // ---------- 底栏净化（隐藏不常用入口） ----------
     /** 底栏入口开关改变时自增，让 App 根部的底部导航立刻重排。 */
     val navSettingsRevision = MutableStateFlow(0)
@@ -1002,6 +1035,8 @@ class SessionStore(context: Context) {
             Source.KUGOU -> KEY_EFFECT_KUGOU
             Source.BILIBILI -> KEY_EFFECT_BILIBILI
             Source.YOUTUBE -> KEY_EFFECT_YOUTUBE
+            Source.QISHUI -> KEY_EFFECT_QISHUI
+            Source.SPOTIFY -> KEY_EFFECT_SPOTIFY
             Source.LOCAL -> KEY_EFFECT_LOCAL
         },
         audioEffect,
@@ -1108,6 +1143,10 @@ class SessionStore(context: Context) {
                     Source.KUGOU -> KEY_EFFECT_KUGOU
                     Source.BILIBILI -> KEY_EFFECT_BILIBILI
                     Source.YOUTUBE -> KEY_EFFECT_YOUTUBE
+                    Source.QISHUI -> KEY_EFFECT_QISHUI
+                    Source.SPOTIFY -> KEY_EFFECT_SPOTIFY
+            Source.QISHUI -> KEY_EFFECT_QISHUI
+            Source.SPOTIFY -> KEY_EFFECT_SPOTIFY
                             Source.LOCAL -> KEY_EFFECT_LOCAL
                 },
                 enabled,
@@ -1202,6 +1241,10 @@ class SessionStore(context: Context) {
         private const val DOWNLOAD_LIMIT = 500
 
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_SPOTIFY_CLIENT_ID = "spotify_client_id"
+        private const val KEY_SPOTIFY_ACCESS = "spotify_access"
+        private const val KEY_SPOTIFY_REFRESH = "spotify_refresh"
+        private const val KEY_SPOTIFY_EXPIRES = "spotify_expires"
         private const val KEY_SCREEN_ORIENTATION = "screen_orientation"
 
         // ---------- Hook（Xposed 拓展） ----------
@@ -1362,6 +1405,8 @@ class SessionStore(context: Context) {
         private const val KEY_EFFECT_KUGOU = "effect_kugou"
         private const val KEY_EFFECT_BILIBILI = "effect_bilibili"
         private const val KEY_EFFECT_YOUTUBE = "effect_youtube"
+        private const val KEY_EFFECT_QISHUI = "effect_qishui"
+        private const val KEY_EFFECT_SPOTIFY = "effect_spotify"
         private const val KEY_EFFECT_LOCAL = "effect_local"
 
         private const val KEY_LAST_QUEUE = "last_queue"

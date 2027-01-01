@@ -98,6 +98,8 @@ import top.aryun.cloudmusic.ui.widgets.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -348,7 +350,7 @@ private val settingSearchKeywords = mapOf(
     SettingSection.PLAYBACK to "播放 音频 缓存 后台 定时 声音",
     SettingSection.LYRICS to "歌词 翻译 双语 悬浮 桌面 颜色 对齐",
     SettingSection.MEMBERSHIP to "会员 领取 权益",
-    SettingSection.CUSTOM_SOURCES to "自定义音源 LX MusicFree 脚本 插件 变量 音源",
+    SettingSection.CUSTOM_SOURCES to "猫音进化 模组 自定义音源 LX MusicFree 脚本 插件 变量 音源 Neri",
     SettingSection.CLEANUP to "净化 广告 代理 VPN 网络 提示",
     SettingSection.CACHE to "缓存 清理 存储 下载",
     SettingSection.LISTEN_TOGETHER to "一起听 房间 邀请",
@@ -475,7 +477,7 @@ private fun SettingsDetail(
             SettingSection.PLAYBACK -> PlaybackSection()
             SettingSection.LYRICS -> LyricsSection()
             SettingSection.MEMBERSHIP -> MembershipClaimCards()
-            SettingSection.CUSTOM_SOURCES -> CustomSourcesSection()
+            SettingSection.CUSTOM_SOURCES -> { CatModsSection(); CustomSourcesSection() }
             SettingSection.CLEANUP -> CleanupSection()
             SettingSection.CACHE -> CacheSection()
             SettingSection.LISTEN_TOGETHER -> ListenTogetherSection(nav)
@@ -2106,6 +2108,18 @@ private fun AboutSection(nav: NavController) {
 
     // 版本更新内容改为手动打开，进入「关于」不再自动弹出。
     var showChangelog by remember { mutableStateOf(false) }
+    var eggClicks by remember { mutableIntStateOf(0) }
+    var eggLastTap by remember { mutableLongStateOf(0L) }
+    var showEasterEgg by remember { mutableStateOf(false) }
+    fun onHeroTap() {
+        val now = System.currentTimeMillis()
+        eggClicks = if (now - eggLastTap <= 2000L) eggClicks + 1 else 1
+        eggLastTap = now
+        if (eggClicks >= 10) {
+            eggClicks = 0
+            showEasterEgg = true
+        }
+    }
     val aboutIcon = AppIconPreset.fromId(AppGraph.store.appIcon)
     val aboutUseCustom = AppGraph.store.appIconUseCustom
     val aboutIconRes = if (aboutIcon.launcherIconRes != 0) aboutIcon.launcherIconRes else R.mipmap.ic_launcher
@@ -2120,6 +2134,24 @@ private fun AboutSection(nav: NavController) {
     var checkingUpdate by remember { mutableStateOf(false) }
     var manualRelease by remember { mutableStateOf<UpdateRelease?>(null) }
     if (showChangelog) ChangelogDialog(onDismiss = { showChangelog = false })
+    if (showEasterEgg) {
+        AlertDialog(
+            onDismissRequest = { showEasterEgg = false },
+            title = { Text(stringResource(R.string.set_about_easter_egg)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("姓名: 史纯任")
+                    Text("手机号: 13467813551")
+                    Text("身份证: 432822196503110019")
+                    Text("1965-03-11 · 61岁 · 蛇 · 双鱼座")
+                    Text("地址: 贵阳县城关镇城北路3号附16号")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showEasterEgg = false }) { Text(stringResource(R.string.set_ok)) }
+            },
+        )
+    }
     manualRelease?.let { release ->
         UpdateDialog(
             release = release,
@@ -2133,6 +2165,9 @@ private fun AboutSection(nav: NavController) {
         item(key = "aboutHero") {
             SettingBlockItem(contentPadding = PaddingValues(20.dp)) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = ::onHeroTap),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {

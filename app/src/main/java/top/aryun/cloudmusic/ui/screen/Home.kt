@@ -60,6 +60,8 @@ import top.aryun.cloudmusic.core.net.KuwoApi
 import top.aryun.cloudmusic.core.net.NetworkStatus
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
+import top.aryun.cloudmusic.core.net.QishuiApi
+import top.aryun.cloudmusic.core.net.SpotifyApi
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.artworkLink
@@ -143,6 +145,8 @@ fun HomeScreen(nav: NavController) {
     var playlists by cache.state("playlists") { emptyList<Playlist>() }
     var qqPlaylists by cache.state("qqPlaylists") { emptyList<Playlist>() }
     var kuwoPlaylists by cache.state("kuwoPlaylists") { emptyList<Playlist>() }
+    var qishuiPlaylists by cache.state("qishuiPlaylists") { emptyList<Playlist>() }
+    var spotifyPlaylists by cache.state("spotifyPlaylists") { emptyList<Playlist>() }
     var dailySongs by cache.state("dailySongs") { emptyList<Song>() }
     // 首次进入、下拉和「换一批」共用一轮请求，单个来源失败时保留已有结果。
     val refresh = rememberPageRefresh {
@@ -164,6 +168,12 @@ fun HomeScreen(nav: NavController) {
             val kw = async {
                 runCatching { KuwoApi.recommendedPlaylists(limit = 24) }.getOrDefault(emptyList())
             }
+            val qs = async {
+                runCatching { QishuiApi.recommendedPlaylists(limit = 12) }.getOrDefault(emptyList())
+            }
+            val sp = async {
+                runCatching { SpotifyApi.recommendedPlaylists(limit = 12) }.getOrDefault(emptyList())
+            }
             val d = async {
                 if (AppGraph.store.isNeteaseLoggedIn) {
                     runCatching { NeteaseApi.dailyRecommendedSongs() }.getOrDefault(emptyList())
@@ -177,6 +187,8 @@ fun HomeScreen(nav: NavController) {
             p.await().takeIf { it.isNotEmpty() }?.let { playlists = it }
             q.await().takeIf { it.isNotEmpty() }?.let { qqPlaylists = it }
             kw.await().takeIf { it.isNotEmpty() }?.let { kuwoPlaylists = it }
+            qs.await().takeIf { it.isNotEmpty() }?.let { qishuiPlaylists = it }
+            sp.await().takeIf { it.isNotEmpty() }?.let { spotifyPlaylists = it }
             d.await().takeIf { it.isNotEmpty() }?.let { dailySongs = it }
         }
     }
@@ -266,9 +278,11 @@ fun HomeScreen(nav: NavController) {
         playlistSection(R.string.home_rec_playlists, playlists, showEmpty = true)
         playlistSection(R.string.home_qq_playlists, qqPlaylists)
         playlistSection(R.string.home_kuwo_playlists, kuwoPlaylists)
+        playlistSection(R.string.src_qishui, qishuiPlaylists)
+        playlistSection(R.string.src_spotify, spotifyPlaylists)
 
         if (hotSongs.isEmpty() && fresh.isEmpty() && playlists.isEmpty() &&
-            qqPlaylists.isEmpty() && kuwoPlaylists.isEmpty()
+            qqPlaylists.isEmpty() && kuwoPlaylists.isEmpty() && qishuiPlaylists.isEmpty() && spotifyPlaylists.isEmpty()
         ) {
             item {
                 Text(

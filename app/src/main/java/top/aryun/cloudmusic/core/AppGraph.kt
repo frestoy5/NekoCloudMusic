@@ -3,6 +3,7 @@ package top.aryun.cloudmusic.core
 import android.content.Context
 import okhttp3.OkHttpClient
 import top.aryun.cloudmusic.core.data.SessionStore
+import top.aryun.cloudmusic.core.catmod.CatModManager
 import top.aryun.cloudmusic.core.customsource.CustomSourceManager
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliClient
@@ -41,6 +42,10 @@ object AppGraph {
     lateinit var customSources: CustomSourceManager
         private set
 
+    /** 猫音进化：Neri/LX 模组仓库。 */
+    lateinit var catMods: CatModManager
+        private set
+
     /** 一起听本地偏好（服务端地址、昵称、身份 UUID、房间默认设置）。 */
     lateinit var listenTogetherPrefs: ListenTogetherPrefs
         private set
@@ -67,6 +72,7 @@ object AppGraph {
         applicationContext = app
         store = SessionStore(app)
         customSources = CustomSourceManager(app)
+        catMods = CatModManager(app)
         netease = NeteaseClient().apply { setPersistedCookies(store.neteaseCookieMap()) }
         kugou = KugouClient(app).apply { seed(store.cookieMap(Source.KUGOU)) }
         bilibili = BiliClient().apply { seed(store.cookieMap(Source.BILIBILI)) }
