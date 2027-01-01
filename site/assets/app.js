@@ -268,4 +268,27 @@
       window.scrollTo({ top: top, behavior: 'smooth' });
     });
   });
+
+  /* ===== 明暗主题手动切换（默认跟随系统） ===== */
+  var themeBtn = document.getElementById('themeBtn');
+  var themeKey = 'nekomusica-theme';
+  function currentDark(){
+    var t = null;
+    try { t = localStorage.getItem(themeKey); } catch (e) {}
+    if (t === 'dark') return true;
+    if (t === 'light') return false;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme', currentDark() ? 'dark' : 'light');
+  }
+  applyTheme();
+  if (themeBtn){
+    themeBtn.addEventListener('click', function(){
+      var next = currentDark() ? 'light' : 'dark';
+      try { localStorage.setItem(themeKey, next); } catch (e) {}
+      applyTheme();
+    });
+  }
+
 })();
