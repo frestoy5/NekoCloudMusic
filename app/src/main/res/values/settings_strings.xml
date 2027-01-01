@@ -245,7 +245,7 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 设置→关于新增彩蛋
+    <string name="set_changelog_body">1. 在软件里更新了彩蛋
 2. 移除 A3.7.0 新增的界面切换与 Android 4 旧版界面，恢复原有 MD3E 界面
 3. 全面移除咪咕音乐：搜索、首页推荐、登录、Cookie 导入与播放解析相关代码和资源
 4. 移除樱、黑金、黑胶、磁带四个旧内置图标及其桌面别名与资源

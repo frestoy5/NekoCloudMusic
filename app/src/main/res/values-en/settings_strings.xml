@@ -242,7 +242,7 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Added an Easter egg in Settings → About
+    <string name="set_changelog_body">1. Added an Easter egg in the app
 2. Removed the UI style switch and Android 4 interface added in A3.7.0, restoring the original MD3E interface
 3. Fully removed Migu Music: search, home recommendations, login, cookie import and playback resolution code and resources
 4. Removed the four old built-in icons (Sakura, Gold, Vinyl, Cassette) and their launcher aliases and resources
