@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
@@ -82,6 +83,7 @@ internal fun VideoPlayer(
     var duration by remember { mutableLongStateOf(0L) }
     var position by remember { mutableLongStateOf(player.currentPosition) }
     var seeking by remember { mutableStateOf<Long?>(null) }
+    val dragging by remember { derivedStateOf { seeking != null } }
     var original by remember { mutableStateOf<PlaybackParameters?>(null) }
     var visible by remember { mutableStateOf(true) }
     var interaction by remember { mutableIntStateOf(0) }
@@ -143,14 +145,14 @@ internal fun VideoPlayer(
             seeking = null
         }
     }
-    LaunchedEffect(controls, playing) {
-        while (controls && playing) {
+    LaunchedEffect(controls, playing, dragging) {
+        while (controls && playing && !dragging) {
             position = player.currentPosition.coerceIn(0L, duration)
             delay(200)
         }
     }
-    LaunchedEffect(controls, playing, seeking != null, interaction) {
-        if (controls && playing && seeking == null) {
+    LaunchedEffect(controls, playing, dragging, interaction) {
+        if (controls && playing && !dragging) {
             delay(3400)
             visible = false
         }
@@ -244,9 +246,9 @@ internal fun VideoPlayer(
                     )
                 },
         )
-        if (buffering && seeking == null) InlineLoader(Modifier.align(Alignment.Center), Color.White)
+        if (buffering && !dragging) InlineLoader(Modifier.align(Alignment.Center), Color.White)
         val badge = if (original != null && holdRate != null) videoSpeedLabel(holdRate) else feedback
-        if (badge != null && seeking == null) {
+        if (badge != null && !dragging) {
             Surface(
                 modifier = Modifier.align(Alignment.Center),
                 shape = CircleShape,
@@ -262,7 +264,9 @@ internal fun VideoPlayer(
         val wide = maxWidth >= 500.dp
         val previewWidth = minOf(168.dp, (maxHeight - 108.dp).coerceAtLeast(0.dp) * 16 / 9)
         val travel = (maxWidth - maxOf(96.dp, previewWidth) - 32.dp).coerceAtLeast(0.dp)
-        val fraction = (seeking ?: position).toFloat() / duration.coerceAtLeast(1L)
+        val backdrop = remember {
+            Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f)))
+        }
         val label = stringResource(R.string.pl_progress)
         AnimatedVisibility(
             visible = controls,
@@ -270,21 +274,23 @@ internal fun VideoPlayer(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
+            val shown = seeking ?: position
+            val fraction = shown.toFloat() / duration.coerceAtLeast(1L)
             Column(
                 Modifier.fillMaxWidth().then(if (applyInsets) Modifier.navigationBarsPadding() else Modifier),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                seeking?.let { target ->
-                    VideoPreview(
-                        source = preview.takeIf { previews && previewWidth >= 80.dp },
-                        position = target,
-                        width = previewWidth,
-                        modifier = Modifier.offset(x = travel * (fraction - 0.5f)).padding(bottom = 4.dp),
-                    )
-                }
+                VideoPreview(
+                    source = preview.takeIf { previews && previewWidth >= 80.dp },
+                    position = seeking,
+                    width = previewWidth,
+                    modifier = Modifier.graphicsLayer {
+                        translationX = travel.toPx() * (fraction - 0.5f)
+                    }.padding(bottom = 4.dp),
+                )
                 Row(
                     Modifier.fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f))))
+                        .background(backdrop)
                         .padding(start = 6.dp, end = 6.dp, top = 12.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -306,7 +312,7 @@ internal fun VideoPlayer(
                             Icon(Icons.Rounded.Forward10, stringResource(R.string.video_forward), tint = Color.White)
                         }
                     }
-                    Text(formatDuration(seeking ?: position), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                    Text(remember(shown / 1000L) { formatDuration(shown) }, color = Color.White, style = MaterialTheme.typography.labelMedium)
                     ExpressiveSeekSlider(
                         value = fraction.coerceIn(0f, 1f),
                         onValueChange = { seeking = (it * duration).toLong().coerceIn(0L, duration) },
@@ -314,9 +320,9 @@ internal fun VideoPlayer(
                         enabled = duration > 0L,
                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { contentDescription = label },
                         ink = Color.White,
-                        waving = playing && seeking == null,
+                        waving = playing && !dragging,
                     )
-                    Text(formatDuration(duration), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                    Text(remember(duration) { formatDuration(duration) }, color = Color.White, style = MaterialTheme.typography.labelMedium)
                     if (pip != null) {
                         IconButton(onClick = pip) {
                             Icon(Icons.Rounded.PictureInPictureAlt, stringResource(R.string.live_pip), tint = Color.White)

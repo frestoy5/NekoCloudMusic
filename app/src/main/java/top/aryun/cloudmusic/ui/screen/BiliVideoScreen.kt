@@ -1,6 +1,9 @@
 package top.aryun.cloudmusic.ui.screen
 
 import android.widget.Toast
+import android.os.SystemClock
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,6 +83,27 @@ fun BiliVideoScreen(
     )
 }
 
+internal class BiliVideoSession {
+    private var cached: BiliVideoStreams? = null
+    private var resolvedAt = 0L
+    var position = 0L
+
+    suspend fun resolve(bvid: String, cid: String, progressive: Boolean): BiliVideoStreams? {
+        val previous = cached
+        if (!progressive && previous != null && SystemClock.elapsedRealtime() - resolvedAt < 120_000L) {
+            return previous
+        }
+        cached = null
+        val result = BiliApi.videoStreams(bvid, cid, preferProgressive = progressive)
+        currentCoroutineContext().ensureActive()
+        if (!progressive) {
+            cached = result
+            resolvedAt = SystemClock.elapsedRealtime()
+        }
+        return result
+    }
+}
+
 /**
  * 投稿视频播放内容。既给页内播放页用，也给音乐播放器的第三页（封面 / 歌词 / B 站视频）用。
  *
@@ -95,21 +119,40 @@ internal fun BiliVideoContent(
     onBack: (() -> Unit)? = null,
     showTopBar: Boolean = true,
     active: Boolean = true,
+    preload: Boolean = false,
+    session: BiliVideoSession = remember(bvid, cid) { BiliVideoSession() },
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    var streams by remember { mutableStateOf<BiliVideoStreams?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var retryTick by remember { mutableStateOf(0) }
+    var retryTick by remember(bvid, cid) { mutableStateOf(0) }
     // DASH 的 AV1/HEVC 轨在部分手机硬解失败时，回退到 durl 渐进 MP4（音画一体）。
     var progressive by remember(bvid, cid) { mutableStateOf(false) }
+    var streams by remember(bvid, cid, retryTick, progressive) { mutableStateOf<BiliVideoStreams?>(null) }
+    var error by remember(bvid, cid, retryTick, progressive) { mutableStateOf<String?>(null) }
+    val loading = streams == null && error == null
+    val requested = active || preload
+    LaunchedEffect(bvid, cid, retryTick, progressive, requested) {
+        error = null
+        if (!requested) {
+            streams = null
+            return@LaunchedEffect
+        }
+        val result = session.resolve(bvid, cid, progressive)
+        if (result == null) error = context.getString(R.string.bili_video_load_fail)
+        else streams = result
+    }
+    if (!active) {
+        Box(modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            if (preload) InlineLoader(color = Color.White)
+        }
+        return
+    }
     var fallback by remember(bvid, cid, retryTick) { mutableStateOf<VideoResume?>(null) }
     var preview by remember(streams) { mutableStateOf<PreviewSource?>(null) }
-    var controlsVisible by remember(streams, active) { mutableStateOf(true) }
+    var controlsVisible by remember(streams) { mutableStateOf(true) }
     val inPip = PictureInPictureState.isInPip
-    var mvInfo by remember { mutableStateOf<top.aryun.cloudmusic.core.net.BiliVideoInfo?>(null) }
-    var savedMv by remember { mutableStateOf(MvFavorites.isFavorite(AppGraph.store, bvid)) }
+    var mvInfo by remember(bvid) { mutableStateOf<top.aryun.cloudmusic.core.net.BiliVideoInfo?>(null) }
+    var savedMv by remember(bvid) { mutableStateOf(MvFavorites.isFavorite(AppGraph.store, bvid)) }
 
     // 进出这个页面各建各的播放器，退出即释放
     val upscale = false
@@ -118,7 +161,14 @@ internal fun BiliVideoContent(
             if (upscale) setVideoEffects(listOf(VideoUpscale))
         }
     }
-    DisposableEffect(player) { onDispose { player.release() } }
+    DisposableEffect(player) {
+        onDispose {
+            if (player.currentMediaItem != null) {
+                session.position = if (player.playbackState == Player.STATE_ENDED) 0L else player.currentPosition
+            }
+            player.release()
+        }
+    }
     DisposableEffect(player, progressive) {
         val listener = object : Player.Listener {
             override fun onPlayerError(playbackError: PlaybackException) {
@@ -128,6 +178,7 @@ internal fun BiliVideoContent(
                 }
                 if (!progressive) {
                     // 第一次失败先自动换渐进流；仍失败才把错误显示给用户。
+                    session.position = player.currentPosition
                     progressive = true
                 } else {
                     error = playbackError.message
@@ -139,37 +190,15 @@ internal fun BiliVideoContent(
         onDispose { player.removeListener(listener) }
     }
 
-    LaunchedEffect(active) {
-        if (active) PlayerController.pause() else player.pause()
-    }
+    LaunchedEffect(player) { PlayerController.pause() }
 
-    LaunchedEffect(bvid, cid, retryTick, progressive, active) {
-        if (!active) return@LaunchedEffect
-        loading = true
-        error = null
-        streams = null
-        PlayerController.pause()
-        player.stop()
-        val result = runCatching {
-            BiliApi.videoStreams(bvid, cid, preferProgressive = progressive)
-        }.getOrNull()
-        if (result == null) {
-            error = context.getString(R.string.bili_video_load_fail)
-        } else {
-            streams = result
-        }
-        loading = false
-    }
-
-    LaunchedEffect(bvid, showTopBar, active) {
-        if (!showTopBar && !active) return@LaunchedEffect
+    LaunchedEffect(bvid) {
         mvInfo = runCatching { BiliApi.videoInfo(bvid) }.getOrNull()
         savedMv = MvFavorites.isFavorite(AppGraph.store, bvid)
     }
 
     // 直链到手后组装音画两路并开播；数据源带上 B 站 CDN 要求的 Referer / UA，否则 403
-    LaunchedEffect(streams, active, player) {
-        if (!active) return@LaunchedEffect
+    LaunchedEffect(streams, player) {
         val s = streams ?: return@LaunchedEffect
         val factory = DefaultHttpDataSource.Factory()
             .setDefaultRequestProperties(PlaybackService.BILI_REQUEST_HEADERS)
@@ -189,7 +218,7 @@ internal fun BiliVideoContent(
                     ),
             )
         }
-        player.setMediaSource(mediaSource, fallback?.position ?: 0L)
+        player.setMediaSource(mediaSource, fallback?.position ?: session.position)
         player.prepare()
         player.playWhenReady = fallback?.playing ?: true
     }
@@ -232,7 +261,7 @@ internal fun BiliVideoContent(
                 TextButton(onClick = { retryTick++ }) { Text(stringResource(R.string.bili_retry)) }
             }
 
-            active -> VideoPlayer(
+            else -> VideoPlayer(
                 player = player,
                 preview = preview,
                 embedded = !showTopBar,

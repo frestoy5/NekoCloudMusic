@@ -1,6 +1,7 @@
 precision highp float;
 uniform sampler2D source;
 uniform vec2 resolution;
+uniform vec2 texel;
 varying vec2 uv;
 
 float difference(vec3 a, vec3 b) {
@@ -10,11 +11,11 @@ float difference(vec3 a, vec3 b) {
 void main() {
     vec2 pixel = uv * resolution - 0.5;
     vec2 f = fract(pixel);
-    vec2 base = floor(pixel) + 0.5;
-    vec3 a = texture2D(source, base / resolution).rgb;
-    vec3 b = texture2D(source, (base + vec2(1.0, 0.0)) / resolution).rgb;
-    vec3 c = texture2D(source, (base + vec2(0.0, 1.0)) / resolution).rgb;
-    vec3 d = texture2D(source, (base + 1.0) / resolution).rgb;
+    vec2 base = (floor(pixel) + 0.5) * texel;
+    vec3 a = texture2D(source, base).rgb;
+    vec3 b = texture2D(source, base + vec2(texel.x, 0.0)).rgb;
+    vec3 c = texture2D(source, base + vec2(0.0, texel.y)).rgb;
+    vec3 d = texture2D(source, base + texel).rgb;
     float ad = difference(a, d);
     float bc = difference(b, c);
     float direction = (bc - ad) / (ad + bc + 0.04);

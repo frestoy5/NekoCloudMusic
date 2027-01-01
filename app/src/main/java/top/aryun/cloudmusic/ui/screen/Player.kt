@@ -195,6 +195,7 @@ fun PlayerScreen(
     val pagerState = rememberPagerState(pageCount = {
         if (song?.source == Source.BILIBILI) 3 else 2
     })
+    val videoSession = remember(song?.key, song?.playId, song?.playSubId) { BiliVideoSession() }
     // 当前歌曲不是 B 站时，若还停在第 3 页（视频页），退回歌词页，避免越界。
     LaunchedEffect(song?.key) {
         if (song?.source != Source.BILIBILI && pagerState.currentPage > 1) {
@@ -769,6 +770,8 @@ fun PlayerScreen(
                             nav = nav,
                             showTopBar = false,
                             active = pagerState.currentPage == 2,
+                            preload = pagerState.targetPage == 2,
+                            session = videoSession,
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {

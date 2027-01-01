@@ -4,6 +4,8 @@ import android.content.Context
 import android.opengl.GLES20
 import android.widget.Toast
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.GlObjectsProvider
+import androidx.media3.common.GlTextureInfo
 import androidx.media3.common.VideoFrameProcessingException
 import androidx.media3.common.util.GlProgram
 import androidx.media3.common.util.GlUtil
@@ -42,13 +44,39 @@ internal object VideoUpscale : GlEffect {
 }
 
 internal class UpscaleProgram(context: Context, hdr: Boolean) : BaseGlShaderProgram(hdr, 1) {
+    private var forwarded: GlTextureInfo? = null
     private val program = GlProgram(context, "video/upscale.vert", "video/upscale.frag").apply {
         setBufferAttribute("position", GlUtil.getNormalizedCoordinateBounds(), 4)
+    }
+
+    override fun queueInputFrame(provider: GlObjectsProvider, input: GlTextureInfo, presentationTimeUs: Long) {
+        if (VideoUpscale.isNoOp(input.width, input.height)) {
+            forwarded = input
+            outputListener.onOutputFrameAvailable(input, presentationTimeUs)
+        } else {
+            super.queueInputFrame(provider, input, presentationTimeUs)
+        }
+    }
+
+    override fun releaseOutputFrame(outputTexture: GlTextureInfo) {
+        if (outputTexture === forwarded) {
+            forwarded = null
+            inputListener.onInputFrameProcessed(outputTexture)
+            inputListener.onReadyToAcceptInputFrame()
+        } else {
+            super.releaseOutputFrame(outputTexture)
+        }
+    }
+
+    override fun flush() {
+        forwarded = null
+        super.flush()
     }
 
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
         val scale = videoScale(inputWidth, inputHeight)
         program.setFloatsUniform("resolution", floatArrayOf(inputWidth.toFloat(), inputHeight.toFloat()))
+        program.setFloatsUniform("texel", floatArrayOf(1f / inputWidth, 1f / inputHeight))
         return Size((inputWidth * scale).roundToInt(), (inputHeight * scale).roundToInt())
     }
 
