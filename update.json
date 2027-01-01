@@ -3,7 +3,7 @@
   "name": "NekoMusicA A3.7.2",
   "body": "本版更新：\n1. 设置 → 账号新增汽水音乐与 Spotify 登录与账号卡片，支持 Cookie 导入与 Spotify OAuth PKCE 登录；搜索页与首页均可看到这两个音源\n2. 设置 → 自定义音源更名为「猫音进化」，移植 NeriPlayer 模组清单/包解析、模组安装、权限授予与设置项管理（支持 @neri 模组、LX 脚本与 ZIP 包）\n3. 在软件里更新了彩蛋\n说明：Spotify 仅播放公开 30 秒预览；汽水音乐加密音频不解密，网关可能拒绝非客户端签名请求。",
   "html_url": "https://github.com/frestoy5/NekoCloudMusic/releases/tag/A3.7.2",
-  "published_at": "2027-01-01T12:30:00+08:00",
+  "published_at": "2027-01-01T12:29:21+08:00",
   "assets": [
     {
       "name": "NekoMusicA-A3.7.2-release.apk",
